@@ -1,7 +1,8 @@
 import { createHmac, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
 import { cookies } from 'next/headers';
 import { cleDonneesOk } from './chiffrement';
-import { compteAdminExiste, compterComptesAdmin, lireCompteAdminParIdentifiant } from './db';
+import { compterComptesAdmin, lireCompteAdminParIdentifiant, lireSessionCompte } from './db';
+import type { RoleAcces } from './roles';
 
 export const COOKIE_SESSION = 'cygnos_session';
 const DUREE_SECONDES = 8 * 3600;
@@ -42,34 +43,44 @@ export async function verifierCompteAdmin(identifiant: string, mdp: string) {
 
 const signer = (donnees: string) => createHmac('sha256', secret() as string).update(donnees).digest('base64url');
 
-export function creerJeton(compteId?: string, bootstrap = false): string {
-  const charge = Buffer.from(JSON.stringify({ exp: Math.floor(Date.now() / 1000) + DUREE_SECONDES, n: randomBytes(16).toString('hex'), ...(compteId ? { sub: compteId } : {}), ...(bootstrap ? { bootstrap: true } : {}) })).toString('base64url');
+/** `version` est la version de session du compte : l'augmenter invalide tous les jetons déjà émis pour ce compte. */
+export function creerJeton(compteId?: string, bootstrap = false, version = 0): string {
+  const charge = Buffer.from(JSON.stringify({ exp: Math.floor(Date.now() / 1000) + DUREE_SECONDES, n: randomBytes(16).toString('hex'), ...(compteId ? { sub: compteId, v: version } : {}), ...(bootstrap ? { bootstrap: true } : {}) })).toString('base64url');
   return `${charge}.${signer(charge)}`;
 }
-export function jetonValide(jeton?: string | null): boolean {
-  if (!jeton || !secret()) return false;
+export type Session = { compteId?: string; role: RoleAcces; identifiant: string };
+
+/** Lit un jeton de session : signature, expiration, compte toujours existant et version de session à jour. Le rôle vient de la base, jamais du jeton. */
+export function lireSession(jeton?: string | null): Session | null {
+  if (!jeton || !secret()) return null;
   const [charge, signature] = jeton.split('.');
-  if (!charge || !signature) return false;
+  if (!charge || !signature) return null;
   const attendue = signer(charge);
   const a = Buffer.from(signature), b = Buffer.from(attendue);
-  if (a.length !== b.length || !timingSafeEqual(a, b)) return false;
+  if (a.length !== b.length || !timingSafeEqual(a, b)) return null;
   try {
-    const donnees = JSON.parse(Buffer.from(charge, 'base64url').toString()) as { exp?: number; sub?: string; bootstrap?: boolean };
-    if (typeof donnees.exp !== 'number' || donnees.exp <= Date.now() / 1000) return false;
-    if (donnees.sub) return compteAdminExiste(donnees.sub);
-    return compterComptesAdmin() === 0 || donnees.bootstrap === true;
-  } catch { return false; }
+    const donnees = JSON.parse(Buffer.from(charge, 'base64url').toString()) as { exp?: number; sub?: string; v?: number; bootstrap?: boolean };
+    if (typeof donnees.exp !== 'number' || donnees.exp <= Date.now() / 1000) return null;
+    if (donnees.sub) {
+      const compte = lireSessionCompte(donnees.sub);
+      if (!compte || compte.versionSession !== (donnees.v ?? 0)) return null;
+      return { compteId: donnees.sub, role: compte.roleAcces, identifiant: compte.identifiant };
+    }
+    return compterComptesAdmin() === 0 || donnees.bootstrap === true ? { role: 'president', identifiant: 'démarrage' } : null;
+  } catch { return null; }
 }
+export const jetonValide = (jeton?: string | null) => lireSession(jeton) !== null;
 /** Identité inscrite au journal de sécurité : id du compte, « demarrage » (mot de passe de démarrage) ou « anonyme ». */
 export function acteurDuJeton(jeton?: string | null): string {
-  if (!jetonValide(jeton)) return 'anonyme';
-  try { return (JSON.parse(Buffer.from((jeton as string).split('.')[0], 'base64url').toString()) as { sub?: string }).sub ?? 'demarrage'; } catch { return 'anonyme'; }
+  const session = lireSession(jeton);
+  return session ? session.compteId ?? 'demarrage' : 'anonyme';
 }
 export const optionsCookie = () => ({
   httpOnly: true, sameSite: 'strict' as const, secure: process.env.NODE_ENV === 'production' && process.env.COOKIE_SECURE !== 'false',
   path: '/', maxAge: DUREE_SECONDES
 });
 /** Pour les composants serveur (pages). */
-export async function sessionAdminValide(): Promise<boolean> {
-  return jetonValide((await cookies()).get(COOKIE_SESSION)?.value);
+export async function sessionAdmin(): Promise<Session | null> {
+  return lireSession((await cookies()).get(COOKIE_SESSION)?.value);
 }
+export const sessionAdminValide = async () => (await sessionAdmin()) !== null;

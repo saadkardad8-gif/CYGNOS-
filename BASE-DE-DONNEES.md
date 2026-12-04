@@ -2,7 +2,7 @@
 
 **Nom :** `cygnos_bastion` (fichier `data/cygnos_bastion.db`). Un bastion est le point d'entrée durci d'un réseau : c'est l'idée de cette base, qui protège les données des candidats et garde la trace de tout ce qui se passe.
 
-Moteur : SQLite (aucune installation). Version du schéma : 2.
+Moteur : SQLite (aucune installation). Version du schéma : 3.
 
 ## Tables
 
@@ -20,7 +20,12 @@ evenements          journal_audit              echecs_connexion         meta
 | Table | Rôle |
 |---|---|
 | `equipe` | Le **bureau du club** : nom, rôle, ordre d'affichage. Contient Mehdi Boutaibi (Président), Lahcen Aitibourek (Encadrant), Zakariyaa Raoudi (Chef d'équipe CTF), Saad Kardad (Designer) et El Karmani Ismail (Membre). Modifiable depuis l'administration (onglet Équipe) ou par import CSV. |
-| `comptes_admin` | Un accès personnel par membre du bureau. Le mot de passe est haché avec scrypt, jamais stocké en clair. |
+| `comptes_admin` | Un accès personnel par membre du bureau. Le mot de passe est haché avec scrypt, jamais stocké en clair. Colonnes de sécurité : `role_acces` (president, encadrant, chef_ctf, membre), `version_session` (invalide les anciennes sessions), `totp_secret` (chiffré), `totp_actif`. |
+| `codes_secours` | Codes de secours de la double authentification (8 par compte, à usage unique, conservés sous forme d'empreintes). |
+| `actualites` | Actualités publiées sur le site (brouillon ou publiée). |
+| `messages_contact` | Messages du formulaire de contact. Nom, e-mail, sujet et message sont **chiffrés**. |
+| `ctf_defis` / `ctf_resolutions` | Défis CTF et résolutions saisies par le bureau ; le classement public en est déduit. |
+| `ressources` | Liens utiles (cours, outils, plateformes) classés par domaine. |
 | `candidatures` | Demandes d'adhésion. Nom, e-mail, téléphone et motivation sont **chiffrés**. |
 | `domaines` | Les 8 domaines de la cybersécurité : hacking éthique, sécurité réseau, cryptographie, sécurité web, forensique, OSINT, rétro-ingénierie, gouvernance. |
 | `candidature_domaines` | Relie chaque candidature aux domaines qui l'intéressent (un candidat peut en choisir plusieurs). |
@@ -62,11 +67,25 @@ npm run setup                    # crée ou complète .env.local (ne change rien
 npm run setup -- --renouveler    # renouvelle le mot de passe de démarrage et SESSION_SECRET (DATA_KEY conservée)
 npm run db:verifier              # contrôle de santé : intégrité du fichier, chiffrement, journal
 npm run equipe                   # remet à jour le bureau du club dans la base
+npm run comptes                  # crée un compte par membre du bureau avec un mot de passe aléatoire de 20 caractères
+npm run comptes -- --renouveler  # génère de nouveaux mots de passe pour les comptes existants (sessions fermées)
 ```
+
+## Rôles et double authentification
+
+| Rôle | Accès |
+|---|---|
+| `president`, `encadrant` | Tout : candidatures, messages, comptes, équipe, paramètres, événements, actualités, CTF, ressources. |
+| `chef_ctf` | Événements, actualités, CTF, ressources. |
+| `membre` | Son propre compte uniquement. |
+
+Le rôle est relu en base à chaque requête (jamais pris dans le cookie). Le dernier administrateur ne peut être ni rétrogradé ni supprimé ; seul un président peut attribuer ou retirer le rôle président. Chaque compte peut activer une double authentification TOTP (application d'authentification) et dispose de codes de secours. Les identifiants générés par `npm run comptes` sont écrits une seule fois dans un fichier à supprimer après distribution.
 
 ## Migration depuis l'ancienne base
 
 Au premier lancement, si `data/cygnos.db` existe, son contenu (bureau, événements, comptes, candidatures) est repris dans `cygnos_bastion.db` et les candidatures sont chiffrées au passage. L'ancien fichier n'est pas modifié : une fois la migration constatée, supprimez-le, car il contient les candidatures **en clair**.
+
+Une base de version 2 est migrée automatiquement vers la version 3 au premier lancement : les comptes existants deviennent président, personne n'est bloqué.
 
 ## Limites à connaître
 

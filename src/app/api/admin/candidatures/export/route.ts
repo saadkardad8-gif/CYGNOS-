@@ -11,7 +11,7 @@ const cellule = (v: unknown) => {
 };
 
 export async function GET(req: NextRequest) {
-  const refus = exigerAdmin(req); if (refus) return refus;
+  const refus = exigerAdmin(req, 'candidatures'); if (refus) return refus;
   journaliser(req, 'export_csv');
   const entetes = ['Date de réception', 'Nom complet', 'Adresse e-mail', 'Numéro de téléphone', 'Campus', 'Filière d’études', 'Année d’études', 'Niveau en cybersécurité', 'Domaines', 'Motivation', 'Statut'];
   const lignes = listerCandidatures().map(c => [

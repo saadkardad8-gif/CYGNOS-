@@ -3,12 +3,12 @@ import { listerCandidatures, supprimerToutesCandidatures } from '@/lib/db';
 import { exigerAdmin, journaliser, lireJson, erreur, reponse } from '@/lib/api';
 
 export async function GET(req: NextRequest) {
-  const refus = exigerAdmin(req); if (refus) return refus;
+  const refus = exigerAdmin(req, 'candidatures'); if (refus) return refus;
   return reponse({ candidatures: listerCandidatures() });
 }
 /** Suppression de toutes les candidatures : exige une confirmation explicite dans le corps de la requête. */
 export async function DELETE(req: NextRequest) {
-  const refus = exigerAdmin(req); if (refus) return refus;
+  const refus = exigerAdmin(req, 'candidatures'); if (refus) return refus;
   const corps = (await lireJson(req)) as { confirmer?: unknown } | null;
   if (corps?.confirmer !== true) return erreur('Confirmation manquante.');
   const supprimees = supprimerToutesCandidatures();

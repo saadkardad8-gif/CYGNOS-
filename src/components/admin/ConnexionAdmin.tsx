@@ -24,6 +24,8 @@ export default function ConnexionAdmin({ configure, individuel, equipe = [] }: {
   const [email, setEmail] = useState('');
   const [mdpDemarrage, setMdpDemarrage] = useState('');
   const [mdp, setMdp] = useState('');
+  const [code, setCode] = useState('');
+  const [etapeCode, setEtapeCode] = useState(false);
   const [confirmation, setConfirmation] = useState('');
   const [erreur, setErreur] = useState('');
   const [envoi, setEnvoi] = useState(false);
@@ -38,9 +40,12 @@ export default function ConnexionAdmin({ configure, individuel, equipe = [] }: {
     if (individuel) {
       if (!identifiant.trim() || !mdp) return setErreur('Saisissez votre nom complet et votre mot de passe.');
       setEnvoi(true);
-      const r = await appel('/api/admin/connexion', 'POST', { identifiant, motDePasse: mdp });
+      const r = await appel<{ code_requis?: boolean }>('/api/admin/connexion', 'POST', { identifiant, motDePasse: mdp, ...(etapeCode ? { code } : {}) });
       setEnvoi(false);
-      if (r.ok) routeur.refresh(); else { setErreur(r.data.erreur ?? 'Connexion impossible.'); setMdp(''); }
+      if (r.ok && r.data.code_requis) { setEtapeCode(true); setCode(''); return; } // mot de passe correct : on demande le code
+      if (r.ok) { routeur.refresh(); return; }
+      if (r.data.code_requis) { setErreur(r.data.erreur ?? 'Code incorrect.'); setCode(''); return; }
+      setErreur(r.data.erreur ?? 'Connexion impossible.'); setMdp(''); setEtapeCode(false); setCode('');
       return;
     }
 
@@ -74,20 +79,37 @@ export default function ConnexionAdmin({ configure, individuel, equipe = [] }: {
           </>
         ) : individuel ? (
           <>
-            <p>Connectez-vous avec votre nom et prénom comme identifiant, puis votre mot de passe personnel.</p>
-            <Form.Group controlId="a-identifiant" className="mb-3">
-              <Form.Label>Identifiant (nom et prénom)</Form.Label>
-              <Form.Control type="text" autoComplete="username" value={identifiant} onChange={e => setIdentifiant(e.target.value)} autoFocus isInvalid={!!erreur} aria-describedby="a-err" />
-            </Form.Group>
-            <Form.Group controlId="a-mdp" className="mb-3">
-              <Form.Label>Mot de passe personnel</Form.Label>
-              <Form.Control type="password" autoComplete="current-password" value={mdp} onChange={e => setMdp(e.target.value)} isInvalid={!!erreur} aria-describedby="a-err" />
-            </Form.Group>
-            <div id="a-err" role="alert" className="erreur-champ mb-3" hidden={!erreur}>{erreur}</div>
-            <div className="d-flex gap-2 flex-wrap">
-              <Button type="submit" className="btn-facette" disabled={envoi}>{envoi ? 'Connexion…' : 'Se connecter'}</Button>
-              <Link className="btn btn-ligne" href="/">Retour au site</Link>
-            </div>
+            {etapeCode ? (
+              <>
+                <p>Saisissez le code à 6 chiffres affiché par votre application d’authentification, ou l’un de vos codes de secours.</p>
+                <Form.Group controlId="a-code" className="mb-3">
+                  <Form.Label>Code de vérification</Form.Label>
+                  <Form.Control type="text" inputMode="text" autoComplete="one-time-code" maxLength={12} value={code} onChange={e => setCode(e.target.value)} autoFocus isInvalid={!!erreur} aria-describedby="a-err" />
+                </Form.Group>
+                <div id="a-err" role="alert" className="erreur-champ mb-3" hidden={!erreur}>{erreur}</div>
+                <div className="d-flex gap-2 flex-wrap">
+                  <Button type="submit" className="btn-facette" disabled={envoi || !code.trim()}>{envoi ? 'Vérification…' : 'Valider'}</Button>
+                  <Button type="button" variant="ligne" onClick={() => { setEtapeCode(false); setCode(''); setMdp(''); setErreur(''); }}>Retour</Button>
+                </div>
+              </>
+            ) : (
+              <>
+                <p>Connectez-vous avec votre nom et prénom comme identifiant, puis votre mot de passe personnel.</p>
+                <Form.Group controlId="a-identifiant" className="mb-3">
+                  <Form.Label>Identifiant (nom et prénom)</Form.Label>
+                  <Form.Control type="text" autoComplete="username" value={identifiant} onChange={e => setIdentifiant(e.target.value)} autoFocus isInvalid={!!erreur} aria-describedby="a-err" />
+                </Form.Group>
+                <Form.Group controlId="a-mdp" className="mb-3">
+                  <Form.Label>Mot de passe personnel</Form.Label>
+                  <Form.Control type="password" autoComplete="current-password" value={mdp} onChange={e => setMdp(e.target.value)} isInvalid={!!erreur} aria-describedby="a-err" />
+                </Form.Group>
+                <div id="a-err" role="alert" className="erreur-champ mb-3" hidden={!erreur}>{erreur}</div>
+                <div className="d-flex gap-2 flex-wrap">
+                  <Button type="submit" className="btn-facette" disabled={envoi}>{envoi ? 'Connexion…' : 'Se connecter'}</Button>
+                  <Link className="btn btn-ligne" href="/">Retour au site</Link>
+                </div>
+              </>
+            )}
           </>
         ) : (
           <>

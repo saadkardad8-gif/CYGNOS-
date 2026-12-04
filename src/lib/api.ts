@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { acteurDuJeton, COOKIE_SESSION, jetonValide } from './auth';
+import { acteurDuJeton, COOKIE_SESSION, lireSession, type Session } from './auth';
+import { peut, type Permission } from './roles';
 import { ajouterAudit } from './db';
 import { ipDe } from './limite';
 
@@ -14,11 +15,18 @@ export function origineOk(req: NextRequest): boolean {
   try { return new URL(origine).host === req.headers.get('host'); } catch { return false; }
 }
 /** À appeler en tête de chaque route d’administration : renvoie une réponse d’erreur ou null si tout va bien. */
-export function exigerAdmin(req: NextRequest): NextResponse | null {
+export function exigerAdmin(req: NextRequest, permission?: Permission): NextResponse | null {
   if (!origineOk(req)) return erreur('Requête refusée : origine non autorisée.', 403);
-  if (!jetonValide(req.cookies.get(COOKIE_SESSION)?.value)) return erreur('Votre session a expiré. Reconnectez-vous.', 401);
+  const session = lireSession(req.cookies.get(COOKIE_SESSION)?.value);
+  if (!session) return erreur('Votre session a expiré. Reconnectez-vous.', 401);
+  if (permission && !peut(session.role, permission)) {
+    journaliser(req, 'acces_refuse', permission);
+    return erreur('Votre rôle ne permet pas cette action.', 403);
+  }
   return null;
 }
+/** Session de la requête (à appeler après exigerAdmin). */
+export const sessionDe = (req: NextRequest): Session | null => lireSession(req.cookies.get(COOKIE_SESSION)?.value);
 export async function lireJson(req: NextRequest): Promise<unknown> {
   const limite = 64 * 1024;
   const longueur = Number(req.headers.get('content-length') || 0);

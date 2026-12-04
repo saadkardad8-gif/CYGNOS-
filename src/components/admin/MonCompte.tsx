@@ -1,0 +1,175 @@
+'use client';
+import Image from 'next/image';
+import { useState } from 'react';
+import { Button, Col, Form, Row } from 'react-bootstrap';
+import { appel } from '@/lib/client';
+import { PERMISSIONS, type Moi, type Permission } from '@/lib/roles';
+import { useToast } from '../ToastProvider';
+
+const LIBELLES: Record<Permission, string> = {
+  candidatures: 'Candidatures', messages: 'Messages de contact', comptes: 'Comptes du bureau', equipe: 'Équipe', parametres: 'Paramètres et journal',
+  evenements: 'Événements', actualites: 'Actualités', ctf: 'Défis CTF et classement', ressources: 'Ressources'
+};
+
+export default function MonCompte({ moi, rechargerMoi }: { moi: Moi; rechargerMoi: () => Promise<void> }) {
+  const notifier = useToast();
+  const personnel = !!moi.id;
+
+  // Mot de passe
+  const [actuel, setActuel] = useState('');
+  const [nouveau, setNouveau] = useState('');
+  const [confirmation, setConfirmation] = useState('');
+  const [envoiMdp, setEnvoiMdp] = useState(false);
+  const changerMdp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (nouveau !== confirmation) return notifier('Les deux nouveaux mots de passe ne correspondent pas.', 'erreur');
+    setEnvoiMdp(true);
+    const r = await appel('/api/admin/mon-compte/mot-de-passe', 'POST', { actuel, nouveau });
+    setEnvoiMdp(false);
+    if (!r.ok) return notifier(r.data.erreur ?? 'Changement impossible.', 'erreur');
+    setActuel(''); setNouveau(''); setConfirmation('');
+    notifier('Mot de passe modifié. Vos autres appareils ont été déconnectés.');
+  };
+
+  // Double authentification
+  const [preparation, setPreparation] = useState<{ qr: string; secret: string } | null>(null);
+  const [codeActivation, setCodeActivation] = useState('');
+  const [codesSecours, setCodesSecours] = useState<string[] | null>(null);
+  const [mdp2fa, setMdp2fa] = useState('');
+  const [code2fa, setCode2fa] = useState('');
+  const [occupe, setOccupe] = useState(false);
+
+  const preparer = async () => {
+    setOccupe(true);
+    const r = await appel<{ qr: string; secret: string }>('/api/admin/mon-compte/2fa', 'POST', { action: 'preparer' });
+    setOccupe(false);
+    if (!r.ok) return notifier(r.data.erreur ?? 'Impossible de préparer la double authentification.', 'erreur');
+    setPreparation({ qr: r.data.qr, secret: r.data.secret });
+  };
+  const activer = async (e: React.FormEvent) => {
+    e.preventDefault(); setOccupe(true);
+    const r = await appel<{ codesSecours: string[] }>('/api/admin/mon-compte/2fa', 'POST', { action: 'activer', code: codeActivation });
+    setOccupe(false);
+    if (!r.ok) return notifier(r.data.erreur ?? 'Activation impossible.', 'erreur');
+    setPreparation(null); setCodeActivation(''); setCodesSecours(r.data.codesSecours);
+    notifier('Double authentification activée.'); await rechargerMoi();
+  };
+  const desactiver = async (e: React.FormEvent) => {
+    e.preventDefault(); setOccupe(true);
+    const r = await appel('/api/admin/mon-compte/2fa', 'POST', { action: 'desactiver', motDePasse: mdp2fa, code: code2fa });
+    setOccupe(false);
+    if (!r.ok) return notifier(r.data.erreur ?? 'Désactivation impossible.', 'erreur');
+    setMdp2fa(''); setCode2fa(''); notifier('Double authentification désactivée.'); await rechargerMoi();
+  };
+  const copier = async () => { try { await navigator.clipboard.writeText((codesSecours ?? []).join('\n')); notifier('Codes copiés.'); } catch { notifier('Copie impossible : notez les codes à la main.', 'alerte'); } };
+  const telecharger = () => {
+    const blob = new Blob([`Codes de secours CYGNOS (${moi.identifiant})\nChaque code ne sert qu'une fois.\n\n${(codesSecours ?? []).join('\n')}\n`], { type: 'text/plain' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'codes-secours-cygnos.txt'; a.click(); URL.revokeObjectURL(a.href);
+  };
+
+  // Sessions
+  const fermerSessions = async () => {
+    const r = await appel('/api/admin/mon-compte/sessions', 'POST');
+    notifier(r.ok ? 'Tous vos autres appareils ont été déconnectés.' : r.data.erreur ?? 'Action impossible.', r.ok ? 'ok' : 'erreur');
+  };
+
+  return <>
+    <h2>Mon compte</h2>
+    <p className="sous">Votre profil, votre mot de passe et la protection de votre accès.</p>
+    <Row className="g-4">
+      <Col xl={6}>
+        <div className="bloc">
+          <h3>Profil et droits</h3>
+          <dl className="fiche">
+            <dt>Nom</dt><dd>{moi.nom}</dd>
+            <dt>Identifiant</dt><dd>{moi.identifiant}</dd>
+            {moi.email && <><dt>E-mail</dt><dd>{moi.email}</dd></>}
+            {moi.fonction && <><dt>Fonction</dt><dd>{moi.fonction}</dd></>}
+            <dt>Rôle d’accès</dt><dd><span className={`role-badge r-${moi.roleAcces}`}>{moi.roleLibelle}</span></dd>
+            <dt>Ce que vous pouvez gérer</dt>
+            <dd>{moi.permissions.length ? moi.permissions.map(p => LIBELLES[p]).join(', ') : 'Consultation du tableau de bord uniquement.'}</dd>
+          </dl>
+          <small className="text-brume d-block mt-3">Les droits dépendent du rôle : {(Object.keys(PERMISSIONS) as Permission[]).length} domaines sont contrôlés par le serveur. Seul un président ou un encadrant peut modifier un rôle.</small>
+        </div>
+      </Col>
+
+      <Col xl={6}>
+        <div className="bloc">
+          <h3>Mot de passe</h3>
+          {personnel ? (
+            <Form onSubmit={changerMdp}>
+              <Form.Group className="mb-3" controlId="mc-actuel"><Form.Label>Mot de passe actuel</Form.Label>
+                <Form.Control type="password" autoComplete="current-password" required value={actuel} onChange={e => setActuel(e.target.value)} /></Form.Group>
+              <Form.Group className="mb-3" controlId="mc-nouveau"><Form.Label>Nouveau mot de passe</Form.Label>
+                <Form.Control type="password" autoComplete="new-password" required minLength={14} maxLength={128} value={nouveau} onChange={e => setNouveau(e.target.value)} aria-describedby="mc-aide" />
+                <Form.Text id="mc-aide" className="text-brume">14 caractères minimum. Une phrase de passe longue est plus sûre qu’un mot compliqué.</Form.Text></Form.Group>
+              <Form.Group className="mb-3" controlId="mc-confirm"><Form.Label>Confirmer le nouveau mot de passe</Form.Label>
+                <Form.Control type="password" autoComplete="new-password" required minLength={14} maxLength={128} value={confirmation} onChange={e => setConfirmation(e.target.value)} /></Form.Group>
+              <Button type="submit" size="sm" className="btn-facette" disabled={envoiMdp}>{envoiMdp ? 'Enregistrement…' : 'Changer le mot de passe'}</Button>
+            </Form>
+          ) : <p className="text-brume mb-0">Cette session utilise le mot de passe de démarrage. Créez votre compte personnel pour gérer un mot de passe et la double authentification.</p>}
+        </div>
+      </Col>
+
+      <Col xl={6}>
+        <div className="bloc">
+          <h3>Double authentification</h3>
+          {!personnel ? <p className="text-brume mb-0">Disponible avec un compte personnel.</p> : codesSecours ? (
+            <div role="status">
+              <p><b>Notez vos codes de secours maintenant.</b> Ils ne seront plus jamais affichés. Chaque code sert une seule fois, si vous perdez votre téléphone.</p>
+              <ul className="codes-secours">{codesSecours.map(c => <li key={c}>{c}</li>)}</ul>
+              <div className="d-flex gap-2 flex-wrap">
+                <Button variant="ligne" size="sm" onClick={copier}>Copier</Button>
+                <Button variant="ligne" size="sm" onClick={telecharger}>Télécharger</Button>
+                <Button size="sm" className="btn-facette" onClick={() => setCodesSecours(null)}>J’ai conservé mes codes</Button>
+              </div>
+            </div>
+          ) : moi.totpActif ? (
+            <>
+              <p><span className="statut st-acceptee">Activée</span> <span className="text-brume ms-2">{moi.codesSecours} code{moi.codesSecours > 1 ? 's' : ''} de secours restant{moi.codesSecours > 1 ? 's' : ''}</span></p>
+              <Form onSubmit={desactiver}>
+                <p className="text-brume small">Pour la désactiver, confirmez avec votre mot de passe et un code de votre application (ou un code de secours).</p>
+                <Form.Group className="mb-3" controlId="mc-2fa-mdp"><Form.Label>Mot de passe</Form.Label>
+                  <Form.Control type="password" autoComplete="current-password" required value={mdp2fa} onChange={e => setMdp2fa(e.target.value)} /></Form.Group>
+                <Form.Group className="mb-3" controlId="mc-2fa-code"><Form.Label>Code</Form.Label>
+                  <Form.Control inputMode="numeric" autoComplete="one-time-code" required maxLength={12} value={code2fa} onChange={e => setCode2fa(e.target.value)} /></Form.Group>
+                <Button type="submit" variant="ligne" size="sm" disabled={occupe}>Désactiver la double authentification</Button>
+              </Form>
+            </>
+          ) : preparation ? (
+            <Form onSubmit={activer}>
+              <ol className="etapes-2fa">
+                <li>Ouvrez une application d’authentification (Google Authenticator, Microsoft Authenticator, Aegis…).</li>
+                <li>Scannez ce code, ou saisissez la clé à la main.</li>
+              </ol>
+              <div className="qr-2fa">
+                <Image src={preparation.qr} alt="Code QR à scanner avec votre application d’authentification" width={220} height={220} unoptimized />
+                <code aria-label="Clé de configuration" className="cle-2fa">{preparation.secret}</code>
+              </div>
+              <Form.Group className="my-3" controlId="mc-activation"><Form.Label>Code à 6 chiffres affiché par l’application</Form.Label>
+                <Form.Control inputMode="numeric" autoComplete="one-time-code" required maxLength={7} pattern="[0-9 ]{6,7}" value={codeActivation} onChange={e => setCodeActivation(e.target.value)} /></Form.Group>
+              <div className="d-flex gap-2 flex-wrap">
+                <Button type="submit" size="sm" className="btn-facette" disabled={occupe}>Confirmer et activer</Button>
+                <Button type="button" variant="ligne" size="sm" onClick={() => setPreparation(null)}>Annuler</Button>
+              </div>
+            </Form>
+          ) : (
+            <>
+              <p><span className="statut st-refusee">Désactivée</span></p>
+              <p className="text-brume">Ajoute un code temporaire à la connexion : même si votre mot de passe est volé, personne ne peut entrer sans votre téléphone.</p>
+              <Button size="sm" className="btn-facette" onClick={preparer} disabled={occupe}>Activer la double authentification</Button>
+            </>
+          )}
+        </div>
+      </Col>
+
+      <Col xl={6}>
+        <div className="bloc">
+          <h3>Sessions</h3>
+          <p className="text-brume">Une session dure 8 heures. Si vous avez oublié de vous déconnecter sur un autre ordinateur, fermez toutes les autres sessions de votre compte.</p>
+          <Button variant="ligne" size="sm" onClick={fermerSessions} disabled={!personnel}>Déconnecter mes autres appareils</Button>
+        </div>
+      </Col>
+    </Row>
+  </>;
+}

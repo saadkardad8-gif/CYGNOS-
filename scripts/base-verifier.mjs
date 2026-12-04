@@ -33,6 +33,25 @@ db.pragma('foreign_key_check').length === 0 ? ok('Relations entre tables cohére
 const clair = db.prepare("SELECT COUNT(*) AS n FROM candidatures WHERE nom NOT LIKE 'v1.%' OR email NOT LIKE 'v1.%' OR telephone NOT LIKE 'v1.%' OR motivation NOT LIKE 'v1.%'").get().n;
 clair === 0 ? ok('Données personnelles des candidatures chiffrées') : ko(`${clair} candidature(s) avec des données en clair`);
 
+const tablesAttendues = ['comptes_admin','codes_secours','actualites','messages_contact','ctf_defis','ctf_resolutions','ressources'];
+const presentes = new Set(db.prepare("SELECT name FROM sqlite_master WHERE type='table'").all().map(t => t.name));
+const manquantes = tablesAttendues.filter(t => !presentes.has(t));
+manquantes.length === 0 ? ok('Tables du back-office présentes (schéma v3)') : ko(`Tables manquantes : ${manquantes.join(', ')} (lancez le site une fois pour migrer)`);
+
+if (presentes.has('messages_contact')) {
+  const m = db.prepare("SELECT COUNT(*) AS n FROM messages_contact WHERE nom NOT LIKE 'v1.%' OR email NOT LIKE 'v1.%' OR message NOT LIKE 'v1.%'").get().n;
+  m === 0 ? ok('Messages de contact chiffrés') : ko(`${m} message(s) de contact en clair`);
+}
+if (presentes.has('comptes_admin')) {
+  const cols = db.prepare('PRAGMA table_info(comptes_admin)').all().map(c => c.name);
+  if (cols.includes('totp_secret')) {
+    const t = db.prepare("SELECT COUNT(*) AS n FROM comptes_admin WHERE totp_secret IS NOT NULL AND totp_secret <> '' AND totp_secret NOT LIKE 'v1.%'").get().n;
+    t === 0 ? ok('Secrets de double authentification chiffrés') : ko(`${t} secret(s) 2FA en clair`);
+    const sans2fa = db.prepare("SELECT identifiant FROM comptes_admin WHERE totp_actif = 0").all().map(c => c.identifiant);
+    if (sans2fa.length) console.log(`  ℹ 2FA non activée pour : ${sans2fa.join(', ')}`);
+  }
+}
+
 const hex = process.env.DATA_KEY ?? '';
 if (!/^[0-9a-f]{64}$/i.test(hex)) ko('DATA_KEY absente ou invalide : chaîne du journal non vérifiable');
 else {

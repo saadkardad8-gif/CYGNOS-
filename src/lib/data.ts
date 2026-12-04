@@ -10,6 +10,9 @@ export const NIVEAUX = [
 ] as const;
 
 export const TYPES_EVT = ['Atelier', 'Conférence', 'Compétition', 'Sensibilisation', 'Autre'] as const;
+export const DIFFICULTES = { facile: 'Facile', moyen: 'Moyen', difficile: 'Difficile' } as const;
+export type Difficulte = keyof typeof DIFFICULTES;
+export const TYPES_RESSOURCE = ['Cours', 'Outil', 'Vidéo', 'Livre', 'Article', 'Plateforme'] as const;
 
 export const STATUTS = {
   nouvelle: 'Nouvelle',

@@ -18,7 +18,7 @@ les candidatures envoyées par les étudiants arrivent dans l'espace administrat
 Prérequis : [Node.js](https://nodejs.org) version 18.18 ou plus récente.
 
 ```bash
-npm install          # installe les dépendances
+npm install          # installe les dépendances (dont qrcode, pour la double authentification)
 npm run setup        # crée .env.local (clés de sécurité, mot de passe de démarrage)
 npm run dev          # lance le site sur http://localhost:3000
 ```
@@ -26,7 +26,9 @@ npm run dev          # lance le site sur http://localhost:3000
 - Site public : http://localhost:3000
 - Espace administration : http://localhost:3000/admin (adresse à saisir directement : il n'y a plus de lien public vers cette page)
 
-Le mot de passe administrateur est dans le fichier `.env.local` (variable `ADMIN_PASSWORD`, 10 caractères minimum).
+Pour donner un accès à chaque membre du bureau : `npm run comptes` (mots de passe aléatoires de 20 caractères, écrits dans un fichier sur le Bureau, à supprimer après distribution). Chaque membre active ensuite la double authentification dans l'onglet « Mon compte ».
+
+Le mot de passe de démarrage est dans le fichier `.env.local` (variable `ADMIN_PASSWORD`, 10 caractères minimum).
 Modifiez-le à votre guise, puis redémarrez le serveur.
 
 ## Mise en ligne
@@ -65,6 +67,9 @@ data/                       base de données (créée au premier lancement)
 - **Campus, années, niveaux, domaines** : `src/lib/data.ts`.
 - **Couleurs** : variables en haut de `src/styles/main.scss` (`$lime`, `$nuit`, `$rouge`, …).
 - **Défi de la Cyber Arena** : `DEFI_B64` et `DEFI_FLAG` dans `src/lib/data.ts`.
+
+## Back-office
+Rôles : président et encadrant (tout), chef CTF (événements, actualités, CTF, ressources), membre (son compte). Sections : candidatures, messages de contact, actualités, défis et classement CTF, ressources, événements, équipe, comptes, paramètres, journal. Double authentification TOTP avec codes de secours, fermeture des sessions, garde-fous sur le dernier administrateur.
 
 ## Sécurité en bref
 - Mot de passe administrateur comparé en temps constant, session dans un cookie signé `HttpOnly` / `SameSite=Strict` (8 h).

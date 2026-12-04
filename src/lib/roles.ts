@@ -1,0 +1,46 @@
+// Rôles d'accès au back-office et droits associés. Ce fichier est partagé par le serveur et par l'interface :
+// il ne doit rien importer du serveur. Les droits sont toujours revérifiés côté serveur (voir api.ts).
+
+export const ROLES_ACCES = {
+  president: 'Président',
+  encadrant: 'Encadrant',
+  chef_ctf: 'Chef d’équipe CTF',
+  membre: 'Membre'
+} as const;
+export type RoleAcces = keyof typeof ROLES_ACCES;
+export const ROLE_IDS = Object.keys(ROLES_ACCES) as [RoleAcces, ...RoleAcces[]];
+
+export type Permission = 'candidatures' | 'messages' | 'comptes' | 'equipe' | 'parametres' | 'evenements' | 'actualites' | 'ctf' | 'ressources';
+
+/** Qui peut quoi. Le tableau de bord et « Mon compte » sont ouverts à tous les comptes. */
+export const PERMISSIONS: Record<Permission, RoleAcces[]> = {
+  candidatures: ['president', 'encadrant'],
+  messages: ['president', 'encadrant'],
+  comptes: ['president', 'encadrant'],
+  equipe: ['president', 'encadrant'],
+  parametres: ['president', 'encadrant'],
+  evenements: ['president', 'encadrant', 'chef_ctf'],
+  actualites: ['president', 'encadrant', 'chef_ctf'],
+  ctf: ['president', 'encadrant', 'chef_ctf'],
+  ressources: ['president', 'encadrant', 'chef_ctf']
+};
+
+export const peut = (role: RoleAcces, permission: Permission) => PERMISSIONS[permission].includes(role);
+export const permissionsDe = (role: RoleAcces) => (Object.keys(PERMISSIONS) as Permission[]).filter(p => peut(role, p));
+/** Les administrateurs gèrent les comptes : il doit toujours en rester au moins un. */
+export const estAdministrateur = (role: RoleAcces) => peut(role, 'comptes');
+
+/** Rôle proposé par défaut selon la fonction saisie dans l'onglet Équipe. */
+export function roleParDefaut(fonction: string): RoleAcces {
+  const f = fonction.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  if (f.includes('president')) return 'president';
+  if (f.includes('encadrant')) return 'encadrant';
+  if (f.includes('ctf')) return 'chef_ctf';
+  return 'membre';
+}
+
+/** Ce que l'interface sait du compte connecté (réponse de /api/admin/moi). */
+export type Moi = {
+  id: string | null; nom: string; identifiant: string; email: string; fonction: string;
+  roleAcces: RoleAcces; roleLibelle: string; permissions: Permission[]; totpActif: boolean; codesSecours: number;
+};

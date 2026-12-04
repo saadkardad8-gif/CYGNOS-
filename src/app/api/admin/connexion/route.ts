@@ -3,6 +3,7 @@ import { adminConfigure, comptesIndividuelsActifs, COOKIE_SESSION, creerJeton, o
 import { erreur, journaliser, lireJson, origineOk, reponse } from '@/lib/api';
 import { compterEchecsConnexion, effacerEchecsConnexion, noterEchecConnexion } from '@/lib/db';
 import { empreinteCle } from '@/lib/chiffrement';
+import { verifierSecondFacteur } from '@/lib/secondfacteur';
 import { ipDe, limiter, reinitialiser } from '@/lib/limite';
 
 export async function POST(req: NextRequest) {
@@ -15,10 +16,11 @@ export async function POST(req: NextRequest) {
   if (compterEchecsConnexion(cleIp, 15 * 60) >= 10) { journaliser(req, 'connexion_bloquee', '', 'anonyme'); return erreur('Trop d’échecs depuis cette connexion. Réessayez dans 15 minutes.', 429); }
   if (!comptesIndividuelsActifs()) return erreur('Créez d’abord le compte personnel du premier membre du bureau.', 403);
 
-  const corps = (await lireJson(req)) as { identifiant?: unknown; motDePasse?: unknown } | null;
+  const corps = (await lireJson(req)) as { identifiant?: unknown; motDePasse?: unknown; code?: unknown } | null;
   const saisi = typeof corps?.motDePasse === 'string' ? corps.motDePasse : '';
   const individuel = comptesIndividuelsActifs();
   let compteId: string | undefined;
+  let versionSession = 0;
   if (individuel) {
     const identifiant = typeof corps?.identifiant === 'string' ? corps.identifiant.trim() : '';
     if (!identifiant || !saisi) return erreur('Nom, prénom et mot de passe requis.', 401);
@@ -33,15 +35,26 @@ export async function POST(req: NextRequest) {
       journaliser(req, 'connexion_echec', '', 'anonyme');
       return erreur('Identifiant ou mot de passe incorrect.', 401);
     }
+    if (compte.totpActif) {
+      // Mot de passe correct, mais la double authentification est activée : on demande le code (étape 2), sans ouvrir de session.
+      const code = typeof corps?.code === 'string' ? corps.code.trim() : '';
+      if (!code) return reponse({ code_requis: true });
+      if (!verifierSecondFacteur(compte.id, code)) {
+        noterEchecConnexion(cleIp); noterEchecConnexion(cleDuCompte);
+        journaliser(req, 'connexion_2fa_echec', compte.id, 'anonyme');
+        return erreur('Code incorrect ou déjà utilisé.', 401, { code_requis: true });
+      }
+    }
     effacerEchecsConnexion(cleDuCompte);
     reinitialiser(cleCompte);
     compteId = compte.id;
+    versionSession = compte.versionSession;
   }
 
   reinitialiser(cle);
   effacerEchecsConnexion(cleIp);
   journaliser(req, 'connexion_reussie', compteId ?? '', compteId ?? 'demarrage');
   const res = reponse({ ok: true });
-  res.cookies.set(COOKIE_SESSION, creerJeton(compteId, !individuel), optionsCookie());
+  res.cookies.set(COOKIE_SESSION, creerJeton(compteId, !individuel, versionSession), optionsCookie());
   return res;
 }

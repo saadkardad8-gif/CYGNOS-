@@ -42,7 +42,7 @@ function lireCsv(texte: string, separateur: string): string[][] {
 const normaliserEntete = (v: string) => v.trim().toLocaleLowerCase('fr').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 
 export async function POST(req: NextRequest) {
-  const refus = exigerAdmin(req); if (refus) return refus;
+  const refus = exigerAdmin(req, 'equipe'); if (refus) return refus;
   const longueur = Number(req.headers.get('content-length') || 0);
   if (longueur > 1_000_000) return reponse({ erreur: 'Le fichier CSV ne peut pas dépasser 1 Mo.' }, 413);
   const texte = (await req.text()).replace(/^\uFEFF/, '');

@@ -1,11 +1,12 @@
 'use client';
 import Image from 'next/image';
 import { useEffect, useState } from 'react';
-import { Container, Nav, Navbar } from 'react-bootstrap';
+import { Container, Nav, NavDropdown, Navbar } from 'react-bootstrap';
 
 const LIENS = [
   ['accueil', 'Accueil'], ['apropos', 'À propos'], ['domaines', 'Nos domaines'], ['evenements', 'Événements'], ['cyberlab', 'Cyber Lab'], ['equipe', 'Notre équipe']
 ] as const;
+const PLUS = [['actualites', 'Actualités'], ['defis', 'Défis et classement'], ['ressources', 'Ressources'], ['contact', 'Contact']] as const;
 
 export default function BarreNavigation() {
   const [ouvert, setOuvert] = useState(false);
@@ -29,6 +30,9 @@ export default function BarreNavigation() {
         <Navbar.Collapse id="menu-principal" className="justify-content-end">
           <Nav onClick={() => setOuvert(false)}>
             {LIENS.map(([id, nom]) => <Nav.Link key={id} href={`#${id}`} className={actif === id ? 'actif' : ''}>{nom}</Nav.Link>)}
+            <NavDropdown title="Plus" id="menu-plus" menuVariant="dark" className={PLUS.some(([id]) => id === actif) ? 'actif' : ''}>
+              {PLUS.map(([id, nom]) => <NavDropdown.Item key={id} href={`#${id}`} active={actif === id}>{nom}</NavDropdown.Item>)}
+            </NavDropdown>
             <Nav.Item className="nav-cta"><Nav.Link href="#rejoindre" className={actif === 'rejoindre' ? 'actif' : ''}>Rejoindre CYGNOS</Nav.Link></Nav.Item>
           </Nav>
         </Navbar.Collapse>
