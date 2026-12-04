@@ -59,7 +59,8 @@ export default function Arene() {
     const v = flag.trim();
     if (!defi) return;
     if (!v) return setMsg({ ok: false, texte: 'Saisissez un drapeau avant de valider.' });
-    if (v === defi.flag) { setMsg({ ok: true, texte: 'Bravo ! Drapeau valide. Rejoignez le club pour les défis suivants.' }); notifier('Défi réussi : drapeau valide.'); }
+    const net = (t: string) => t.replace(/\s+/g, '').toLowerCase(); // espaces et majuscules ignorés
+    if (net(v) === net(defi.flag)) { setMsg({ ok: true, texte: 'Bravo ! Drapeau valide. Rejoignez le club pour les défis suivants.' }); notifier('Défi réussi : drapeau valide.'); }
     else setMsg({ ok: false, texte: 'Ce n’est pas le bon drapeau. Vérifiez le format CYGNOS{…} et réessayez.' });
   };
 
