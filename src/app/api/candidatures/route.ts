@@ -1,0 +1,25 @@
+import { NextRequest } from 'next/server';
+import { ajouterCandidature } from '@/lib/db';
+import { candidatureSchema, erreursParChamp } from '@/lib/validation';
+import { erreur, lireJson, origineOk, reponse } from '@/lib/api';
+import { ipDe, limiter } from '@/lib/limite';
+
+export const runtime = 'nodejs';
+
+export async function POST(req: NextRequest) {
+  if (!origineOk(req)) return erreur('Requête refusée : origine non autorisée.', 403);
+  const lim = limiter('cand:' + ipDe(req), 5, 60 * 60 * 1000);
+  if (!lim.ok) return erreur('Trop de candidatures envoyées depuis cette connexion. Réessayez plus tard.', 429);
+
+  const corps = await lireJson(req);
+  if (!corps || typeof corps !== 'object') return erreur('Le formulaire est illisible. Rechargez la page et réessayez.');
+  const r = candidatureSchema.safeParse(corps);
+  if (!r.success) return reponse({ erreur: 'Le formulaire contient des erreurs.', erreurs: erreursParChamp(r.error) }, 400);
+  if (r.data.site) return reponse({ ok: true }, 201); // robot : on fait semblant d’accepter
+
+  const { consent: _c, site: _s, ...c } = r.data;
+  void _c; void _s;
+  const issue = ajouterCandidature(c);
+  if (issue === 'doublon') return reponse({ erreur: 'Cette adresse e-mail a déjà été utilisée pour une candidature.', erreurs: { email: 'Une candidature avec cette adresse e-mail existe déjà.' } }, 409);
+  return reponse({ ok: true }, 201);
+}

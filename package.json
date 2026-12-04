@@ -1,0 +1,36 @@
+{
+  "name": "cygnos-club-isga",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Site du club de cybersécurité CYGNOS de l'ISGA",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "setup": "node scripts/setup.mjs",
+    "equipe": "node scripts/equipe.mjs",
+    "lint": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@types/three": "^0.187.0",
+    "better-sqlite3": "^11.10.0",
+    "bootstrap": "^5.3.9",
+    "next": "^15.5.29",
+    "react": "^19.3.1",
+    "react-bootstrap": "^2.10.10",
+    "react-dom": "^19.3.1",
+    "three": "^0.187.0",
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "^7.6.13",
+    "@types/node": "^20.19.43",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "sass": "^1.108.2",
+    "typescript": "^5.9.3"
+  },
+  "engines": {
+    "node": ">=18.18"
+  }
+}

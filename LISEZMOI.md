@@ -1,0 +1,72 @@
+# Site du club CYGNOS (ISGA)
+
+Site web 100 % en français du club de cybersécurité CYGNOS, avec un vrai serveur :
+les candidatures envoyées par les étudiants arrivent dans l'espace administration.
+
+## Technologies
+- **Next.js 15** (App Router) et **React 19**, en **TypeScript**
+- **Bootstrap 5** (thème Sass personnalisé) et **React-Bootstrap** (barre de navigation, onglets, formulaires, fenêtres, notifications, tableaux)
+- **SQLite** (better-sqlite3) pour les données : aucune base à installer
+- **Zod** pour valider les formulaires, avec les mêmes messages en français côté navigateur et côté serveur
+
+> jQuery n'est pas utilisé : dans une application React, Bootstrap s'utilise avec React-Bootstrap,
+> et jQuery entrerait en conflit avec la gestion de l'affichage par React.
+
+## Démarrage rapide
+Prérequis : [Node.js](https://nodejs.org) version 18.18 ou plus récente.
+
+```bash
+npm install          # installe les dépendances
+npm run setup        # crée .env.local et affiche le mot de passe administrateur
+npm run dev          # lance le site sur http://localhost:3000
+```
+
+- Site public : http://localhost:3000
+- Espace administration : http://localhost:3000/admin (adresse à saisir directement : il n'y a plus de lien public vers cette page)
+
+Le mot de passe administrateur est dans le fichier `.env.local` (variable `ADMIN_PASSWORD`, 10 caractères minimum).
+Modifiez-le à votre guise, puis redémarrez le serveur.
+
+## Mise en ligne
+```bash
+npm run build
+npm start            # port 3000, ou PORT=8080 npm start
+```
+Il faut un hébergement qui exécute **Node.js** de façon continue (un VPS, un serveur de l'école, Render, Railway, Fly.io avec un volume persistant, etc.).
+Un hébergement « serverless » comme Vercel ne convient pas avec SQLite, car le disque n'y est pas conservé.
+
+À faire en ligne :
+1. Servir le site en **HTTPS** (par exemple derrière Nginx ou Caddy).
+2. Définir `ADMIN_PASSWORD` et `SESSION_SECRET` (chaîne aléatoire de 32 caractères ou plus : `openssl rand -hex 32`).
+3. Sauvegarder régulièrement le dossier `data/` (fichier `cygnos.db`) ou utiliser le bouton « Télécharger une sauvegarde » de l'administration.
+
+Si vous testez en HTTP simple (sans HTTPS) avec `npm start`, ajoutez `COOKIE_SECURE=false` dans `.env.local`, sinon la connexion administrateur échouera.
+
+## Structure du projet
+```
+src/app/page.tsx            page d'accueil (assemble les sections)
+src/app/admin/page.tsx      espace administration
+src/app/api/…               routes API (candidatures, connexion, gestion)
+src/components/             sections du site (Navbar, Heros, Domaines, JoinForm, …)
+src/components/admin/       écrans de l'administration
+src/lib/data.ts             textes réutilisables : campus, domaines, niveaux, défi CTF
+src/lib/validation.ts       règles de validation et messages d'erreur en français
+src/lib/db.ts               base SQLite
+src/lib/auth.ts             session administrateur signée
+src/styles/main.scss        thème Bootstrap et styles du club
+public/images/              logos ISGA et CYGNOS
+data/                       base de données (créée au premier lancement)
+```
+
+## Personnaliser
+- **Événements et membres du bureau** : depuis l'espace administration (les exemples affichent « Date à confirmer » et « Nom à renseigner »).
+- **Campus, années, niveaux, domaines** : `src/lib/data.ts`.
+- **Couleurs** : variables en haut de `src/styles/main.scss` (`$lime`, `$nuit`, `$rouge`, …).
+- **Défi de la Cyber Arena** : `DEFI_B64` et `DEFI_FLAG` dans `src/lib/data.ts`.
+
+## Sécurité en bref
+- Mot de passe administrateur comparé en temps constant, session dans un cookie signé `HttpOnly` / `SameSite=Strict` (8 h).
+- 5 tentatives de connexion par 15 minutes et 5 candidatures par heure et par adresse IP (limitation en mémoire).
+- Validation de toutes les entrées côté serveur, requêtes SQL préparées, affichage échappé par React.
+- Export CSV protégé contre l'injection de formules Excel.
+- Les données personnelles des candidats sont stockées dans `data/cygnos.db` : protégez ce dossier et ne le publiez jamais.

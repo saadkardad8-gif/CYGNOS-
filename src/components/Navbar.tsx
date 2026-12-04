@@ -1,0 +1,38 @@
+'use client';
+import Image from 'next/image';
+import { useEffect, useState } from 'react';
+import { Container, Nav, Navbar } from 'react-bootstrap';
+
+const LIENS = [
+  ['accueil', 'Accueil'], ['apropos', 'À propos'], ['domaines', 'Nos domaines'], ['evenements', 'Événements'], ['cyberlab', 'Cyber Lab'], ['equipe', 'Notre équipe']
+] as const;
+
+export default function BarreNavigation() {
+  const [ouvert, setOuvert] = useState(false);
+  const [actif, setActif] = useState('accueil');
+
+  useEffect(() => {
+    const obs = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) setActif((e.target as HTMLElement).dataset.section ?? ''); }), { rootMargin: '-45% 0px -50% 0px' });
+    document.querySelectorAll('[data-section]').forEach(s => obs.observe(s));
+    return () => obs.disconnect();
+  }, []);
+
+  return (
+    <Navbar expand="xl" fixed="top" variant="dark" className="barre-haut" expanded={ouvert} onToggle={setOuvert} aria-label="Navigation principale">
+      <Container>
+        <div className="d-flex align-items-center">
+          <a className="marque" href="#accueil" aria-label="CYGNOS – retour à l’accueil">
+            <Image src="/images/cygnos-bouclier.png" alt="" width={300} height={292} priority /><span>CYGNOS</span>
+          </a>
+        </div>
+        <Navbar.Toggle aria-controls="menu-principal" aria-label={ouvert ? 'Fermer le menu' : 'Ouvrir le menu'} />
+        <Navbar.Collapse id="menu-principal" className="justify-content-end">
+          <Nav onClick={() => setOuvert(false)}>
+            {LIENS.map(([id, nom]) => <Nav.Link key={id} href={`#${id}`} className={actif === id ? 'actif' : ''}>{nom}</Nav.Link>)}
+            <Nav.Item className="nav-cta"><Nav.Link href="#rejoindre" className={actif === 'rejoindre' ? 'actif' : ''}>Rejoindre CYGNOS</Nav.Link></Nav.Item>
+          </Nav>
+        </Navbar.Collapse>
+      </Container>
+    </Navbar>
+  );
+}

@@ -1,0 +1,37 @@
+import Image from 'next/image';
+import { Col, Container, Row } from 'react-bootstrap';
+
+export default function PiedDePage() {
+  const annee = new Date().getFullYear();
+  return (
+    <footer className="pied">
+      <Container>
+        <Row className="gx-lg-5 gy-5">
+          <Col lg={5}>
+            <div className="pied-logos">
+              <span className="puce-isga cy"><Image src="/images/cygnos-logo.jpg" alt="Logo du club CYGNOS" width={200} height={200} loading="eager" /></span>
+            </div>
+            <p>CYGNOS, le club de cybersécurité de l’Institut supérieur d’ingénierie et des affaires.</p>
+          </Col>
+          <Col sm={6} lg={4}>
+            <h3>Navigation</h3>
+            <ul>
+              {[['accueil', 'Accueil'], ['apropos', 'À propos'], ['domaines', 'Nos domaines'], ['evenements', 'Événements'], ['cyberlab', 'Cyber Lab'], ['equipe', 'Notre équipe'], ['rejoindre', 'Rejoindre CYGNOS']]
+                .map(([id, n]) => <li key={id}><a href={`#${id}`}>{n}</a></li>)}
+            </ul>
+          </Col>
+          <Col sm={6} lg={3}>
+            <h3>Le club</h3>
+            <ul>
+              <li><a href="#arene">Cyber Arena</a></li>
+              <li><a href="#cyberlab">Laboratoire de cybersécurité</a></li>
+              <li><a href="#rejoindre">Envoyer ma candidature</a></li>
+              <li><a href="/admin">Administration</a></li>
+            </ul>
+          </Col>
+        </Row>
+        <div className="pied-bas"><span>© {annee} CYGNOS – Club de cybersécurité de l’ISGA. Tous droits réservés.</span><span>Pratiquez la cybersécurité de façon éthique et légale.</span></div>
+      </Container>
+    </footer>
+  );
+}

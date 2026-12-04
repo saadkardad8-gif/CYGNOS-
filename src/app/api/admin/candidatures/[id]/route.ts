@@ -1,0 +1,17 @@
+import { NextRequest } from 'next/server';
+import { changerStatut, supprimerCandidature } from '@/lib/db';
+import { statutSchema } from '@/lib/validation';
+import { exigerAdmin, lireJson, erreur, reponse, type Contexte } from '@/lib/api';
+
+export async function PATCH(req: NextRequest, { params }: Contexte) {
+  const refus = exigerAdmin(req); if (refus) return refus;
+  const r = statutSchema.safeParse(await lireJson(req));
+  if (!r.success) return erreur('Statut inconnu.');
+  const { id } = await params;
+  return changerStatut(id, r.data.statut) ? reponse({ ok: true }) : erreur('Candidature introuvable.', 404);
+}
+export async function DELETE(req: NextRequest, { params }: Contexte) {
+  const refus = exigerAdmin(req); if (refus) return refus;
+  const { id } = await params;
+  return supprimerCandidature(id) ? reponse({ ok: true }) : erreur('Candidature introuvable.', 404);
+}
