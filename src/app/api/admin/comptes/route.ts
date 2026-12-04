@@ -1,8 +1,7 @@
 import { NextRequest } from 'next/server';
 import { z } from 'zod';
 import { creerCompteAdmin, listerComptesAdmin, listerEquipe } from '@/lib/db';
-import { ROLE_IDS, roleParDefaut } from '@/lib/roles';
-import { sessionDe } from '@/lib/api';
+import { ROLE_IDS } from '@/lib/roles';
 import { creerEmpreinteMotDePasse } from '@/lib/auth';
 import { exigerAdmin, journaliser, lireJson, reponse } from '@/lib/api';
 import { emailBureauValide } from '@/lib/data';
@@ -27,13 +26,12 @@ export async function POST(req: NextRequest) {
   const { membreId, email, motDePasse } = resultat.data;
   const membre = listerEquipe().find(m => m.id === membreId);
   if (!membre) return reponse({ erreur: 'Ce membre du bureau est introuvable.' }, 404);
+  if (membre.role.trim().toLocaleLowerCase('fr') !== 'encadrant' || listerComptesAdmin().length > 0) return reponse({ erreur: 'Seul le compte unique de l’encadrant est autorisé.' }, 403);
   if (listerComptesAdmin().some(c => c.membreId === membreId)) return reponse({ erreur: 'Ce membre possède déjà un compte.' }, 409);
   if (!emailBureauValide(email)) return reponse({ erreur: 'Utilisez l’adresse e-mail de l’école du membre (se terminant par isga.ma).' }, 400);
   const probleme = verifierPolitique(motDePasse, [membre.nom, email]);
   if (probleme) return reponse({ erreur: probleme }, 400);
-  const roleAcces = resultat.data.roleAcces ?? roleParDefaut(membre.role);
-  // Seul un président peut créer un autre compte président.
-  if (roleAcces === 'president' && sessionDe(req)?.role !== 'president') return reponse({ erreur: 'Seul un président peut créer un compte président.' }, 403);
+  const roleAcces = 'encadrant';
   const identifiant = membre.nom.trim();
   if (!identifiant) return reponse({ erreur: 'Renseignez le nom et le prénom dans l’onglet Équipe avant de créer le compte.' }, 400);
   if (listerComptesAdmin().some(c => c.identifiant.toLocaleLowerCase('fr') === identifiant.toLocaleLowerCase('fr'))) return reponse({ erreur: 'Un autre membre utilise déjà ce nom complet comme identifiant. Modifiez son nom dans l’onglet Équipe.' }, 409);

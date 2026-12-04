@@ -78,7 +78,7 @@ export default function ComptesAdmin({ equipe, moi }: { equipe: Membre[]; moi: M
     <p className="sous">Un identifiant composé du nom et du prénom, avec un mot de passe personnel par membre. Les mots de passe sont hachés avant stockage.</p>
     <div className="bloc h-auto mb-4" style={{ maxWidth: 760 }}>
       <h3>Créer un accès individuel</h3>
-      {disponibles.length ? <Form onSubmit={ajouter}>
+      {moi.roleAcces === 'president' && disponibles.length ? <Form onSubmit={ajouter}>
         <Row className="g-3">
           <Col xs={12}><Form.Label htmlFor="compte-membre">Membre du bureau</Form.Label>
             <Form.Select id="compte-membre" required value={membreChoisi} onChange={e => { setMembreId(e.target.value); setEmail(''); setRoleChoisi(''); }}>
@@ -116,7 +116,7 @@ export default function ComptesAdmin({ equipe, moi }: { equipe: Membre[]; moi: M
         <div><b>{c.nom}</b><small>{c.role} · Identifiant : {c.identifiant} · {c.email}</small>
           <small><span className={`role-badge r-${c.roleAcces}`}>{ROLES_ACCES[c.roleAcces]}</span> <span className={`statut ${c.totpActif ? 'st-acceptee' : 'st-en_cours'}`}>{c.totpActif ? '2FA activée' : '2FA non activée'}</span>{c.id === moi.id && <span className="ms-2">(vous)</span>}</small></div>
         <div className="act flex-wrap">
-          <Form.Select size="sm" aria-label={`Rôle d’accès de ${c.nom}`} style={{ width: 'auto' }} value={c.roleAcces}
+          <Form.Select hidden size="sm" aria-label={`Rôle d’accès de ${c.nom}`} style={{ width: 'auto' }} value={c.roleAcces}
             disabled={c.roleAcces === 'president' && moi.roleAcces !== 'president'}
             onChange={e => agir(c, { action: 'role', roleAcces: e.target.value }, `Rôle de ${c.nom} modifié.`)}>
             {ROLE_IDS.filter(r => r !== 'president' || moi.roleAcces === 'president' || c.roleAcces === 'president').map(r => <option key={r} value={r}>{ROLES_ACCES[r]}</option>)}

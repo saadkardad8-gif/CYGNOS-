@@ -4,15 +4,13 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import { Badge, Button, Nav } from 'react-bootstrap';
-import type { Actualite, Candidature, Defi, Evenement, Membre, MessageContact, Ressource } from '@/lib/db';
+import type { Actualite, Candidature, Defi, Evenement, MessageContact, Ressource } from '@/lib/db';
 import { appel } from '@/lib/client';
 import { peut, type Moi, type Permission } from '@/lib/roles';
 import { useToast } from '../ToastProvider';
 import Tableau from './Tableau';
 import Candidatures from './Candidatures';
 import EvenementsAdmin from './EvenementsAdmin';
-import EquipeAdmin from './EquipeAdmin';
-import ComptesAdmin from './ComptesAdmin';
 import Parametres from './Parametres';
 import MonCompte from './MonCompte';
 import ActualitesAdmin from './ActualitesAdmin';
@@ -24,7 +22,7 @@ import CtfAdmin from './CtfAdmin';
 const ONGLETS: readonly (readonly [string, string, Permission | null])[] = [
   ['tableau', 'Tableau de bord', null], ['candidatures', 'Candidatures', 'candidatures'], ['messages', 'Messages', 'messages'],
   ['evenements', 'Événements', 'evenements'], ['actualites', 'Actualités', 'actualites'], ['ctf', 'Défis CTF', 'ctf'], ['ressources', 'Ressources', 'ressources'],
-  ['equipe', 'Équipe', 'equipe'], ['comptes', 'Comptes bureau', 'comptes'], ['parametres', 'Paramètres', 'parametres'], ['compte', 'Mon compte', null]
+  ['parametres', 'Paramètres', 'parametres'], ['compte', 'Mon compte', null]
 ];
 
 export default function AdminApp({ moiInitial }: { moiInitial: Moi }) {
@@ -34,7 +32,6 @@ export default function AdminApp({ moiInitial }: { moiInitial: Moi }) {
   const [moi, setMoi] = useState<Moi>(moiInitial);
   const [candidatures, setCandidatures] = useState<Candidature[]>([]);
   const [evenements, setEvenements] = useState<Evenement[]>([]);
-  const [equipe, setEquipe] = useState<Membre[]>([]);
   const [messages, setMessages] = useState<MessageContact[]>([]);
   const [actualites, setActualites] = useState<Actualite[]>([]);
   const [defis, setDefis] = useState<Defi[]>([]);
@@ -53,7 +50,7 @@ export default function AdminApp({ moiInitial }: { moiInitial: Moi }) {
     const [a, b, c, d, e, f, g] = await Promise.all([
       droit('candidatures') ? appel<{ candidatures: Candidature[] }>('/api/admin/candidatures') : vide,
       droit('evenements') ? appel<{ evenements: Evenement[] }>('/api/admin/evenements') : vide,
-      droit('equipe') ? appel<{ equipe: Membre[] }>('/api/admin/equipe') : vide,
+      vide,
       droit('messages') ? appel<{ messages: MessageContact[] }>('/api/admin/messages') : vide,
       droit('actualites') ? appel<{ actualites: Actualite[] }>('/api/admin/actualites') : vide,
       droit('ctf') ? appel<{ defis: Defi[] }>('/api/admin/ctf/defis') : vide,
@@ -63,7 +60,6 @@ export default function AdminApp({ moiInitial }: { moiInitial: Moi }) {
     if (reponses.some(r => r.status === 401)) { routeur.refresh(); return; }
     if (a?.ok) setCandidatures(a.data.candidatures);
     if (b?.ok) setEvenements(b.data.evenements);
-    if (c?.ok) setEquipe(c.data.equipe);
     if (d?.ok) setMessages(d.data.messages);
     if (e?.ok) setActualites(e.data.actualites);
     if (f?.ok) setDefis(f.data.defis);
@@ -110,8 +106,6 @@ export default function AdminApp({ moiInitial }: { moiInitial: Moi }) {
               {onglet === 'actualites' && <ActualitesAdmin actualites={actualites} recharger={recharger} />}
               {onglet === 'ctf' && <CtfAdmin defis={defis} recharger={recharger} />}
               {onglet === 'ressources' && <RessourcesAdmin ressources={ressources} recharger={recharger} />}
-              {onglet === 'equipe' && <EquipeAdmin equipe={equipe} recharger={recharger} />}
-              {onglet === 'comptes' && <ComptesAdmin equipe={equipe} moi={moi} />}
               {onglet === 'parametres' && <Parametres nombre={candidatures.length} recharger={recharger} />}
               {onglet === 'compte' && <MonCompte moi={moi} rechargerMoi={rechargerMoi} />}
             </>

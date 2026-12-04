@@ -118,7 +118,7 @@ export default function ConnexionAdmin({ configure, individuel, equipe = [], lib
           <>
             <p>{individuel
               ? 'Activez votre compte : choisissez votre nom, saisissez votre e-mail de l’école et créez votre propre mot de passe. Il servira à vous connecter avec cet e-mail.'
-              : 'Créez le premier compte personnel du bureau. Il se connectera ensuite avec son e-mail de l’école et son mot de passe.'}</p>
+              : 'Créez le premier compte, réservé à l’encadrant. Il se connectera ensuite avec son e-mail de l’école et son mot de passe.'}</p>
             <Form.Group controlId="a-membre" className="mb-3">
               <Form.Label>Votre nom dans le bureau</Form.Label>
               <Form.Select required value={membreChoisi} onChange={e => setMembreId(e.target.value)}>

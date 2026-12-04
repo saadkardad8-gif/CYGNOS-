@@ -421,10 +421,10 @@ export function creerCompteAdmin(membreId: string, identifiant: string, email: s
     .run(id, membreId, identifiant, email, sel, empreinte, new Date().toISOString(), roleAcces);
   return id;
 }
-export function creerPremierCompteAdmin(membreId: string, identifiant: string, email: string, sel: string, empreinte: string) {
+export function creerPremierCompteAdmin(membreId: string, identifiant: string, email: string, sel: string, empreinte: string, roleAcces: RoleAcces = 'president') {
   const tx = db().transaction(() => {
     if (compterComptesAdmin() > 0) return null;
-    return creerCompteAdmin(membreId, identifiant, email, sel, empreinte, 'president'); // le premier compte a tous les droits
+    return creerCompteAdmin(membreId, identifiant, email, sel, empreinte, roleAcces); // le premier compte a tous les droits
   });
   return tx();
 }

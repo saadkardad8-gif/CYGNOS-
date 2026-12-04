@@ -80,3 +80,6 @@ export const emailBureauValide = (email: string) => {
 
 /** Adresse publique du site (référencement, plan du site). Surchargeable avec la variable SITE_URL, par exemple après achat d'un nom de domaine. */
 export const SITE_URL = (process.env.SITE_URL || 'https://cygnos-production.up.railway.app').replace(/\/+$/, '');
+
+/** Seul l'encadrant peut créer le premier compte du site (il reçoit le rôle « encadrant », droits complets). */
+export const estEncadrant = (role: string) => role.trim().toLowerCase() === 'encadrant';

@@ -14,21 +14,21 @@ export type Permission = 'candidatures' | 'messages' | 'comptes' | 'equipe' | 'p
 
 /** Qui peut quoi. Le tableau de bord et « Mon compte » sont ouverts à tous les comptes. */
 export const PERMISSIONS: Record<Permission, RoleAcces[]> = {
-  candidatures: ['president', 'encadrant'],
-  messages: ['president', 'encadrant'],
-  comptes: ['president', 'encadrant'],
-  equipe: ['president', 'encadrant'],
-  parametres: ['president', 'encadrant'],
-  evenements: ['president', 'encadrant', 'chef_ctf'],
-  actualites: ['president', 'encadrant', 'chef_ctf'],
-  ctf: ['president', 'encadrant', 'chef_ctf'],
-  ressources: ['president', 'encadrant', 'chef_ctf']
+  candidatures: ['encadrant'],
+  messages: ['encadrant'],
+  comptes: [],
+  equipe: [],
+  parametres: ['encadrant'],
+  evenements: ['encadrant'],
+  actualites: ['encadrant'],
+  ctf: ['encadrant'],
+  ressources: ['encadrant']
 };
 
 export const peut = (role: RoleAcces, permission: Permission) => PERMISSIONS[permission].includes(role);
 export const permissionsDe = (role: RoleAcces) => (Object.keys(PERMISSIONS) as Permission[]).filter(p => peut(role, p));
 /** Les administrateurs gèrent les comptes : il doit toujours en rester au moins un. */
-export const estAdministrateur = (role: RoleAcces) => peut(role, 'comptes');
+export const estAdministrateur = (role: RoleAcces) => role === 'encadrant';
 
 /** Rôle proposé par défaut selon la fonction saisie dans l'onglet Équipe. */
 export function roleParDefaut(fonction: string): RoleAcces {

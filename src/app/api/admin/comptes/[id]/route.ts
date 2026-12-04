@@ -25,6 +25,7 @@ export async function PATCH(req: NextRequest, { params }: Contexte) {
   if (r.data.action === 'role') {
     const nouveau = r.data.roleAcces;
     if (nouveau === compte.roleAcces) return reponse({ ok: true });
+    if (compte.role.trim().toLocaleLowerCase('fr') !== 'encadrant' || nouveau !== 'encadrant') return erreur('Seul l’encadrant peut conserver l’unique accès à l’administration.', 403);
     // Les rôles président se gèrent entre présidents : un encadrant ne peut ni en créer ni en retirer.
     if ((nouveau === 'president' || compte.roleAcces === 'president') && moi?.role !== 'president') return erreur('Seul un président peut attribuer ou retirer le rôle de président.', 403);
     if (!estAdministrateur(nouveau) && dernierAdministrateur(compte.roleAcces)) return erreur('Conservez au moins un compte président ou encadrant.', 409);

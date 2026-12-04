@@ -4,7 +4,7 @@ import { adminConfigure, creerEmpreinteMotDePasse, creerJeton, COOKIE_SESSION, o
 import { creerPremierCompteAdmin, compterComptesAdmin, listerEquipe } from '@/lib/db';
 import { erreur, journaliser, lireJson, origineOk, reponse } from '@/lib/api';
 import { ipDe, limiter } from '@/lib/limite';
-import { emailBureauValide } from '@/lib/data';
+import { emailBureauValide, estEncadrant } from '@/lib/data';
 import { verifierPolitique } from '@/lib/mdp';
 
 const schema = z.object({
@@ -29,13 +29,14 @@ export async function POST(req: NextRequest) {
   if (!verifierMotDePasse(motDePasseDemarrage)) { journaliser(req, 'initialisation_echec', '', 'anonyme'); return erreur('Mot de passe de démarrage incorrect.', 401); }
   const membre = listerEquipe().find(m => m.id === membreId);
   if (!membre?.nom.trim()) return erreur('Membre du bureau introuvable ou sans nom complet.', 404);
+  if (!estEncadrant(membre.role)) return erreur('Le premier compte doit être celui de l’encadrant. Les autres membres activent ensuite leur compte.', 403);
   if (!emailBureauValide(email)) return erreur('Utilisez votre adresse e-mail de l’école (se terminant par isga.ma).', 400);
   const probleme = verifierPolitique(motDePasse, [membre.nom, email]);
   if (probleme) return erreur(probleme, 400);
 
   const { sel, empreinte } = await creerEmpreinteMotDePasse(motDePasse);
   try {
-    const id = creerPremierCompteAdmin(membreId, membre.nom.trim(), email, sel, empreinte);
+    const id = creerPremierCompteAdmin(membreId, membre.nom.trim(), email, sel, empreinte, 'encadrant');
     if (!id) return erreur('Un premier compte vient d’être créé. Connectez-vous avec cet identifiant.', 409);
     journaliser(req, 'premier_compte_cree', id, id);
     const res = reponse({ ok: true });

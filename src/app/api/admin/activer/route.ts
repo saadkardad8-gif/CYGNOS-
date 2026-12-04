@@ -37,6 +37,7 @@ export async function POST(req: NextRequest) {
 
   const membre = listerMembresSansCompte().find(m => m.id === membreId);
   if (!membre) return erreur('Ce membre n’existe pas ou a déjà un compte.', 409);
+  if (membre.role.trim().toLocaleLowerCase('fr') !== 'encadrant') return erreur('Seul l’encadrant peut activer un compte d’administration.', 403);
   if (!emailBureauValide(email)) return erreur('Utilisez votre adresse e-mail de l’école (se terminant par isga.ma).', 400);
   const probleme = verifierPolitique(motDePasse, [membre.nom, email]);
   if (probleme) return erreur(probleme, 400);
@@ -44,7 +45,7 @@ export async function POST(req: NextRequest) {
 
   const { sel, empreinte } = await creerEmpreinteMotDePasse(motDePasse);
   try {
-    const id = creerCompteAdmin(membreId, membre.nom.trim(), email, sel, empreinte, 'membre');
+    const id = creerCompteAdmin(membreId, membre.nom.trim(), email, sel, empreinte, 'encadrant');
     journaliser(req, 'compte_active', id, id);
     const res = reponse({ ok: true }, 201);
     res.cookies.set(COOKIE_SESSION, creerJeton(id), optionsCookie());

@@ -63,7 +63,7 @@ export function lireSession(jeton?: string | null): Session | null {
     if (typeof donnees.exp !== 'number' || donnees.exp <= Date.now() / 1000) return null;
     if (donnees.sub) {
       const compte = lireSessionCompte(donnees.sub);
-      if (!compte || compte.versionSession !== (donnees.v ?? 0)) return null;
+      if (!compte || compte.roleAcces !== 'encadrant' || compte.fonction.trim().toLocaleLowerCase('fr') !== 'encadrant' || compte.versionSession !== (donnees.v ?? 0)) return null;
       return { compteId: donnees.sub, role: compte.roleAcces, identifiant: compte.identifiant };
     }
     return compterComptesAdmin() === 0 || donnees.bootstrap === true ? { role: 'president', identifiant: 'démarrage' } : null;

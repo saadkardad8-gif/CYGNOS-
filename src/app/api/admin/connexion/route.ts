@@ -30,7 +30,7 @@ export async function POST(req: NextRequest) {
     const limiteCompte = limiter(cleCompte, 10, 15 * 60 * 1000);
     if (!limiteCompte.ok) return erreur(`Trop de tentatives pour ce compte. Réessayez dans ${Math.ceil(limiteCompte.secondes / 60)} minute(s).`, 429);
     const compte = await verifierCompteAdmin(identifiant, saisi);
-    if (!compte) {
+    if (!compte || compte.roleAcces !== 'encadrant' || compte.role.trim().toLocaleLowerCase('fr') !== 'encadrant') {
       noterEchecConnexion(cleIp); noterEchecConnexion(cleDuCompte);
       journaliser(req, 'connexion_echec', '', 'anonyme');
       return erreur('E-mail ou mot de passe incorrect.', 401);
