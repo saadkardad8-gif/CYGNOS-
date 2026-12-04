@@ -257,6 +257,14 @@ h1, h2, h3, h4, h5 { text-transform: uppercase; }
 
 // Arène et laboratoire : consoles
 .arene-titre { font-size: clamp(2.8rem, 6.4vw, 5.4rem); }
+.face-a-face .faf-corps { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); }
+.face-a-face .faf-gauche { display: flex; flex-direction: column; gap: 6px; padding: 18px; border-right: 1px solid var(--cy-trait-2); }
+.face-a-face .faf-droite { padding: 18px 22px; h3 { font: 700 1.5rem/1.1 var(--font-titre); text-transform: uppercase; margin: 0 0 8px; } p { color: $brume; margin: 0 0 10px; font-size: 0.95rem; } }
+.face-a-face .faf-titre { font: 400 0.78rem var(--font-mono); color: $brume; margin: 0 0 10px; }
+.face-a-face .faf-item { text-align: left; background: transparent; color: $lime; border: 1px solid var(--cy-trait-2); padding: 8px 12px; font: 400 0.9rem var(--font-mono); cursor: pointer; transition: background 0.2s, color 0.2s; &:hover { background: rgba(148, 224, 76, 0.1); } &.actif { background: $lime; color: $nuit; } &:focus-visible { outline: 2px solid $lime; outline-offset: 2px; } }
+.face-a-face .faf-def b { display: block; color: $lime; font: 400 0.78rem var(--font-mono); margin-bottom: 2px; }
+.face-a-face .faf-outils { display: flex; flex-wrap: wrap; gap: 6px; span { border: 1px solid var(--cy-trait-2); padding: 3px 9px; font: 400 0.78rem var(--font-mono); color: $lime; } }
+@media (max-width: 575.98px) { .face-a-face .faf-corps { grid-template-columns: 1fr; } .face-a-face .faf-gauche { border-right: 0; border-bottom: 1px solid var(--cy-trait-2); } }
 .cats { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 30px; }
 .cats .tag { background: transparent; cursor: pointer; transition: color 160ms ease, background-color 160ms ease, border-color 160ms ease;
   &:hover, &:focus-visible, &.actif { color: #07130a; background: $lime; border-color: $lime; }

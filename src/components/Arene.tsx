@@ -4,7 +4,16 @@ import { Button, Col, Container, Form, Row } from 'react-bootstrap';
 import { DEFI_B64, DEFI_FLAG } from '@/lib/data';
 import { useToast } from './ToastProvider';
 
-const CATEGORIES = ['Web', 'Cryptographie', 'Forensique', 'Rétro-ingénierie', 'OSINT', 'Réseau'];
+const CATEGORIES = ['Web', 'Cryptographie', 'Forensique', 'Rétro-ingénierie', 'OSINT', 'Réseau', 'Autres'];
+
+/** Écran « face à face » de la catégorie Autres : le domaine à gauche, son lien avec la cybersécurité à droite. */
+const LIENS_CYBER = [
+  { domaine: 'Web', role: 'Protéger les sites et les applications, la première cible des attaquants.', defense: 'Corriger les failles (injection SQL, XSS, accès non contrôlés) avant qu’elles soient exploitées.', outils: ['Burp Suite', 'OWASP Top 10'] },
+  { domaine: 'Forensique', role: 'Enquêter après un incident pour comprendre ce qui s’est passé.', defense: 'Conserver les preuves, reconstituer la chronologie et trouver comment l’attaquant est entré.', outils: ['Autopsy', 'Volatility'] },
+  { domaine: 'Rétro-ingénierie', role: 'Analyser un programme sans son code source pour savoir ce qu’il fait.', defense: 'Décortiquer un logiciel malveillant pour le détecter et le neutraliser.', outils: ['Ghidra'] },
+  { domaine: 'OSINT', role: 'Collecter des informations publiques, comme le ferait un attaquant avant de passer à l’action.', defense: 'Mesurer ce que l’organisation expose (e-mails, fuites, réseaux sociaux) et le réduire.', outils: ['Recherche en sources ouvertes'] },
+  { domaine: 'Réseau', role: 'Surveiller et sécuriser les échanges entre les machines.', defense: 'Repérer le trafic suspect, configurer les pare-feux et fermer les ports inutiles.', outils: ['Wireshark', 'Nmap'] }
+] as const;
 
 export default function Arene() {
   const notifier = useToast();
@@ -12,6 +21,8 @@ export default function Arene() {
   const [msg, setMsg] = useState<{ ok: boolean; texte: string } | null>(null);
   const [indice, setIndice] = useState(false);
   const [categorie, setCategorie] = useState('Cryptographie');
+  const [lien, setLien] = useState(0);
+  const choisi = LIENS_CYBER[lien];
 
   const valider = (e: React.FormEvent) => {
     e.preventDefault();
@@ -58,7 +69,22 @@ export default function Arene() {
                 <p className={`res${msg ? (msg.ok ? ' ok' : ' ko') : ''}`} role="status">{msg?.texte}</p>
               </Form>
             </div>
-            </> : <div className="console defi-indisponible">
+            </> : categorie === 'Autres' ? <div className="console face-a-face">
+              <div className="console-bar"><i /><i /><i /><span>cyber-arena — autres domaines</span></div>
+              <div className="faf-corps">
+                <div className="faf-gauche" role="group" aria-label="Domaines">
+                  <p className="faf-titre">Domaine</p>
+                  {LIENS_CYBER.map((l, i) => <button type="button" key={l.domaine} className={`faf-item${lien === i ? ' actif' : ''}`} aria-pressed={lien === i} onClick={() => setLien(i)}>{l.domaine}</button>)}
+                </div>
+                <div className="faf-droite">
+                  <p className="faf-titre">Lien avec la cybersécurité</p>
+                  <h3>{choisi.domaine}</h3>
+                  <p>{choisi.role}</p>
+                  <p className="faf-def"><b>Côté défense</b>{choisi.defense}</p>
+                  <div className="faf-outils">{choisi.outils.map(o => <span key={o}>{o}</span>)}</div>
+                </div>
+              </div>
+            </div> : <div className="console defi-indisponible">
               <div className="console-bar"><i /><i /><i /><span>cyber-arena — {categorie}</span></div>
               <div className="console-corps"><p>Aucun défi n’est encore disponible dans cette catégorie. Choisissez la cryptographie pour essayer le défi d’initiation.</p></div>
             </div>}
