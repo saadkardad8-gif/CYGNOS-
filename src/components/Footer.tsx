@@ -28,7 +28,6 @@ export default function PiedDePage() {
             <ul>
               <li><a href="#actualites">Actualités</a></li>
               <li><a href="#arene">Cyber Arena</a></li>
-              <li><a href="#defis">Défis et classement</a></li>
               <li><a href="#ressources">Ressources pour apprendre</a></li>
               <li><a href="#contact">Nous contacter</a></li>
               <li><a href="#cyberlab">Laboratoire de cybersécurité</a></li>
