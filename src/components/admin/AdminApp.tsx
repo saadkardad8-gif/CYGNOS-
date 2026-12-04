@@ -77,7 +77,7 @@ export default function AdminApp({ moiInitial }: { moiInitial: Moi }) {
 
   return (
     <div className="admin">
-      <header className="ad-top">
+      <header className="bo-top">
         <div className="d-flex align-items-center gap-3">
           <Image src="/images/cygnos-bouclier.png" alt="Logo CYGNOS" width={300} height={292} style={{ height: 40, width: 'auto' }} />
           <h1>Espace administration</h1>
@@ -87,8 +87,8 @@ export default function AdminApp({ moiInitial }: { moiInitial: Moi }) {
           <Button variant="ligne" size="sm" onClick={deconnecter}>Se déconnecter</Button>
         </div>
       </header>
-      <div className="ad-corps">
-        <Nav className="ad-nav flex-column" variant="pills" activeKey={onglet} onSelect={k => k && setOnglet(k)} aria-label="Sections de l’administration">
+      <div className="bo-corps">
+        <Nav className="bo-nav flex-column" variant="pills" activeKey={onglet} onSelect={k => k && setOnglet(k)} aria-label="Sections de l’administration">
           {visibles.map(([id, nom]) => (
             <Nav.Item key={id}><Nav.Link as="button" type="button" eventKey={id}>{nom}
               {id === 'candidatures' && nouvelles > 0 && <Badge bg="danger" pill aria-label={`${nouvelles} nouvelles candidatures`}>{nouvelles}</Badge>}
@@ -96,7 +96,7 @@ export default function AdminApp({ moiInitial }: { moiInitial: Moi }) {
             </Nav.Link></Nav.Item>
           ))}
         </Nav>
-        <main id="contenu" className="ad-main">
+        <main id="contenu" className="bo-main">
           {chargement ? <p className="text-brume" role="status">Chargement des données…</p> : (
             <>
               {onglet === 'tableau' && (peut(moi.roleAcces, 'candidatures') ? <Tableau candidatures={candidatures} /> : <Accueil moi={moi} aller={setOnglet} />)}

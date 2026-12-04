@@ -11,6 +11,6 @@ export const metadata: Metadata = { title: 'Espace administration – CYGNOS', r
 
 export default async function PageAdmin() {
   const session = await sessionAdmin();
-  if (!session) return <ConnexionAdmin configure={adminConfigure()} individuel={comptesIndividuelsActifs()} equipe={listerEquipe().filter(m => estEncadrant(m.role))} libres={listerMembresSansCompte()} />;
+  if (!session) return <ConnexionAdmin configure={adminConfigure()} individuel={comptesIndividuelsActifs()} equipe={listerEquipe().filter(m => estEncadrant(m.role))} libres={listerMembresSansCompte().filter(m => estEncadrant(m.role))} />;
   return <AdminApp moiInitial={construireMoi(session)} />;
 }
