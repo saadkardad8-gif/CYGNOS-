@@ -17,7 +17,7 @@ export const comptesIndividuelsActifs = () => compterComptesAdmin() > 0;
 export function verifierMotDePasse(saisi: string): boolean {
   const attendu = motDePasseAdmin();
   if (!attendu) return false;
-  const h = (v: string) => createHmac('sha256', 'cygnos-comparaison').update(v).digest();
+  const h = (v: string) => createHmac('sha256', 'cygnos-comparaison').update(v.trim()).digest(); // espaces de copier-coller ignorés
   return timingSafeEqual(h(saisi), h(attendu)); // durée constante, quelle que soit la longueur
 }
 
