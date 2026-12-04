@@ -412,8 +412,8 @@ export function lireCompteAdminParId(id: string): SecretCompteAdmin | undefined 
 }
 /** Lecture minimale faite à chaque requête d'administration : droits et version de session du compte. */
 export const lireSessionCompte = (id: string) =>
-  db().prepare('SELECT c.role_acces AS roleAcces, c.version_session AS versionSession, c.identifiant AS identifiant FROM comptes_admin c WHERE c.id = ?').get(id) as
-    { roleAcces: RoleAcces; versionSession: number; identifiant: string } | undefined;
+  db().prepare('SELECT c.role_acces AS roleAcces, c.version_session AS versionSession, c.identifiant AS identifiant, IFNULL(e.role, \'\') AS fonction FROM comptes_admin c LEFT JOIN equipe e ON e.id = c.membre_id WHERE c.id = ?').get(id) as
+    { roleAcces: RoleAcces; versionSession: number; identifiant: string; fonction: string } | undefined;
 export const compteAdminExiste = (id: string) => !!db().prepare('SELECT 1 FROM comptes_admin WHERE id = ?').get(id);
 export function creerCompteAdmin(membreId: string, identifiant: string, email: string, sel: string, empreinte: string, roleAcces: RoleAcces = 'membre') {
   const id = randomUUID();
