@@ -10,8 +10,7 @@
     "setup": "node scripts/setup.mjs",
     "equipe": "node scripts/equipe.mjs",
     "lint": "tsc --noEmit",
-    "db:verifier": "node scripts/base-verifier.mjs",
-    "comptes": "node scripts/comptes-bureau.mjs"
+    "db:verifier": "node scripts/base-verifier.mjs"
   },
   "dependencies": {
     "@types/three": "^0.187.0",

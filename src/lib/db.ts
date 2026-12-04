@@ -397,8 +397,9 @@ export function lireCompteAdminParIdentifiant(identifiant: string): SecretCompte
   const l = db().prepare(`
     SELECT c.id, c.membre_id AS membreId, e.nom, e.role, c.identifiant, c.email, c.cree_le AS creeLe, c.sel, c.empreinte,
       c.role_acces AS roleAcces, c.version_session AS versionSession, c.totp_actif AS totpActif
-    FROM comptes_admin c JOIN equipe e ON e.id = c.membre_id WHERE c.identifiant = ? COLLATE NOCASE
-  `).get(identifiant) as LigneSecret | undefined;
+    FROM comptes_admin c JOIN equipe e ON e.id = c.membre_id WHERE c.email = @v COLLATE NOCASE OR c.identifiant = @v COLLATE NOCASE
+    ORDER BY (c.email = @v COLLATE NOCASE) DESC LIMIT 1
+  `).get({ v: identifiant }) as LigneSecret | undefined;
   return l && { ...l, totpActif: !!l.totpActif };
 }
 export function lireCompteAdminParId(id: string): SecretCompteAdmin | undefined {
@@ -427,6 +428,11 @@ export function creerPremierCompteAdmin(membreId: string, identifiant: string, e
   });
   return tx();
 }
+/** Membres du bureau qui n'ont pas encore de compte : ils peuvent activer le leur. */
+export const listerMembresSansCompte = () => db().prepare(`
+  SELECT e.id, e.nom, e.role FROM equipe e WHERE trim(e.nom) <> '' AND NOT EXISTS (SELECT 1 FROM comptes_admin c WHERE c.membre_id = e.id) ORDER BY e.ordre, e.nom
+`).all() as Pick<Membre, 'id' | 'nom' | 'role'>[];
+export const emailCompteUtilise = (email: string) => !!db().prepare('SELECT 1 FROM comptes_admin WHERE email = ? COLLATE NOCASE').get(email);
 export const supprimerCompteAdmin = (id: string) => db().prepare('DELETE FROM comptes_admin WHERE id = ?').run(id).changes > 0;
 
 /** Nombre de comptes qui peuvent gérer les comptes (président, encadrant) : il doit toujours en rester un. */

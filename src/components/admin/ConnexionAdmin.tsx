@@ -6,18 +6,13 @@ import { useState } from 'react';
 import { Alert, Button, Form } from 'react-bootstrap';
 import type { Membre } from '@/lib/db';
 import { appel } from '@/lib/client';
+import { emailBureauValide } from '@/lib/data';
+import { verifierPolitique } from '@/lib/mdp';
+import JaugeMdp from './JaugeMdp';
 
-const EMAILS_BUREAU: Record<string, string> = {
-  'mehdi boutaibi': 'mehdi.boutaibi@edu.isga.ma',
-  'lahcen aitibourek': 'lahcen.aitibourek@isga.ma',
-  'ismail el karmani': 'ismail.elkarmani@edu.isga.ma',
-  'el karmani ismail': 'ismail.elkarmani@edu.isga.ma',
-  'saad kardad': 'saad.kardad@edu.isga.ma',
-  'zakariyaa raoudi': 'zakariyaa.raoudi@edu.isga.ma'
-};
-const cleNom = (nom: string) => nom.trim().toLocaleLowerCase('fr');
+type Libre = Pick<Membre, 'id' | 'nom' | 'role'>;
 
-export default function ConnexionAdmin({ configure, individuel, equipe = [] }: { configure: boolean; individuel: boolean; equipe?: Membre[] }) {
+export default function ConnexionAdmin({ configure, individuel, equipe = [], libres = [] }: { configure: boolean; individuel: boolean; equipe?: Membre[]; libres?: Libre[] }) {
   const routeur = useRouter();
   const [identifiant, setIdentifiant] = useState('');
   const [membreId, setMembreId] = useState('');
@@ -29,16 +24,18 @@ export default function ConnexionAdmin({ configure, individuel, equipe = [] }: {
   const [confirmation, setConfirmation] = useState('');
   const [erreur, setErreur] = useState('');
   const [envoi, setEnvoi] = useState(false);
+  const [activation, setActivation] = useState(false);
 
-  const membreChoisi = membreId || equipe[0]?.id || '';
-  const membre = equipe.find(m => m.id === membreChoisi);
-  const emailPropose = membre ? EMAILS_BUREAU[cleNom(membre.nom)] ?? '' : '';
+  const liste: Libre[] = individuel ? libres : equipe;
+  const membreChoisi = membreId || liste[0]?.id || '';
+  const membre = liste.find(m => m.id === membreChoisi);
+  const contexteMdp = [membre?.nom ?? '', email];
 
   const connecter = async (e: React.FormEvent) => {
     e.preventDefault(); setErreur('');
     if (!configure) return;
-    if (individuel) {
-      if (!identifiant.trim() || !mdp) return setErreur('Saisissez votre nom complet et votre mot de passe.');
+    if (individuel && !activation) {
+      if (!identifiant.trim() || !mdp) return setErreur('Saisissez votre e-mail et votre mot de passe.');
       setEnvoi(true);
       const r = await appel<{ code_requis?: boolean }>('/api/admin/connexion', 'POST', { identifiant, motDePasse: mdp, ...(etapeCode ? { code } : {}) });
       setEnvoi(false);
@@ -49,14 +46,17 @@ export default function ConnexionAdmin({ configure, individuel, equipe = [] }: {
       return;
     }
 
-    if (!membreChoisi || !emailPropose && !email) return setErreur('Ajoutez d’abord les membres du bureau dans l’onglet Équipe.');
-    if (mdp.length < 14) return setErreur('Le mot de passe personnel doit contenir au moins 14 caractères.');
-    if (mdp !== confirmation) return setErreur('Les mots de passe personnels ne correspondent pas.');
-    if (!mdpDemarrage) return setErreur('Saisissez le mot de passe de démarrage pour autoriser la création du premier compte.');
+    // Premier compte (site neuf) ou activation du compte d'un membre : même saisie, deux routes.
+    if (!membreChoisi) return setErreur(individuel ? 'Tous les membres ont déjà un compte.' : 'Ajoutez d’abord les membres du bureau dans l’onglet Équipe.');
+    if (!emailBureauValide(email.trim())) return setErreur('Saisissez votre adresse e-mail de l’école (se terminant par isga.ma).');
+    const probleme = verifierPolitique(mdp, contexteMdp);
+    if (probleme) return setErreur(probleme);
+    if (mdp !== confirmation) return setErreur('Les deux mots de passe ne sont pas identiques.');
+    if (!mdpDemarrage) return setErreur(individuel ? 'Saisissez le mot de passe de démarrage que le président vous a communiqué.' : 'Saisissez le mot de passe de démarrage pour autoriser la création du premier compte.');
 
     setEnvoi(true);
-    const r = await appel('/api/admin/initialiser', 'POST', {
-      membreId: membreChoisi, email: email || emailPropose, motDePasseDemarrage: mdpDemarrage, motDePasse: mdp
+    const r = await appel(individuel ? '/api/admin/activer' : '/api/admin/initialiser', 'POST', {
+      membreId: membreChoisi, email: email.trim(), motDePasseDemarrage: mdpDemarrage, motDePasse: mdp
     });
     setEnvoi(false);
     if (r.ok) routeur.refresh();
@@ -77,7 +77,7 @@ export default function ConnexionAdmin({ configure, individuel, equipe = [] }: {
             </Alert>
             <Link className="btn btn-ligne" href="/">Retour au site</Link>
           </>
-        ) : individuel ? (
+        ) : individuel && !activation ? (
           <>
             {etapeCode ? (
               <>
@@ -94,10 +94,10 @@ export default function ConnexionAdmin({ configure, individuel, equipe = [] }: {
               </>
             ) : (
               <>
-                <p>Connectez-vous avec votre nom et prénom comme identifiant, puis votre mot de passe personnel.</p>
+                <p>Connectez-vous avec votre e-mail de l’école et votre mot de passe personnel.</p>
                 <Form.Group controlId="a-identifiant" className="mb-3">
-                  <Form.Label>Identifiant (nom et prénom)</Form.Label>
-                  <Form.Control type="text" autoComplete="username" value={identifiant} onChange={e => setIdentifiant(e.target.value)} autoFocus isInvalid={!!erreur} aria-describedby="a-err" />
+                  <Form.Label>E-mail de l’école</Form.Label>
+                  <Form.Control type="email" autoComplete="username" placeholder="prenom.nom@edu.isga.ma" value={identifiant} onChange={e => setIdentifiant(e.target.value)} autoFocus isInvalid={!!erreur} aria-describedby="a-err" />
                 </Form.Group>
                 <Form.Group controlId="a-mdp" className="mb-3">
                   <Form.Label>Mot de passe personnel</Form.Label>
@@ -108,43 +108,45 @@ export default function ConnexionAdmin({ configure, individuel, equipe = [] }: {
                   <Button type="submit" className="btn-facette" disabled={envoi}>{envoi ? 'Connexion…' : 'Se connecter'}</Button>
                   <Link className="btn btn-ligne" href="/">Retour au site</Link>
                 </div>
+                {libres.length > 0 && (
+                  <p className="mt-3 mb-0">Première connexion ? <Button type="button" variant="link" className="p-0 align-baseline" onClick={() => { setActivation(true); setErreur(''); setMdp(''); }}>Activer mon compte</Button></p>
+                )}
               </>
             )}
           </>
         ) : (
           <>
-            <p>Créez le premier compte personnel du bureau. Le membre choisi pourra ensuite se connecter avec son nom complet et son mot de passe.</p>
+            <p>{individuel
+              ? 'Activez votre compte : choisissez votre nom, saisissez votre e-mail de l’école et créez votre propre mot de passe. Il servira à vous connecter avec cet e-mail.'
+              : 'Créez le premier compte personnel du bureau. Il se connectera ensuite avec son e-mail de l’école et son mot de passe.'}</p>
             <Form.Group controlId="a-membre" className="mb-3">
-              <Form.Label>Membre du bureau</Form.Label>
-              <Form.Select required value={membreChoisi} onChange={e => { setMembreId(e.target.value); setEmail(''); }}>
-                {equipe.map(m => <option key={m.id} value={m.id}>{m.nom} — {m.role}</option>)}
+              <Form.Label>Votre nom dans le bureau</Form.Label>
+              <Form.Select required value={membreChoisi} onChange={e => setMembreId(e.target.value)}>
+                {liste.map(m => <option key={m.id} value={m.id}>{m.nom} — {m.role}</option>)}
               </Form.Select>
             </Form.Group>
-            <Form.Group controlId="a-premier-identifiant" className="mb-3">
-              <Form.Label>Identifiant (nom et prénom)</Form.Label>
-              <Form.Control type="text" readOnly value={membre?.nom ?? ''} />
-            </Form.Group>
             <Form.Group controlId="a-email" className="mb-3">
-              <Form.Label>E-mail associé au compte</Form.Label>
-              <Form.Control type="email" autoComplete="email" required value={email || emailPropose} onChange={e => setEmail(e.target.value)} />
+              <Form.Label>E-mail de l’école (votre identifiant de connexion)</Form.Label>
+              <Form.Control type="email" autoComplete="email" required placeholder="prenom.nom@edu.isga.ma" value={email} onChange={e => setEmail(e.target.value)} />
             </Form.Group>
             <Form.Group controlId="a-new-mdp" className="mb-3">
-              <Form.Label>Mot de passe personnel (14 caractères minimum)</Form.Label>
-              <Form.Control type="password" autoComplete="new-password" required minLength={14} maxLength={128} value={mdp} onChange={e => setMdp(e.target.value)} />
+              <Form.Label>Mot de passe personnel</Form.Label>
+              <Form.Control type="password" autoComplete="new-password" required minLength={14} maxLength={128} value={mdp} onChange={e => setMdp(e.target.value)} aria-describedby="a-jauge" />
+              <JaugeMdp id="a-jauge" valeur={mdp} contexte={contexteMdp} />
             </Form.Group>
             <Form.Group controlId="a-confirm-mdp" className="mb-3">
-              <Form.Label>Confirmer le mot de passe personnel</Form.Label>
+              <Form.Label>Confirmer le mot de passe</Form.Label>
               <Form.Control type="password" autoComplete="new-password" required minLength={14} maxLength={128} value={confirmation} onChange={e => setConfirmation(e.target.value)} />
             </Form.Group>
             <Form.Group controlId="a-bootstrap-mdp" className="mb-3">
               <Form.Label>Mot de passe de démarrage</Form.Label>
-              <Form.Control type="password" autoComplete="current-password" required value={mdpDemarrage} onChange={e => setMdpDemarrage(e.target.value)} />
-              <Form.Text className="text-brume">Il autorise une seule fois la création du premier compte.</Form.Text>
+              <Form.Control type="password" autoComplete="off" required value={mdpDemarrage} onChange={e => setMdpDemarrage(e.target.value)} />
+              <Form.Text className="text-brume">{individuel ? 'Demandez-le au président du club : il évite que n’importe qui crée un compte.' : 'Il autorise une seule fois la création du premier compte.'}</Form.Text>
             </Form.Group>
             <div id="a-err" role="alert" className="erreur-champ mb-3" hidden={!erreur}>{erreur}</div>
             <div className="d-flex gap-2 flex-wrap">
-              <Button type="submit" className="btn-facette" disabled={envoi || !equipe.length}>{envoi ? 'Création…' : 'Créer le premier compte'}</Button>
-              <Link className="btn btn-ligne" href="/">Retour au site</Link>
+              <Button type="submit" className="btn-facette" disabled={envoi || !liste.length}>{envoi ? 'Création…' : individuel ? 'Activer mon compte' : 'Créer le premier compte'}</Button>
+              {individuel ? <Button type="button" variant="ligne" onClick={() => { setActivation(false); setErreur(''); setMdp(''); setConfirmation(''); }}>Retour à la connexion</Button> : <Link className="btn btn-ligne" href="/">Retour au site</Link>}
             </div>
           </>
         )}

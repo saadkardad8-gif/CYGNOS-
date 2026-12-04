@@ -26,7 +26,7 @@ npm run dev          # lance le site sur http://localhost:3000
 - Site public : http://localhost:3000
 - Espace administration : http://localhost:3000/admin (adresse à saisir directement : il n'y a plus de lien public vers cette page)
 
-Pour donner un accès à chaque membre du bureau : `npm run comptes` (mots de passe aléatoires de 20 caractères, écrits dans un fichier sur le Bureau, à supprimer après distribution). Chaque membre active ensuite la double authentification dans l'onglet « Mon compte ».
+Comptes du bureau : le premier compte (président) se crée à la première visite de `/admin`. Ensuite chaque membre active lui-même son compte (« Activer mon compte ») avec son **e-mail de l'école** et **son propre mot de passe robuste** (14 caractères minimum, jauge de solidité, règles contrôlées côté serveur). Le président lui donne ensuite ses droits. Chaque membre active aussi la double authentification dans « Mon compte ».
 
 Le mot de passe de démarrage est dans le fichier `.env.local` (variable `ADMIN_PASSWORD`, 10 caractères minimum).
 Modifiez-le à votre guise, puis redémarrez le serveur.

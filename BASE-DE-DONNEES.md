@@ -67,8 +67,6 @@ npm run setup                    # crée ou complète .env.local (ne change rien
 npm run setup -- --renouveler    # renouvelle le mot de passe de démarrage et SESSION_SECRET (DATA_KEY conservée)
 npm run db:verifier              # contrôle de santé : intégrité du fichier, chiffrement, journal
 npm run equipe                   # remet à jour le bureau du club dans la base
-npm run comptes                  # crée un compte par membre du bureau avec un mot de passe aléatoire de 20 caractères
-npm run comptes -- --renouveler  # génère de nouveaux mots de passe pour les comptes existants (sessions fermées)
 ```
 
 ## Rôles et double authentification
@@ -79,7 +77,11 @@ npm run comptes -- --renouveler  # génère de nouveaux mots de passe pour les c
 | `chef_ctf` | Événements, actualités, CTF, ressources. |
 | `membre` | Son propre compte uniquement. |
 
-Le rôle est relu en base à chaque requête (jamais pris dans le cookie). Le dernier administrateur ne peut être ni rétrogradé ni supprimé ; seul un président peut attribuer ou retirer le rôle président. Chaque compte peut activer une double authentification TOTP (application d'authentification) et dispose de codes de secours. Les identifiants générés par `npm run comptes` sont écrits une seule fois dans un fichier à supprimer après distribution.
+Le rôle est relu en base à chaque requête (jamais pris dans le cookie). Le dernier administrateur ne peut être ni rétrogradé ni supprimé ; seul un président peut attribuer ou retirer le rôle président. Chaque compte peut activer une double authentification TOTP (application d'authentification) et dispose de codes de secours.
+
+**Connexion et mots de passe.** On se connecte avec son **e-mail de l'école** (adresse en `isga.ma`, saisie par le membre lui-même) et un mot de passe que **le membre choisit seul**. Personne d'autre ne connaît ce mot de passe, et il n'est jamais généré ni stocké en clair. Règles imposées par le serveur : 14 caractères minimum ; au moins 3 types parmi minuscules, majuscules, chiffres, symboles (sauf phrase de passe de 24 caractères ou plus) ; pas de répétition (aaa), de suite (1234, abcd, azerty), de mot courant, du nom du club, ni de nom ou d'e-mail de la personne. Le formulaire affiche une jauge de solidité pendant la saisie.
+
+**Création des comptes.** Le premier compte (président) est créé à l'installation. Ensuite chaque membre clique sur « Activer mon compte » sur la page `/admin`, choisit son nom, saisit son e-mail et son mot de passe, et donne le *mot de passe de démarrage* (`ADMIN_PASSWORD`, communiqué par le président). Le compte créé a le rôle `membre` ; le président ou l'encadrant lui donne ensuite ses droits (onglet Comptes). Une fois tous les comptes activés, renouvelez le mot de passe de démarrage avec `npm run setup -- --renouveler`.
 
 ## Migration depuis l'ancienne base
 

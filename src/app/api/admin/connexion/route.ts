@@ -23,7 +23,7 @@ export async function POST(req: NextRequest) {
   let versionSession = 0;
   if (individuel) {
     const identifiant = typeof corps?.identifiant === 'string' ? corps.identifiant.trim() : '';
-    if (!identifiant || !saisi) return erreur('Nom, prénom et mot de passe requis.', 401);
+    if (!identifiant || !saisi) return erreur('E-mail et mot de passe requis.', 401);
     const cleCompte = 'login-compte:' + identifiant.toLocaleLowerCase('fr');
     const cleDuCompte = empreinteCle('echec-compte', identifiant);
     if (compterEchecsConnexion(cleDuCompte, 15 * 60) >= 5) { journaliser(req, 'connexion_bloquee', '', 'anonyme'); return erreur('Trop d’échecs pour ce compte. Réessayez dans 15 minutes.', 429); }
@@ -33,7 +33,7 @@ export async function POST(req: NextRequest) {
     if (!compte) {
       noterEchecConnexion(cleIp); noterEchecConnexion(cleDuCompte);
       journaliser(req, 'connexion_echec', '', 'anonyme');
-      return erreur('Identifiant ou mot de passe incorrect.', 401);
+      return erreur('E-mail ou mot de passe incorrect.', 401);
     }
     if (compte.totpActif) {
       // Mot de passe correct, mais la double authentification est activée : on demande le code (étape 2), sans ouvrir de session.

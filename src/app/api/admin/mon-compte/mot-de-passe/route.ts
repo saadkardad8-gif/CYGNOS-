@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { COOKIE_SESSION, creerEmpreinteMotDePasse, creerJeton, optionsCookie, verifierCompteAdmin } from '@/lib/auth';
 import { empreinteCle } from '@/lib/chiffrement';
 import { compterEchecsConnexion, definirMotDePasse, effacerEchecsConnexion, lireCompteAdminParId, noterEchecConnexion } from '@/lib/db';
+import { verifierPolitique } from '@/lib/mdp';
 import { erreur, exigerAdmin, journaliser, lireJson, reponse, sessionDe } from '@/lib/api';
 
 const schema = z.object({
@@ -22,6 +23,8 @@ export async function POST(req: NextRequest) {
   if (compterEchecsConnexion(cleCompte, 15 * 60) >= 5) return erreur('Trop d’échecs pour ce compte. Réessayez dans 15 minutes.', 429);
   const r = schema.safeParse(await lireJson(req));
   if (!r.success) return erreur(r.error.issues[0]?.message ?? 'Saisissez votre mot de passe actuel et un nouveau mot de passe d’au moins 14 caractères.', 400);
+  const probleme = verifierPolitique(r.data.nouveau, [compte.nom, compte.email]);
+  if (probleme) return erreur(probleme, 400);
   if (r.data.actuel === r.data.nouveau) return erreur('Le nouveau mot de passe doit être différent de l’ancien.', 400);
 
   if (!(await verifierCompteAdmin(compte.identifiant, r.data.actuel))) {

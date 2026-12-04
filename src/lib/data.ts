@@ -70,3 +70,10 @@ export const EQUIPE_DEFAUT = [
 // Défi d’initiation de la Cyber Arena (message encodé en Base64).
 export const DEFI_B64 = 'Q1lHTk9TezRyM25lX2N5YjNyfQ==';
 export const DEFI_FLAG = 'CYGNOS{4r3ne_cyb3r}';
+
+/** Adresses e-mail acceptées pour se connecter au back-office (e-mails de l'école). */
+export const DOMAINES_EMAIL_BUREAU = ['isga.ma'];
+export const emailBureauValide = (email: string) => {
+  const d = email.toLowerCase().split('@')[1] ?? '';
+  return DOMAINES_EMAIL_BUREAU.some(x => d === x || d.endsWith('.' + x));
+};

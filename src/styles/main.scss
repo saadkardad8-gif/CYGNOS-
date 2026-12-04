@@ -457,3 +457,19 @@ h1, h2, h3, h4, h5 { text-transform: uppercase; }
   *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; scroll-behavior: auto !important; }
   .entree { opacity: 1; transform: none; }
 }
+
+/* Jauge de solidité du mot de passe */
+.jauge-mdp {
+  margin-top: .5rem; font-size: .85rem;
+  .jauge { display: flex; gap: 4px; margin-bottom: .35rem;
+    span { flex: 1; height: 5px; background: rgba(255,255,255,.14); }
+    &.n1 span:nth-child(-n+1) { background: $ambre; }
+    &.n2 span:nth-child(-n+2) { background: $lime; }
+    &.n3 span { background: $lime; }
+  }
+  .jauge-etat { margin: 0 0 .35rem; }
+  .jauge-regles { list-style: none; margin: 0 0 .35rem; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: .1rem .75rem;
+    li { opacity: .7; &.ok { opacity: 1; color: $lime; } }
+  }
+  .jauge-astuce { margin: 0; opacity: .7; }
+}

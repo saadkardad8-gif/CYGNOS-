@@ -5,6 +5,7 @@ import { Button, Col, Form, Row } from 'react-bootstrap';
 import { appel } from '@/lib/client';
 import { PERMISSIONS, type Moi, type Permission } from '@/lib/roles';
 import { useToast } from '../ToastProvider';
+import JaugeMdp from './JaugeMdp';
 
 const LIBELLES: Record<Permission, string> = {
   candidatures: 'Candidatures', messages: 'Messages de contact', comptes: 'Comptes du bureau', equipe: 'Équipe', parametres: 'Paramètres et journal',
@@ -82,7 +83,7 @@ export default function MonCompte({ moi, rechargerMoi }: { moi: Moi; rechargerMo
           <h3>Profil et droits</h3>
           <dl className="fiche">
             <dt>Nom</dt><dd>{moi.nom}</dd>
-            <dt>Identifiant</dt><dd>{moi.identifiant}</dd>
+            <dt>E-mail de connexion</dt><dd>{moi.email || moi.identifiant}</dd>
             {moi.email && <><dt>E-mail</dt><dd>{moi.email}</dd></>}
             {moi.fonction && <><dt>Fonction</dt><dd>{moi.fonction}</dd></>}
             <dt>Rôle d’accès</dt><dd><span className={`role-badge r-${moi.roleAcces}`}>{moi.roleLibelle}</span></dd>
@@ -102,7 +103,7 @@ export default function MonCompte({ moi, rechargerMoi }: { moi: Moi; rechargerMo
                 <Form.Control type="password" autoComplete="current-password" required value={actuel} onChange={e => setActuel(e.target.value)} /></Form.Group>
               <Form.Group className="mb-3" controlId="mc-nouveau"><Form.Label>Nouveau mot de passe</Form.Label>
                 <Form.Control type="password" autoComplete="new-password" required minLength={14} maxLength={128} value={nouveau} onChange={e => setNouveau(e.target.value)} aria-describedby="mc-aide" />
-                <Form.Text id="mc-aide" className="text-brume">14 caractères minimum. Une phrase de passe longue est plus sûre qu’un mot compliqué.</Form.Text></Form.Group>
+                <JaugeMdp id="mc-aide" valeur={nouveau} contexte={[moi.nom ?? '', moi.email ?? '']} /></Form.Group>
               <Form.Group className="mb-3" controlId="mc-confirm"><Form.Label>Confirmer le nouveau mot de passe</Form.Label>
                 <Form.Control type="password" autoComplete="new-password" required minLength={14} maxLength={128} value={confirmation} onChange={e => setConfirmation(e.target.value)} /></Form.Group>
               <Button type="submit" size="sm" className="btn-facette" disabled={envoiMdp}>{envoiMdp ? 'Enregistrement…' : 'Changer le mot de passe'}</Button>

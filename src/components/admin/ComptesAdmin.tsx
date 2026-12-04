@@ -7,16 +7,9 @@ import { appel } from '@/lib/client';
 import { ROLES_ACCES, ROLE_IDS, roleParDefaut, type Moi, type RoleAcces } from '@/lib/roles';
 import { useToast } from '../ToastProvider';
 import ConfirmationModal from './ConfirmationModal';
+import JaugeMdp from './JaugeMdp';
 
 type Compte = { id: string; membreId: string; nom: string; role: string; identifiant: string; email: string; creeLe: string; roleAcces: RoleAcces; totpActif: boolean };
-const EMAILS_BUREAU: Record<string, string> = {
-  'mehdi boutaibi': 'mehdi.boutaibi@edu.isga.ma',
-  'lahcen aitibourek': 'lahcen.aitibourek@isga.ma',
-  'ismail el karmani': 'ismail.elkarmani@edu.isga.ma',
-  'el karmani ismail': 'ismail.elkarmani@edu.isga.ma',
-  'saad kardad': 'saad.kardad@edu.isga.ma',
-  'zakariyaa raoudi': 'zakariyaa.raoudi@edu.isga.ma'
-};
 const cleNom = (nom: string) => nom.trim().toLocaleLowerCase('fr');
 
 export default function ComptesAdmin({ equipe, moi }: { equipe: Membre[]; moi: Moi }) {
@@ -47,7 +40,7 @@ export default function ComptesAdmin({ equipe, moi }: { equipe: Membre[]; moi: M
   const membreSelectionne = equipe.find(m => m.id === membreChoisi);
   const rolePropose = membreSelectionne ? roleParDefaut(membreSelectionne.role) : 'membre';
   const rolesAttribuables = ROLE_IDS.filter(r => r !== 'president' || moi.roleAcces === 'president');
-  const emailPropose = membreSelectionne ? EMAILS_BUREAU[cleNom(membreSelectionne.nom)] ?? '' : '';
+  const emailPropose = '';
   const ajouter = async (e: React.FormEvent) => {
     e.preventDefault();
     if (motDePasse !== confirmation) { notifier('Les mots de passe ne correspondent pas.', 'erreur'); return; }
@@ -106,8 +99,9 @@ export default function ComptesAdmin({ equipe, moi }: { equipe: Membre[]; moi: M
             <Form.Text id="compte-role-aide" className="text-brume">Proposé selon la fonction du membre. Président et encadrant gèrent tout ; le chef CTF gère le contenu du site ; un membre consulte seulement.</Form.Text>
           </Col>
           <Col md={6}><Form.Label htmlFor="compte-mdp">Mot de passe personnel</Form.Label>
-            <Form.Control id="compte-mdp" type="password" autoComplete="new-password" required minLength={14} maxLength={128} value={motDePasse} onChange={e => setMotDePasse(e.target.value)} />
-            <Form.Text className="text-brume">14 caractères minimum. Fais-le saisir par le membre concerné.</Form.Text>
+            <Form.Control id="compte-mdp" type="password" autoComplete="new-password" required minLength={14} maxLength={128} value={motDePasse} onChange={e => setMotDePasse(e.target.value)} aria-describedby="compte-mdp-jauge" />
+            <JaugeMdp id="compte-mdp-jauge" valeur={motDePasse} contexte={[disponibles.find(m => m.id === membreChoisi)?.nom ?? '', email || emailPropose]} />
+            <Form.Text className="text-brume">Plus simple : le membre active lui-même son compte depuis la page de connexion (« Activer mon compte »).</Form.Text>
           </Col>
           <Col md={6}><Form.Label htmlFor="compte-mdp-confirm">Confirmer le mot de passe</Form.Label>
             <Form.Control id="compte-mdp-confirm" type="password" autoComplete="new-password" required minLength={14} maxLength={128} value={confirmation} onChange={e => setConfirmation(e.target.value)} />

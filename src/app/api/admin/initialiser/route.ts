@@ -4,6 +4,8 @@ import { adminConfigure, creerEmpreinteMotDePasse, creerJeton, COOKIE_SESSION, o
 import { creerPremierCompteAdmin, compterComptesAdmin, listerEquipe } from '@/lib/db';
 import { erreur, journaliser, lireJson, origineOk, reponse } from '@/lib/api';
 import { ipDe, limiter } from '@/lib/limite';
+import { emailBureauValide } from '@/lib/data';
+import { verifierPolitique } from '@/lib/mdp';
 
 const schema = z.object({
   membreId: z.string().uuid(),
@@ -27,6 +29,9 @@ export async function POST(req: NextRequest) {
   if (!verifierMotDePasse(motDePasseDemarrage)) { journaliser(req, 'initialisation_echec', '', 'anonyme'); return erreur('Mot de passe de démarrage incorrect.', 401); }
   const membre = listerEquipe().find(m => m.id === membreId);
   if (!membre?.nom.trim()) return erreur('Membre du bureau introuvable ou sans nom complet.', 404);
+  if (!emailBureauValide(email)) return erreur('Utilisez votre adresse e-mail de l’école (se terminant par isga.ma).', 400);
+  const probleme = verifierPolitique(motDePasse, [membre.nom, email]);
+  if (probleme) return erreur(probleme, 400);
 
   const { sel, empreinte } = await creerEmpreinteMotDePasse(motDePasse);
   try {
