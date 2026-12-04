@@ -289,7 +289,7 @@ h1, h2, h3, h4, h5 { text-transform: uppercase; }
 .membre { background: $nuit; padding: 30px 28px; display: flex; gap: 20px; align-items: center;
   .avatar { flex: 0 0 72px; height: 72px; display: grid; place-items: center; background: $acier; color: $lime; font: 800 1.7rem var(--font-titre); letter-spacing: 0.04em; clip-path: polygon(50% 0, 100% 22%, 100% 78%, 50% 100%, 0 78%, 0 22%); }
   h3 { font: 700 1.35rem/1.1 var(--font-titre); text-transform: uppercase; letter-spacing: 0.03em; margin: 0; &.nom-vide { color: $ambre; } }
-  p { color: $brume; font-size: 0.93rem; margin: 3px 0 0; } }
+  p { color: $brume; font-size: 0.85rem; letter-spacing: 0.08em; text-transform: uppercase; margin: 3px 0 0; } }
 @media (max-width: 991.98px) { .equipe-grille { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 // Cartes inclinables (effet 3D au survol, géré par Inclinaison.tsx)
 .membre, .console { --rx: 0deg; --ry: 0deg; --gx: 50%; --gy: 50%; position: relative; transition: transform 0.45s cubic-bezier(0.2, 0.7, 0.2, 1), box-shadow 0.45s ease; }
