@@ -3,6 +3,8 @@
 Site web 100 % en français du club de cybersécurité CYGNOS, avec un vrai serveur :
 les candidatures envoyées par les étudiants arrivent dans l'espace administration.
 
+> **Base de données :** voir [BASE-DE-DONNEES.md](BASE-DE-DONNEES.md) (tables, chiffrement, journal de sécurité).
+
 ## Technologies
 - **Next.js 15** (App Router) et **React 19**, en **TypeScript**
 - **Bootstrap 5** (thème Sass personnalisé) et **React-Bootstrap** (barre de navigation, onglets, formulaires, fenêtres, notifications, tableaux)
@@ -17,7 +19,7 @@ Prérequis : [Node.js](https://nodejs.org) version 18.18 ou plus récente.
 
 ```bash
 npm install          # installe les dépendances
-npm run setup        # crée .env.local et affiche le mot de passe administrateur
+npm run setup        # crée .env.local (clés de sécurité, mot de passe de démarrage)
 npm run dev          # lance le site sur http://localhost:3000
 ```
 

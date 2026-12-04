@@ -9,7 +9,8 @@
     "start": "next start",
     "setup": "node scripts/setup.mjs",
     "equipe": "node scripts/equipe.mjs",
-    "lint": "tsc --noEmit"
+    "lint": "tsc --noEmit",
+    "db:verifier": "node scripts/base-verifier.mjs"
   },
   "dependencies": {
     "@types/three": "^0.187.0",

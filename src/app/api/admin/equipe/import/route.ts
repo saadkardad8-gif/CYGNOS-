@@ -1,7 +1,7 @@
 import { NextRequest } from 'next/server';
 import { importerMembres } from '@/lib/db';
 import { membreSchema } from '@/lib/validation';
-import { exigerAdmin, reponse } from '@/lib/api';
+import { exigerAdmin, journaliser, reponse } from '@/lib/api';
 
 function separateurEntete(ligne: string) {
   let guillemet = false;
@@ -69,5 +69,7 @@ export async function POST(req: NextRequest) {
   if (erreurs.length) return reponse({ erreur: 'Corrigez les erreurs du CSV avant de relancer l’import.', erreurs: erreurs.slice(0, 20) }, 400);
   if (!membres.length) return reponse({ erreur: 'Aucun membre valide à importer.' }, 400);
 
-  return reponse(importerMembres(membres), 201);
+  const bilan = importerMembres(membres);
+  journaliser(req, 'equipe_importee', `+${bilan.ajoutes}/~${bilan.actualises}`);
+  return reponse(bilan, 201);
 }

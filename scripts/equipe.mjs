@@ -4,7 +4,8 @@ import { existsSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { resolve } from 'node:path';
 
-const chemin = resolve(process.env.DATABASE_PATH || './data/cygnos.db');
+const nouveau = resolve('./data/cygnos_bastion.db');
+const chemin = resolve(process.env.DATABASE_PATH || (existsSync(nouveau) ? nouveau : './data/cygnos.db'));
 if (!existsSync(chemin)) {
   console.log('Aucune base trouvée : lancez d’abord le site (npm run dev). Les noms seront alors créés automatiquement.');
   process.exit(0);

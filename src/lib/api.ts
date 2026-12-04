@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { COOKIE_SESSION, jetonValide } from './auth';
+import { acteurDuJeton, COOKIE_SESSION, jetonValide } from './auth';
+import { ajouterAudit } from './db';
+import { ipDe } from './limite';
 
 export const reponse = (donnees: unknown, status = 200) => NextResponse.json(donnees, { status, headers: { 'Cache-Control': 'no-store' } });
 export const erreur = (message: string, status = 400, extra: Record<string, unknown> = {}) => reponse({ erreur: message, ...extra }, status);
@@ -28,3 +30,9 @@ export async function lireJson(req: NextRequest): Promise<unknown> {
   } catch { return null; }
 }
 export type Contexte = { params: Promise<{ id: string }> };
+
+/** Inscrit une action au journal de sécurité. Une panne du journal est signalée dans la console mais ne bloque pas le site. */
+export function journaliser(req: NextRequest, action: string, cible = '', acteur?: string) {
+  try { ajouterAudit(acteur ?? acteurDuJeton(req.cookies.get(COOKIE_SESSION)?.value), action, cible, ipDe(req)); }
+  catch (e) { console.error('[journal de sécurité]', e); }
+}

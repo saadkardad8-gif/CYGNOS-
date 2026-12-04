@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { listerCandidatures } from '@/lib/db';
 import { STATUTS, nomDomaine, nomNiveau } from '@/lib/data';
-import { exigerAdmin } from '@/lib/api';
+import { exigerAdmin, journaliser } from '@/lib/api';
 
 // Une cellule qui commencerait par = + - @ serait interprétée comme une formule par Excel : on la neutralise.
 const cellule = (v: unknown) => {
@@ -12,6 +12,7 @@ const cellule = (v: unknown) => {
 
 export async function GET(req: NextRequest) {
   const refus = exigerAdmin(req); if (refus) return refus;
+  journaliser(req, 'export_csv');
   const entetes = ['Date de réception', 'Nom complet', 'Adresse e-mail', 'Numéro de téléphone', 'Campus', 'Filière d’études', 'Année d’études', 'Niveau en cybersécurité', 'Domaines', 'Motivation', 'Statut'];
   const lignes = listerCandidatures().map(c => [
     new Date(c.creeLe).toLocaleString('fr-FR', { dateStyle: 'medium', timeStyle: 'short' }), c.nom, c.email, c.telephone, c.campus, c.filiere, c.annee,

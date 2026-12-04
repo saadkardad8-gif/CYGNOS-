@@ -2,7 +2,7 @@ import { NextRequest } from 'next/server';
 import { z } from 'zod';
 import { adminConfigure, creerEmpreinteMotDePasse, creerJeton, COOKIE_SESSION, optionsCookie, verifierMotDePasse } from '@/lib/auth';
 import { creerPremierCompteAdmin, compterComptesAdmin, listerEquipe } from '@/lib/db';
-import { erreur, lireJson, origineOk, reponse } from '@/lib/api';
+import { erreur, journaliser, lireJson, origineOk, reponse } from '@/lib/api';
 import { ipDe, limiter } from '@/lib/limite';
 
 const schema = z.object({
@@ -24,7 +24,7 @@ export async function POST(req: NextRequest) {
   const resultat = schema.safeParse(await lireJson(req));
   if (!resultat.success) return erreur('Choisissez un membre, saisissez l’e-mail associé et un mot de passe personnel d’au moins 14 caractères.', 400);
   const { membreId, email, motDePasseDemarrage, motDePasse } = resultat.data;
-  if (!verifierMotDePasse(motDePasseDemarrage)) return erreur('Mot de passe de démarrage incorrect.', 401);
+  if (!verifierMotDePasse(motDePasseDemarrage)) { journaliser(req, 'initialisation_echec', '', 'anonyme'); return erreur('Mot de passe de démarrage incorrect.', 401); }
   const membre = listerEquipe().find(m => m.id === membreId);
   if (!membre?.nom.trim()) return erreur('Membre du bureau introuvable ou sans nom complet.', 404);
 
@@ -32,6 +32,7 @@ export async function POST(req: NextRequest) {
   try {
     const id = creerPremierCompteAdmin(membreId, membre.nom.trim(), email, sel, empreinte);
     if (!id) return erreur('Un premier compte vient d’être créé. Connectez-vous avec cet identifiant.', 409);
+    journaliser(req, 'premier_compte_cree', id, id);
     const res = reponse({ ok: true });
     res.cookies.set(COOKIE_SESSION, creerJeton(id), optionsCookie());
     return res;

@@ -1,8 +1,46 @@
 'use client';
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { appel } from '@/lib/client';
 import { useToast } from '../ToastProvider';
 import ConfirmationModal from './ConfirmationModal';
+
+type Evt = { seq: number; creeLe: string; acteur: string; action: string };
+type Etat = { evenements: Evt[]; integrite: { ok: boolean; total: number; erreurAu?: number } };
+const ACTIONS: Record<string, string> = {
+  connexion_reussie: 'Connexion réussie', connexion_echec: 'Connexion refusée', connexion_bloquee: 'Connexion bloquée (trop d’échecs)', deconnexion: 'Déconnexion',
+  premier_compte_cree: 'Premier compte créé', initialisation_echec: 'Initialisation refusée', compte_cree: 'Compte créé', compte_supprime: 'Compte supprimé',
+  membre_cree: 'Membre ajouté', membre_modifie: 'Membre modifié', membre_supprime: 'Membre supprimé', equipe_importee: 'Bureau importé',
+  candidature_nouvelle: 'Statut : nouvelle', candidature_en_cours: 'Statut : en cours', candidature_acceptee: 'Statut : acceptée', candidature_refusee: 'Statut : refusée',
+  candidature_supprimee: 'Candidature supprimée', candidatures_purgees: 'Toutes les candidatures supprimées', export_csv: 'Export CSV', sauvegarde_json: 'Sauvegarde téléchargée'
+};
+
+function JournalSecurite() {
+  const [etat, setEtat] = useState<Etat | null>(null);
+  const charger = useCallback(async () => {
+    const r = await appel('/api/admin/journal');
+    if (r.ok) setEtat(r.data as Etat);
+  }, []);
+  useEffect(() => { void charger(); }, [charger]);
+  if (!etat) return null;
+  const { integrite } = etat;
+  return (
+    <div className="bloc h-auto mt-3" style={{ maxWidth: 760 }}>
+      <h3>Journal de sécurité</h3>
+      <p className={integrite.ok ? 'mb-2' : 'mb-2 text-danger'}>
+        {integrite.ok
+          ? `Intégrité vérifiée : ${integrite.total} événement${integrite.total > 1 ? 's' : ''}, aucune modification détectée.`
+          : `Alerte : le journal a été modifié (anomalie à l’événement n° ${integrite.erreurAu}).`}
+      </p>
+      <ul className="list-unstyled text-brume mb-2" style={{ fontSize: '.9rem' }}>
+        {etat.evenements.slice(0, 10).map(e => (
+          <li key={e.seq}>{new Date(e.creeLe).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'medium' })} – {ACTIONS[e.action] ?? e.action}</li>
+        ))}
+        {!etat.evenements.length && <li>Aucun événement pour le moment.</li>}
+      </ul>
+      <button type="button" className="btn btn-ligne btn-sm" onClick={() => void charger()}>Actualiser</button>
+    </div>
+  );
+}
 
 export default function Parametres({ nombre, recharger }: { nombre: number; recharger: () => Promise<void> }) {
   const notifier = useToast();
@@ -16,11 +54,11 @@ export default function Parametres({ nombre, recharger }: { nombre: number; rech
     <>
       <h2>Paramètres</h2>
       <p className="sous">Sauvegarde et gestion des données.</p>
-      <div className="bloc mb-3" style={{ maxWidth: 760 }}>
+      <div className="bloc h-auto mb-3" style={{ maxWidth: 760 }}>
         <h3>Comptes et mots de passe</h3>
         <p className="text-brume mb-0">Créez un accès individuel par membre dans l’onglet « Comptes bureau ». Chaque mot de passe doit contenir au moins 14 caractères et est haché avant son stockage. Le mot de passe de démarrage dans <code>.env.local</code> sert uniquement à ouvrir l’administration avant la création du premier compte individuel.</p>
       </div>
-      <div className="bloc" style={{ maxWidth: 760 }}>
+      <div className="bloc h-auto" style={{ maxWidth: 760 }}>
         <h3>Données</h3>
         <p className="text-brume">Les candidatures sont conservées dans la base de données SQLite du serveur. Téléchargez régulièrement une sauvegarde.</p>
         <a className="btn btn-ligne btn-sm" href="/api/admin/sauvegarde" download>Télécharger une sauvegarde complète (JSON)</a>
@@ -30,6 +68,7 @@ export default function Parametres({ nombre, recharger }: { nombre: number; rech
           <button type="button" className="btn btn-danger btn-sm btn-facette" disabled={!nombre} onClick={() => setConfirmer(true)}>Supprimer toutes les candidatures</button>
         </div>
       </div>
+      <JournalSecurite />
       <ConfirmationModal ouvert={confirmer} titre="Supprimer toutes les candidatures ?" libelle="Tout supprimer"
         message={`${nombre} candidature${nombre > 1 ? 's seront supprimées définitivement' : ' sera supprimée définitivement'}. Pensez à télécharger une sauvegarde avant.`}
         onConfirmer={purger} onAnnuler={() => setConfirmer(false)} />

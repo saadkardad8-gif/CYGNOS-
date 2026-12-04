@@ -1,6 +1,6 @@
 import { NextRequest } from 'next/server';
 import { listerCandidatures, supprimerToutesCandidatures } from '@/lib/db';
-import { exigerAdmin, lireJson, erreur, reponse } from '@/lib/api';
+import { exigerAdmin, journaliser, lireJson, erreur, reponse } from '@/lib/api';
 
 export async function GET(req: NextRequest) {
   const refus = exigerAdmin(req); if (refus) return refus;
@@ -11,5 +11,7 @@ export async function DELETE(req: NextRequest) {
   const refus = exigerAdmin(req); if (refus) return refus;
   const corps = (await lireJson(req)) as { confirmer?: unknown } | null;
   if (corps?.confirmer !== true) return erreur('Confirmation manquante.');
-  return reponse({ supprimees: supprimerToutesCandidatures() });
+  const supprimees = supprimerToutesCandidatures();
+  journaliser(req, 'candidatures_purgees', String(supprimees));
+  return reponse({ supprimees });
 }

@@ -2,7 +2,7 @@ import { NextRequest } from 'next/server';
 import { z } from 'zod';
 import { creerCompteAdmin, listerComptesAdmin, listerEquipe } from '@/lib/db';
 import { creerEmpreinteMotDePasse } from '@/lib/auth';
-import { exigerAdmin, lireJson, reponse } from '@/lib/api';
+import { exigerAdmin, journaliser, lireJson, reponse } from '@/lib/api';
 
 const schema = z.object({
   membreId: z.string().uuid(),
@@ -30,6 +30,7 @@ export async function POST(req: NextRequest) {
   const { sel, empreinte } = await creerEmpreinteMotDePasse(motDePasse);
   try {
     const id = creerCompteAdmin(membreId, identifiant, email, sel, empreinte);
+    journaliser(req, 'compte_cree', id);
     return reponse({ id }, 201);
   } catch (e) {
     if ((e as { code?: string }).code === 'SQLITE_CONSTRAINT_UNIQUE') return reponse({ erreur: 'Cet identifiant ou cette adresse e-mail est déjà utilisé.' }, 409);

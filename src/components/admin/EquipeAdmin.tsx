@@ -70,7 +70,7 @@ export default function EquipeAdmin({ equipe, recharger }: { equipe: Membre[]; r
         <div className="d-flex align-items-end gap-3 flex-wrap">
           <Form.Group className="flex-grow-1">
             <Form.Label htmlFor="equipe-csv">Fichier CSV</Form.Label>
-            <Form.Control id="equipe-csv" type="file" accept=".csv,text/csv" onChange={e => { setFichierCsv(e.target.files?.[0] ?? null); setErreursCsv([]); }} />
+            <Form.Control id="equipe-csv" type="file" accept=".csv,text/csv" onChange={e => { setFichierCsv((e.target as HTMLInputElement).files?.[0] ?? null); setErreursCsv([]); }} />
           </Form.Group>
           <a className="btn btn-ligne btn-sm" href="/modele-bureau-cygnos.csv" download>Télécharger le modèle rempli</a>
           <Button type="button" size="sm" className="btn-facette" disabled={!fichierCsv || importEnCours} onClick={importerCsv}>{importEnCours ? 'Import en cours…' : 'Importer le CSV'}</Button>

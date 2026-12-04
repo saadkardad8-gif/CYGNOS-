@@ -2,12 +2,14 @@ import { NextRequest } from 'next/server';
 import { ajouterCandidature } from '@/lib/db';
 import { candidatureSchema, erreursParChamp } from '@/lib/validation';
 import { erreur, lireJson, origineOk, reponse } from '@/lib/api';
+import { cleDonneesOk } from '@/lib/chiffrement';
 import { ipDe, limiter } from '@/lib/limite';
 
 export const runtime = 'nodejs';
 
 export async function POST(req: NextRequest) {
   if (!origineOk(req)) return erreur('Requête refusée : origine non autorisée.', 403);
+  if (!cleDonneesOk()) return erreur('Le site n’est pas encore configuré pour recevoir des candidatures. Réessayez plus tard.', 503);
   const lim = limiter('cand:' + ipDe(req), 5, 60 * 60 * 1000);
   if (!lim.ok) return erreur('Trop de candidatures envoyées depuis cette connexion. Réessayez plus tard.', 429);
 

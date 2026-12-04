@@ -1,5 +1,6 @@
 import { createHmac, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
 import { cookies } from 'next/headers';
+import { cleDonneesOk } from './chiffrement';
 import { compteAdminExiste, compterComptesAdmin, lireCompteAdminParIdentifiant } from './db';
 
 export const COOKIE_SESSION = 'cygnos_session';
@@ -9,7 +10,7 @@ const secret = () => { const s = process.env.SESSION_SECRET; return s && s.lengt
 const motDePasseAdmin = () => { const p = process.env.ADMIN_PASSWORD; return p && p.length >= 10 ? p : null; };
 
 /** Vrai si l’administration est configurée (mot de passe et clé de session présents dans .env.local). */
-export const adminConfigure = () => !!secret() && (!!motDePasseAdmin() || compterComptesAdmin() > 0);
+export const adminConfigure = () => !!secret() && cleDonneesOk() && (!!motDePasseAdmin() || compterComptesAdmin() > 0);
 export const comptesIndividuelsActifs = () => compterComptesAdmin() > 0;
 
 export function verifierMotDePasse(saisi: string): boolean {
@@ -58,6 +59,11 @@ export function jetonValide(jeton?: string | null): boolean {
     if (donnees.sub) return compteAdminExiste(donnees.sub);
     return compterComptesAdmin() === 0 || donnees.bootstrap === true;
   } catch { return false; }
+}
+/** Identité inscrite au journal de sécurité : id du compte, « demarrage » (mot de passe de démarrage) ou « anonyme ». */
+export function acteurDuJeton(jeton?: string | null): string {
+  if (!jetonValide(jeton)) return 'anonyme';
+  try { return (JSON.parse(Buffer.from((jeton as string).split('.')[0], 'base64url').toString()) as { sub?: string }).sub ?? 'demarrage'; } catch { return 'anonyme'; }
 }
 export const optionsCookie = () => ({
   httpOnly: true, sameSite: 'strict' as const, secure: process.env.NODE_ENV === 'production' && process.env.COOKIE_SECURE !== 'false',
