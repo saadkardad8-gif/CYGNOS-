@@ -6,6 +6,34 @@ import { useToast } from './ToastProvider';
 
 const CATEGORIES = ['Web', 'Cryptographie', 'Forensique', 'Rétro-ingénierie', 'OSINT', 'Réseau', 'Autres'];
 
+type Defi = { cmd: string; sortie: string; mission: string; flag: string; indice: string };
+
+/** Un petit défi d'initiation par catégorie : on lit la sortie du terminal, on trouve, on valide. */
+const DEFIS: Record<string, Defi> = {
+  Cryptographie: { cmd: 'cat message_intercepte.txt', sortie: DEFI_B64, mission: 'un message a été intercepté. Retrouvez le drapeau qu’il contient.', flag: DEFI_FLAG,
+    indice: 'Indice : ce texte se termine par des signes « = ». C’est un encodage très courant, qui n’est pas un chiffrement.' },
+  Web: { cmd: 'curl -s cygnos.lab/connexion',
+    sortie: '<form action="/login" method="post">\n  <input name="email"> <input name="mdp" type="password">\n</form>\n<!-- TODO : retirer avant la mise en ligne\n     test interne : CYGNOS{commentaire_oublie} -->',
+    mission: 'un développeur a laissé une note dans le code de la page. Retrouvez le drapeau.', flag: 'CYGNOS{commentaire_oublie}',
+    indice: 'Indice : les commentaires HTML ne s’affichent pas à l’écran, mais ils restent lisibles dans le code source.' },
+  Forensique: { cmd: 'grep sshd auth.log | tail -4',
+    sortie: '02:14:07 sshd[812]: Failed password for root from 198.51.100.7\n02:14:19 sshd[812]: Failed password for admin from 203.0.113.45\n02:14:26 sshd[812]: Failed password for admin from 203.0.113.45\n02:14:31 sshd[812]: Accepted password for admin from 203.0.113.45',
+    mission: 'quelle adresse IP a fini par entrer ? Le drapeau est CYGNOS{ip} avec des tirets à la place des points.', flag: 'CYGNOS{203-0-113-45}',
+    indice: 'Indice : cherchez la ligne « Accepted », puis écrivez l’adresse en remplaçant chaque point par un tiret.' },
+  'Rétro-ingénierie': { cmd: 'cat verifier.py',
+    sortie: 'def verifier(saisie):\n    secret = "DZHOPT|sfwfstf`gbdjmf~"\n    return saisie == "".join(chr(ord(c) - 1) for c in secret)',
+    mission: 'le programme compare votre saisie à un texte transformé. Retrouvez la saisie attendue.', flag: 'CYGNOS{reverse_facile}',
+    indice: 'Indice : le programme enlève 1 au code de chaque lettre. Refaites l’opération dans l’autre sens : « D » devient « C ».' },
+  OSINT: { cmd: 'osint profil --public lina_secu',
+    sortie: 'Nom d’utilisateur : lina_secu\nBio : étudiante à l’ISGA, passionnée de CTF\nNée en 2004 · Casablanca\n(profil fictif)',
+    mission: 'ce profil public en dit déjà beaucoup. Le drapeau est CYGNOS{identifiant_année}.', flag: 'CYGNOS{lina_secu_2004}',
+    indice: 'Indice : tout est dans la bio publique : le nom d’utilisateur, puis l’année de naissance, reliés par un tiret bas.' },
+  Réseau: { cmd: 'nmap -sV 192.168.1.10',
+    sortie: 'PORT      ÉTAT   SERVICE\n22/tcp    open   ssh      (chiffré)\n23/tcp    open   telnet   (en clair)\n80/tcp    open   http\n3306/tcp  open   mysql',
+    mission: 'quel service transmet tout en clair et ne devrait plus être exposé ? Le drapeau est CYGNOS{service-port}.', flag: 'CYGNOS{telnet-23}',
+    indice: 'Indice : ce service envoie identifiants et commandes sans chiffrement. Son remplaçant moderne s’appelle SSH.' }
+};
+
 /** Écran « face à face » de la catégorie Autres : le domaine à gauche, son lien avec la cybersécurité à droite. */
 const LIENS_CYBER = [
   { domaine: 'Web', role: 'Protéger les sites et les applications, la première cible des attaquants.', defense: 'Corriger les failles (injection SQL, XSS, accès non contrôlés) avant qu’elles soient exploitées.', outils: ['Burp Suite', 'OWASP Top 10'] },
@@ -24,11 +52,14 @@ export default function Arene() {
   const [lien, setLien] = useState(0);
   const choisi = LIENS_CYBER[lien];
 
+  const defi = DEFIS[categorie];
+  const changer = (c: string) => { setCategorie(c); setFlag(''); setMsg(null); setIndice(false); };
   const valider = (e: React.FormEvent) => {
     e.preventDefault();
     const v = flag.trim();
+    if (!defi) return;
     if (!v) return setMsg({ ok: false, texte: 'Saisissez un drapeau avant de valider.' });
-    if (v === DEFI_FLAG) { setMsg({ ok: true, texte: 'Bravo ! Drapeau valide. Vous avez décodé le message : rejoignez le club pour les défis suivants.' }); notifier('Défi réussi : drapeau valide.'); }
+    if (v === defi.flag) { setMsg({ ok: true, texte: 'Bravo ! Drapeau valide. Rejoignez le club pour les défis suivants.' }); notifier('Défi réussi : drapeau valide.'); }
     else setMsg({ ok: false, texte: 'Ce n’est pas le bon drapeau. Vérifiez le format CYGNOS{…} et réessayez.' });
   };
 
@@ -40,7 +71,7 @@ export default function Arene() {
             <h2 className="h2 arene-titre" id="t-arene">Entrez dans l’arène cyber</h2>
             <p className="chapo">La Cyber Arena, ce sont nos défis de type CTF (Capture The Flag) : on cherche une faille, un secret ou un indice caché, et on valide sa trouvaille avec un drapeau.</p>
             <div className="cats" role="group" aria-label="Catégories de défis">
-              {CATEGORIES.map(c => <button className={`tag${categorie === c ? ' actif' : ''}`} type="button" key={c} aria-pressed={categorie === c} onClick={() => setCategorie(c)}>{c}</button>)}
+              {CATEGORIES.map(c => <button className={`tag${categorie === c ? ' actif' : ''}`} type="button" key={c} aria-pressed={categorie === c} onClick={() => changer(c)}>{c}</button>)}
             </div>
             <ul className="regles">
               <li>Jouez seul ou en équipe.</li>
@@ -49,13 +80,13 @@ export default function Arene() {
             </ul>
           </Col>
           <Col lg={6} aria-live="polite">
-            {categorie === 'Cryptographie' ? <>
+            {defi ? <>
             <div className="console">
-              <div className="console-bar"><i /><i /><i /><span>cyber-arena — défi d’initiation</span></div>
+              <div className="console-bar"><i /><i /><i /><span>{categorie === 'Cryptographie' ? 'cyber-arena — défi d’initiation' : `cyber-arena — ${categorie.toLowerCase()} · exemple`}</span></div>
               <div className="console-corps">
-                <span className="c-ok">cyber-arena@defi:~$</span> cat message_intercepte.txt{'\n'}
-                <span className="c-ambre">{DEFI_B64}</span>{'\n\n'}
-                <span className="c-mut">Mission : un message a été intercepté. Retrouvez le drapeau qu’il contient.{'\n'}Niveau : initiation.</span>
+                <span className="c-ok">cyber-arena@defi:~$</span> {defi.cmd}{'\n'}
+                <span className="c-ambre">{defi.sortie}</span>{'\n\n'}
+                <span className="c-mut">Mission : {defi.mission}{'\n'}Niveau : initiation.</span>
               </div>
               <Form className="defi" onSubmit={valider} noValidate>
                 <Form.Label htmlFor="defi-flag" className="text-brume small">Votre drapeau</Form.Label>
@@ -63,7 +94,7 @@ export default function Arene() {
                   <Form.Control id="defi-flag" className="flex-grow-1" style={{ flexBasis: 220 }} value={flag} onChange={e => setFlag(e.target.value)} autoComplete="off" autoCapitalize="off" spellCheck={false} placeholder="CYGNOS{...}" />
                   <Button type="submit" size="sm" className="btn-facette">Valider</Button>
                 </div>
-                <button type="button" className="lien-btn mt-2" onClick={() => { setIndice(true); setMsg({ ok: false, texte: 'Indice : ce texte se termine par des signes « = ». C’est un encodage très courant, qui n’est pas un chiffrement.' }); }}>
+                <button type="button" className="lien-btn mt-2" onClick={() => { setIndice(true); setMsg({ ok: false, texte: defi.indice }); }}>
                   {indice ? 'Indice affiché' : 'Afficher un indice'}
                 </button>
                 <p className={`res${msg ? (msg.ok ? ' ok' : ' ko') : ''}`} role="status">{msg?.texte}</p>
