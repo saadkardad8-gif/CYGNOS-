@@ -1,6 +1,6 @@
 import { createHmac, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
 import { cookies } from 'next/headers';
-import { compteAdminExiste, compterComptesAdmin, lireCompteAdminParEmail } from './db';
+import { compteAdminExiste, compterComptesAdmin, lireCompteAdminParIdentifiant } from './db';
 
 export const COOKIE_SESSION = 'cygnos_session';
 const DUREE_SECONDES = 8 * 3600;
@@ -27,8 +27,8 @@ export async function creerEmpreinteMotDePasse(mdp: string) {
   const empreinte = (await deriveur(mdp, sel)).toString('hex');
   return { sel, empreinte };
 }
-export async function verifierCompteAdmin(email: string, mdp: string) {
-  const compte = lireCompteAdminParEmail(email.trim().toLowerCase());
+export async function verifierCompteAdmin(identifiant: string, mdp: string) {
+  const compte = lireCompteAdminParIdentifiant(identifiant.trim());
   if (!compte) {
     await deriveur(mdp || 'invalid-password', 'cygnos-constant-login-salt');
     return null;

@@ -57,9 +57,11 @@ export const EVENEMENTS_DEFAUT = [
   { titre: 'Compétition interne CYGNOS Arena', type: 'Compétition', date: '', lieu: 'Cyber Lab', description: 'Une journée de défis CTF en équipes, pour tous les niveaux.' }
 ];
 export const EQUIPE_DEFAUT = [
-  { nom: 'Mehdi Boutaibi', role: 'Responsable de groupe' },
+  { nom: 'Mehdi Boutaibi', role: 'Président' },
+  { nom: 'Lahcen Aitibourek', role: 'Encadrant' },
   { nom: 'Zakariyaa Raoudi', role: 'Chef d’équipe CTF' },
-  { nom: 'Saad Kardad', role: 'Designer' }
+  { nom: 'Saad Kardad', role: 'Designer' },
+  { nom: 'El Karmani Ismail', role: 'Membre' }
 ];
 
 // Défi d’initiation de la Cyber Arena (message encodé en Base64).

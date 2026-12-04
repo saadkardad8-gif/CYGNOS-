@@ -41,7 +41,7 @@ export default function EquipeAdmin({ equipe, recharger }: { equipe: Membre[]; r
         notifier(data.erreur ?? 'Import CSV impossible.', 'erreur');
         return;
       }
-      notifier(`Import terminé : ${data.ajoutes} membre(s) ajouté(s), ${data.ignores} doublon(s) ignoré(s).`);
+      notifier(`Import terminé : ${data.ajoutes} ajouté(s), ${data.actualises ?? 0} fonction(s) mise(s) à jour, ${data.ignores} inchangé(s).`);
       setFichierCsv(null);
       const input = document.getElementById('equipe-csv') as HTMLInputElement | null;
       if (input) input.value = '';

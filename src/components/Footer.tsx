@@ -9,7 +9,10 @@ export default function PiedDePage() {
         <Row className="gx-lg-5 gy-5">
           <Col lg={5}>
             <div className="pied-logos">
-              <span className="puce-isga cy"><Image src="/images/cygnos-logo.jpg" alt="Logo du club CYGNOS" width={200} height={200} loading="eager" /></span>
+              <span className="logo-cygnos">
+                <Image src="/images/cygnos-bouclier.png" alt="" width={300} height={292} loading="eager" />
+                <b>CYGNOS</b>
+              </span>
             </div>
             <p>CYGNOS, le club de cybersécurité de l’Institut supérieur d’ingénierie et des affaires.</p>
           </Col>

@@ -6,7 +6,16 @@ import type { Membre } from '@/lib/db';
 import { useToast } from '../ToastProvider';
 import ConfirmationModal from './ConfirmationModal';
 
-type Compte = { id: string; membreId: string; nom: string; role: string; email: string; creeLe: string };
+type Compte = { id: string; membreId: string; nom: string; role: string; identifiant: string; email: string; creeLe: string };
+const EMAILS_BUREAU: Record<string, string> = {
+  'mehdi boutaibi': 'mehdi.boutaibi@edu.isga.ma',
+  'lahcen aitibourek': 'lahcen.aitibourek@isga.ma',
+  'ismail el karmani': 'ismail.elkarmani@edu.isga.ma',
+  'el karmani ismail': 'ismail.elkarmani@edu.isga.ma',
+  'saad kardad': 'saad.kardad@edu.isga.ma',
+  'zakariyaa raoudi': 'zakariyaa.raoudi@edu.isga.ma'
+};
+const cleNom = (nom: string) => nom.trim().toLocaleLowerCase('fr');
 
 export default function ComptesAdmin({ equipe }: { equipe: Membre[] }) {
   const notifier = useToast();
@@ -32,6 +41,8 @@ export default function ComptesAdmin({ equipe }: { equipe: Membre[] }) {
 
   const disponibles = equipe.filter(m => !comptes.some(c => c.membreId === m.id));
   const membreChoisi = membreId || disponibles[0]?.id || '';
+  const membreSelectionne = equipe.find(m => m.id === membreChoisi);
+  const emailPropose = membreSelectionne ? EMAILS_BUREAU[cleNom(membreSelectionne.nom)] ?? '' : '';
   const ajouter = async (e: React.FormEvent) => {
     e.preventDefault();
     if (motDePasse !== confirmation) { notifier('Les mots de passe ne correspondent pas.', 'erreur'); return; }
@@ -39,7 +50,7 @@ export default function ComptesAdmin({ equipe }: { equipe: Membre[] }) {
     try {
       const r = await fetch('/api/admin/comptes', {
         method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ membreId: membreChoisi, email, motDePasse })
+        body: JSON.stringify({ membreId: membreChoisi, email: email || emailPropose, motDePasse })
       });
       const data = await r.json();
       if (!r.ok) { notifier(data.erreur ?? 'Création du compte impossible.', 'erreur'); return; }
@@ -61,18 +72,22 @@ export default function ComptesAdmin({ equipe }: { equipe: Membre[] }) {
 
   return <>
     <h2>Comptes du bureau</h2>
-    <p className="sous">Un identifiant e-mail et un mot de passe personnel par membre. Les mots de passe sont hachés avant stockage.</p>
+    <p className="sous">Un identifiant composé du nom et du prénom, avec un mot de passe personnel par membre. Les mots de passe sont hachés avant stockage.</p>
     <div className="bloc mb-4" style={{ maxWidth: 760 }}>
       <h3>Créer un accès individuel</h3>
       {disponibles.length ? <Form onSubmit={ajouter}>
         <Row className="g-3">
           <Col xs={12}><Form.Label htmlFor="compte-membre">Membre du bureau</Form.Label>
-            <Form.Select id="compte-membre" required value={membreChoisi} onChange={e => setMembreId(e.target.value)}>
+            <Form.Select id="compte-membre" required value={membreChoisi} onChange={e => { setMembreId(e.target.value); setEmail(''); }}>
               {disponibles.map(m => <option value={m.id} key={m.id}>{m.nom} — {m.role}</option>)}
             </Form.Select>
           </Col>
-          <Col md={6}><Form.Label htmlFor="compte-email">Adresse e-mail</Form.Label>
-            <Form.Control id="compte-email" type="email" autoComplete="email" required maxLength={254} value={email} onChange={e => setEmail(e.target.value)} />
+          <Col md={6}><Form.Label>Identifiant de connexion</Form.Label>
+            <Form.Control plaintext readOnly value={equipe.find(m => m.id === membreChoisi)?.nom ?? ''} aria-describedby="identifiant-aide" />
+            <Form.Text id="identifiant-aide" className="text-brume">Le nom et le prénom complets du membre serviront à la connexion.</Form.Text>
+          </Col>
+          <Col md={6}><Form.Label htmlFor="compte-email">E-mail associé</Form.Label>
+            <Form.Control id="compte-email" type="email" autoComplete="email" required maxLength={254} value={email || emailPropose} onChange={e => setEmail(e.target.value)} />
           </Col>
           <Col md={6}><Form.Label htmlFor="compte-mdp">Mot de passe personnel</Form.Label>
             <Form.Control id="compte-mdp" type="password" autoComplete="new-password" required minLength={14} maxLength={128} value={motDePasse} onChange={e => setMotDePasse(e.target.value)} />
@@ -88,7 +103,7 @@ export default function ComptesAdmin({ equipe }: { equipe: Membre[] }) {
     <h3>Accès existants</h3>
     {chargement ? <p role="status">Chargement…</p> : <ul className="liste-gest">
       {comptes.length ? comptes.map(c => <li key={c.id}>
-        <div><b>{c.nom}</b><small>{c.role} · {c.email}</small></div>
+        <div><b>{c.nom}</b><small>{c.role} · Identifiant : {c.identifiant} · {c.email}</small></div>
         <div className="act"><Button variant="ligne" size="sm" onClick={() => setASupprimer(c)}>Révoquer l’accès</Button></div>
       </li>) : <li><small>Aucun compte individuel pour le moment.</small></li>}
     </ul>}

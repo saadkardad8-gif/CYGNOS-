@@ -10,7 +10,7 @@ export type Candidature = {
 };
 export type Evenement = { id: string; titre: string; type: string; date: string; lieu: string; description: string };
 export type Membre = { id: string; nom: string; role: string };
-export type CompteAdmin = { id: string; membreId: string; nom: string; role: string; email: string; creeLe: string };
+export type CompteAdmin = { id: string; membreId: string; nom: string; role: string; identifiant: string; email: string; creeLe: string };
 export type SecretCompteAdmin = CompteAdmin & { sel: string; empreinte: string };
 
 const globale = globalThis as unknown as { __cygnosDb?: Database.Database };
@@ -39,11 +39,29 @@ function ouvrir(): Database.Database {
     );
     CREATE TABLE IF NOT EXISTS comptes_admin (
       id TEXT PRIMARY KEY, membre_id TEXT NOT NULL UNIQUE REFERENCES equipe(id) ON DELETE CASCADE,
-      email TEXT NOT NULL COLLATE NOCASE UNIQUE, sel TEXT NOT NULL, empreinte TEXT NOT NULL,
+      identifiant TEXT NOT NULL COLLATE NOCASE UNIQUE, email TEXT NOT NULL DEFAULT '', sel TEXT NOT NULL, empreinte TEXT NOT NULL,
       cree_le TEXT NOT NULL
     );
     CREATE TABLE IF NOT EXISTS meta (cle TEXT PRIMARY KEY, valeur TEXT NOT NULL);
   `);
+  let colonnesComptes = db.prepare('PRAGMA table_info(comptes_admin)').all() as { name: string }[];
+  if (colonnesComptes.some(c => c.name === 'email') && !colonnesComptes.some(c => c.name === 'identifiant')) {
+    const migrerComptes = db.transaction(() => {
+      const anciens = db.prepare('SELECT c.id, c.membre_id AS membreId, e.nom, c.email, c.sel, c.empreinte, c.cree_le AS creeLe FROM comptes_admin c JOIN equipe e ON e.id = c.membre_id').all() as { id: string; membreId: string; nom: string; email: string; sel: string; empreinte: string; creeLe: string }[];
+      db.exec('ALTER TABLE comptes_admin RENAME TO comptes_admin_ancien');
+      db.exec(`CREATE TABLE comptes_admin (
+        id TEXT PRIMARY KEY, membre_id TEXT NOT NULL UNIQUE REFERENCES equipe(id) ON DELETE CASCADE,
+        identifiant TEXT NOT NULL COLLATE NOCASE UNIQUE, email TEXT NOT NULL DEFAULT '', sel TEXT NOT NULL, empreinte TEXT NOT NULL, cree_le TEXT NOT NULL
+      )`);
+      const inserer = db.prepare('INSERT INTO comptes_admin (id, membre_id, identifiant, email, sel, empreinte, cree_le) VALUES (?,?,?,?,?,?,?)');
+      for (const c of anciens) inserer.run(c.id, c.membreId, c.nom.trim(), c.email, c.sel, c.empreinte, c.creeLe);
+      db.exec('DROP TABLE comptes_admin_ancien');
+    });
+    migrerComptes();
+    colonnesComptes = db.prepare('PRAGMA table_info(comptes_admin)').all() as { name: string }[];
+  }
+  if (!colonnesComptes.some(c => c.name === 'email')) db.exec("ALTER TABLE comptes_admin ADD COLUMN email TEXT NOT NULL DEFAULT ''");
+  db.exec("CREATE UNIQUE INDEX IF NOT EXISTS idx_comptes_admin_email ON comptes_admin(email COLLATE NOCASE) WHERE email <> ''");
   // Contenus de départ : insérés une seule fois, même si tout est supprimé ensuite.
   if (!db.prepare("SELECT 1 FROM meta WHERE cle = 'amorce'").get()) {
     const tx = db.transaction(() => {
@@ -105,42 +123,57 @@ export function creerMembre(m: Omit<Membre, 'id'>) {
 }
 export function importerMembres(membres: Omit<Membre, 'id'>[]) {
   const base = listerEquipe();
-  const cle = (m: Pick<Membre, 'nom' | 'role'>) => `${m.nom.normalize('NFKC').trim().toLocaleLowerCase('fr')}|${m.role.normalize('NFKC').trim().toLocaleLowerCase('fr')}`;
-  const existants = new Set(base.map(cle));
+  const cle = (nom: string) => nom.normalize('NFKC').trim().toLocaleLowerCase('fr').split(/\s+/).sort().join(' ');
+  const existants = new Map(base.map(m => [cle(m.nom), { id: m.id, role: m.role }]));
   let ordre = (db().prepare('SELECT COALESCE(MAX(ordre), -1) + 1 AS o FROM equipe').get() as { o: number }).o;
   let ajoutes = 0;
+  let actualises = 0;
   let ignores = 0;
   const inserer = db().prepare('INSERT INTO equipe (id, nom, role, ordre) VALUES (?,?,?,?)');
+  const modifier = db().prepare('UPDATE equipe SET nom = ?, role = ? WHERE id = ?');
   const tx = db().transaction(() => {
     for (const m of membres) {
-      const k = cle(m);
-      if (existants.has(k)) { ignores++; continue; }
-      inserer.run(randomUUID(), m.nom, m.role, ordre++);
-      existants.add(k);
+      const k = cle(m.nom);
+      const membreExistant = existants.get(k);
+      if (membreExistant) {
+        if (membreExistant.role !== m.role || base.find(x => x.id === membreExistant.id)?.nom !== m.nom) { modifier.run(m.nom, m.role, membreExistant.id); membreExistant.role = m.role; actualises++; }
+        else ignores++;
+        continue;
+      }
+      const id = randomUUID();
+      inserer.run(id, m.nom, m.role, ordre++);
+      existants.set(k, { id, role: m.role });
       ajoutes++;
     }
   });
   tx();
-  return { ajoutes, ignores };
+  return { ajoutes, actualises, ignores };
 }
 export const modifierMembre = (id: string, m: Omit<Membre, 'id'>) => db().prepare('UPDATE equipe SET nom=?, role=? WHERE id=?').run(m.nom, m.role, id).changes > 0;
 export const supprimerMembre = (id: string) => db().prepare('DELETE FROM equipe WHERE id = ?').run(id).changes > 0;
 
 /* ---------- Comptes individuels du bureau ---------- */
 export const listerComptesAdmin = () => db().prepare(`
-  SELECT c.id, c.membre_id AS membreId, e.nom, e.role, c.email, c.cree_le AS creeLe
+  SELECT c.id, c.membre_id AS membreId, e.nom, e.role, c.identifiant, c.email, c.cree_le AS creeLe
   FROM comptes_admin c JOIN equipe e ON e.id = c.membre_id ORDER BY e.ordre, e.nom
 `).all() as CompteAdmin[];
 export const compterComptesAdmin = () => (db().prepare('SELECT COUNT(*) AS total FROM comptes_admin').get() as { total: number }).total;
-export const lireCompteAdminParEmail = (email: string) => db().prepare(`
-  SELECT c.id, c.membre_id AS membreId, e.nom, e.role, c.email, c.cree_le AS creeLe, c.sel, c.empreinte
-  FROM comptes_admin c JOIN equipe e ON e.id = c.membre_id WHERE c.email = ? COLLATE NOCASE
-`).get(email) as SecretCompteAdmin | undefined;
+export const lireCompteAdminParIdentifiant = (identifiant: string) => db().prepare(`
+  SELECT c.id, c.membre_id AS membreId, e.nom, e.role, c.identifiant, c.email, c.cree_le AS creeLe, c.sel, c.empreinte
+  FROM comptes_admin c JOIN equipe e ON e.id = c.membre_id WHERE c.identifiant = ? COLLATE NOCASE
+`).get(identifiant) as SecretCompteAdmin | undefined;
 export const compteAdminExiste = (id: string) => !!db().prepare('SELECT 1 FROM comptes_admin WHERE id = ?').get(id);
-export function creerCompteAdmin(membreId: string, email: string, sel: string, empreinte: string) {
+export function creerCompteAdmin(membreId: string, identifiant: string, email: string, sel: string, empreinte: string) {
   const id = randomUUID();
-  db().prepare('INSERT INTO comptes_admin (id, membre_id, email, sel, empreinte, cree_le) VALUES (?,?,?,?,?,?)')
-    .run(id, membreId, email, sel, empreinte, new Date().toISOString());
+  db().prepare('INSERT INTO comptes_admin (id, membre_id, identifiant, email, sel, empreinte, cree_le) VALUES (?,?,?,?,?,?,?)')
+    .run(id, membreId, identifiant, email, sel, empreinte, new Date().toISOString());
   return id;
+}
+export function creerPremierCompteAdmin(membreId: string, identifiant: string, email: string, sel: string, empreinte: string) {
+  const tx = db().transaction(() => {
+    if (compterComptesAdmin() > 0) return null;
+    return creerCompteAdmin(membreId, identifiant, email, sel, empreinte);
+  });
+  return tx();
 }
 export const supprimerCompteAdmin = (id: string) => db().prepare('DELETE FROM comptes_admin WHERE id = ?').run(id).changes > 0;

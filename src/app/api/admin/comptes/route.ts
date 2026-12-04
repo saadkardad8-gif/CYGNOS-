@@ -20,15 +20,19 @@ export async function POST(req: NextRequest) {
   const resultat = schema.safeParse(await lireJson(req));
   if (!resultat.success) return reponse({ erreur: 'Vérifiez l’adresse e-mail et choisissez un mot de passe d’au moins 14 caractères.', erreurs: resultat.error.flatten().fieldErrors }, 400);
   const { membreId, email, motDePasse } = resultat.data;
-  if (!listerEquipe().some(m => m.id === membreId)) return reponse({ erreur: 'Ce membre du bureau est introuvable.' }, 404);
+  const membre = listerEquipe().find(m => m.id === membreId);
+  if (!membre) return reponse({ erreur: 'Ce membre du bureau est introuvable.' }, 404);
   if (listerComptesAdmin().some(c => c.membreId === membreId)) return reponse({ erreur: 'Ce membre possède déjà un compte.' }, 409);
+  const identifiant = membre.nom.trim();
+  if (!identifiant) return reponse({ erreur: 'Renseignez le nom et le prénom dans l’onglet Équipe avant de créer le compte.' }, 400);
+  if (listerComptesAdmin().some(c => c.identifiant.toLocaleLowerCase('fr') === identifiant.toLocaleLowerCase('fr'))) return reponse({ erreur: 'Un autre membre utilise déjà ce nom complet comme identifiant. Modifiez son nom dans l’onglet Équipe.' }, 409);
 
   const { sel, empreinte } = await creerEmpreinteMotDePasse(motDePasse);
   try {
-    const id = creerCompteAdmin(membreId, email, sel, empreinte);
+    const id = creerCompteAdmin(membreId, identifiant, email, sel, empreinte);
     return reponse({ id }, 201);
   } catch (e) {
-    if ((e as { code?: string }).code === 'SQLITE_CONSTRAINT_UNIQUE') return reponse({ erreur: 'Cette adresse e-mail est déjà associée à un compte.' }, 409);
+    if ((e as { code?: string }).code === 'SQLITE_CONSTRAINT_UNIQUE') return reponse({ erreur: 'Cet identifiant ou cette adresse e-mail est déjà utilisé.' }, 409);
     throw e;
   }
 }
