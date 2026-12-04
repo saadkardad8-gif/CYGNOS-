@@ -12,13 +12,28 @@ import Equipe from '@/components/Equipe';
 import Candidature from '@/components/JoinForm';
 import PiedDePage from '@/components/Footer';
 import Inclinaison from '@/components/Inclinaison';
+import { SITE_URL } from '@/lib/data';
 import { listerActualites, listerEquipe, listerEvenements, listerRessources } from '@/lib/db';
 
 export const dynamic = 'force-dynamic'; // événements, actualités, défis, ressources et équipe viennent de la base de données
 
+// Données structurées pour les moteurs de recherche : le club, l'école et un membre du bureau.
+const DONNEES_STRUCTUREES = {
+  '@context': 'https://schema.org',
+  '@type': 'Organization',
+  name: 'CYGNOS',
+  alternateName: 'CYGNOS – Club de cybersécurité de l’ISGA',
+  url: SITE_URL,
+  logo: `${SITE_URL}/images/cygnos-bouclier.png`,
+  description: 'Club de cybersécurité de l’Institut supérieur d’ingénierie et des affaires (ISGA).',
+  parentOrganization: { '@type': 'CollegeOrUniversity', name: 'ISGA – Institut supérieur d’ingénierie et des affaires' },
+  member: [{ '@type': 'Person', name: 'Saad Kardad', jobTitle: 'Designer, membre du bureau de CYGNOS', url: SITE_URL }]
+};
+
 export default function Accueil() {
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(DONNEES_STRUCTUREES) }} />
       <BarreNavigation />
       <main id="contenu">
         <Heros />

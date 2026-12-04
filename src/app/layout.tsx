@@ -3,6 +3,7 @@ import localFont from 'next/font/local';
 import '@/styles/main.scss';
 import { ToastProvider } from '@/components/ToastProvider';
 import CurseurCyber from '@/components/CurseurCyber';
+import { SITE_URL } from '@/lib/data';
 
 const titre = localFont({ src: '../fonts/big-shoulders-display.woff2', variable: '--font-titre', weight: '100 900', display: 'swap' });
 const corps = localFont({
@@ -16,8 +17,19 @@ const corps = localFont({
 const mono = localFont({ src: '../fonts/ibm-plex-mono-400.woff2', variable: '--font-mono', weight: '400 500', display: 'swap' });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: 'CYGNOS – Club de cybersécurité de l’ISGA',
-  description: 'CYGNOS, le club de cybersécurité de l’ISGA (Institut supérieur d’ingénierie et des affaires). Explorez la cybersécurité, maîtrisez la technologie, protégez l’avenir.'
+  description: 'CYGNOS, le club de cybersécurité de l’ISGA (Institut supérieur d’ingénierie et des affaires). Explorez la cybersécurité, maîtrisez la technologie, protégez l’avenir.',
+  applicationName: 'CYGNOS',
+  keywords: ['CYGNOS', 'club de cybersécurité', 'ISGA', 'cybersécurité', 'CTF', 'hacking éthique', 'Saad Kardad'],
+  alternates: { canonical: '/' },
+  robots: { index: true, follow: true },
+  openGraph: {
+    type: 'website', locale: 'fr_FR', siteName: 'CYGNOS', url: '/',
+    title: 'CYGNOS – Club de cybersécurité de l’ISGA',
+    description: 'Le club de cybersécurité de l’ISGA : ateliers, défis CTF, ressources et équipe du bureau.',
+    images: [{ url: '/images/cygnos-bouclier.png', width: 300, height: 292, alt: 'Logo CYGNOS' }]
+  }
 };
 export const viewport: Viewport = { themeColor: '#070c18', width: 'device-width', initialScale: 1 };
 

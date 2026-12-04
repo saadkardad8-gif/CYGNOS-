@@ -77,3 +77,6 @@ export const emailBureauValide = (email: string) => {
   const d = email.toLowerCase().split('@')[1] ?? '';
   return DOMAINES_EMAIL_BUREAU.some(x => d === x || d.endsWith('.' + x));
 };
+
+/** Adresse publique du site (référencement, plan du site). Surchargeable avec la variable SITE_URL, par exemple après achat d'un nom de domaine. */
+export const SITE_URL = (process.env.SITE_URL || 'https://cygnos-production.up.railway.app').replace(/\/+$/, '');
