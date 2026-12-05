@@ -1,17 +1,6 @@
 import Image from 'next/image';
 import { Col, Container, Row } from 'react-bootstrap';
 
-const FAITS = [
-  ['4,44 M$', 'Coût moyen d’une fuite de données dans le monde en 2025, selon IBM. Il faut en moyenne 241 jours pour la repérer et la contenir.'],
-  ['95 %', 'Des professionnels interrogés par ISC2 en 2025 (16 029 réponses) signalent au moins un manque de compétences dans leur équipe : la demande de personnes formées reste forte.'],
-  ['97,5 / 100', 'Score du Maroc à l’indice mondial de cybersécurité 2024 de l’UIT, dans la catégorie la plus élevée (Tier 1). La moyenne mondiale est de 65,7.']
-];
-const SOURCES = [
-  ['IBM, Cost of a Data Breach 2025', 'https://www.ibm.com/think/x-force/2025-cost-of-a-data-breach-navigating-ai'],
-  ['ISC2, Cybersecurity Workforce Study 2025', 'https://www.isc2.org/Insights/2025/12/2025-ISC2-Cybersecurity-Workforce-Study'],
-  ['UIT, Global Cybersecurity Index 2024', 'https://www.itu.int/fr/mediacentre/Pages/PR-2024-09-10-Global-Cybersecurity-Index.aspx']
-];
-
 const PILIERS = [
   ['Apprendre', 'Des ateliers progressifs, de la ligne de commande aux tests d’intrusion.'],
   ['Pratiquer', 'Un laboratoire isolé où l’on peut attaquer et défendre sans risque.'],
@@ -35,14 +24,6 @@ export default function APropos() {
             <ul className="piliers">{PILIERS.map(([t, d]) => <li key={t}><b>{t}</b><span>{d}</span></li>)}</ul>
           </Col>
         </Row>
-        <div className="monde">
-          <h3>La cybersécurité dans le monde</h3>
-          <p className="monde-intro">Une attaque ne s’arrête pas aux frontières : une faille découverte à l’autre bout du monde peut toucher une entreprise marocaine le jour même. Partout, les organisations cherchent des personnes qui savent défendre. C’est ce que CYGNOS aide à apprendre.</p>
-          <ul className="faits">{FAITS.map(([chiffre, texte]) => <li key={chiffre}><b>{chiffre}</b><span>{texte}</span></li>)}</ul>
-          <p className="monde-sources">Sources :{' '}
-            {SOURCES.map(([nom, url], i) => <span key={url}>{i > 0 && ' · '}<a href={url} target="_blank" rel="noopener noreferrer">{nom}</a></span>)}
-          </p>
-        </div>
         <div className="charte">
           <span className="puce-isga"><Image src="/images/isga.jpg" alt="Logo ISGA" width={300} height={176} /></span>
           <div>
