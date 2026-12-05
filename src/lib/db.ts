@@ -279,6 +279,20 @@ function ouvrir(): Database.Database {
       db.prepare("INSERT INTO meta (cle, valeur) VALUES ('amorce_v3', '1')").run();
     })();
   }
+  // Actualité « La cybersécurité dans le monde » : jusqu'ici écrite en dur dans le site, désormais gérable depuis l'espace admin.
+  if (!db.prepare("SELECT 1 FROM meta WHERE cle = 'amorce_v4'").get()) {
+    db.transaction(() => {
+      db.prepare('INSERT INTO actualites (id, titre, contenu, publie, cree_le, auteur) VALUES (?,?,?,?,?,?)')
+        .run(randomUUID(), 'La cybersécurité dans le monde',
+          'Une attaque ne s’arrête pas aux frontières : une faille découverte à l’autre bout du monde peut toucher une entreprise marocaine le jour même. Partout, les organisations cherchent des personnes qui savent défendre. C’est ce que CYGNOS aide à apprendre.\n\n'
+          + '• 4,44 M$ : coût moyen d’une fuite de données dans le monde en 2025, selon IBM. Il faut en moyenne 241 jours pour la repérer et la contenir.\n'
+          + '• 95 % : des professionnels interrogés par ISC2 en 2025 (16 029 réponses) signalent au moins un manque de compétences dans leur équipe.\n'
+          + '• 97,5 / 100 : score du Maroc à l’indice mondial de cybersécurité 2024 de l’UIT (Tier 1, la catégorie la plus élevée). La moyenne mondiale est de 65,7.\n\n'
+          + 'Sources : IBM, Cost of a Data Breach 2025 · ISC2, Cybersecurity Workforce Study 2025 · UIT, Global Cybersecurity Index 2024.',
+          1, new Date().toISOString(), 'Bureau du club');
+      db.prepare("INSERT INTO meta (cle, valeur) VALUES ('amorce_v4', '1')").run();
+    })();
+  }
   db.prepare("INSERT OR REPLACE INTO meta (cle, valeur) VALUES ('nom_base', ?)").run(NOM_BASE);
   db.prepare("INSERT OR REPLACE INTO meta (cle, valeur) VALUES ('version_schema', ?)").run(VERSION_SCHEMA);
   return db;
