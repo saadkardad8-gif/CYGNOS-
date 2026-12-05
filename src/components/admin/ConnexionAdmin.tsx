@@ -52,7 +52,7 @@ export default function ConnexionAdmin({ configure, individuel, equipe = [], lib
     const probleme = verifierPolitique(mdp, contexteMdp);
     if (probleme) return setErreur(probleme);
     if (mdp !== confirmation) return setErreur('Les deux mots de passe ne sont pas identiques.');
-    if (!mdpDemarrage) return setErreur(individuel ? 'Saisissez le mot de passe de démarrage que le président vous a communiqué.' : 'Saisissez le mot de passe de démarrage pour autoriser la création du premier compte.');
+    if (!mdpDemarrage) return setErreur(individuel ? 'Saisissez le mot de passe de démarrage que l’encadrant vous a communiqué.' : 'Saisissez le mot de passe de démarrage pour autoriser la création du premier compte.');
 
     setEnvoi(true);
     const r = await appel(individuel ? '/api/admin/activer' : '/api/admin/initialiser', 'POST', {
@@ -141,7 +141,7 @@ export default function ConnexionAdmin({ configure, individuel, equipe = [], lib
             <Form.Group controlId="a-bootstrap-mdp" className="mb-3">
               <Form.Label>Mot de passe de démarrage</Form.Label>
               <Form.Control type="password" autoComplete="off" required value={mdpDemarrage} onChange={e => setMdpDemarrage(e.target.value)} />
-              <Form.Text className="text-brume">{individuel ? 'Demandez-le au président du club : il évite que n’importe qui crée un compte.' : 'Il autorise une seule fois la création du premier compte.'}</Form.Text>
+              <Form.Text className="text-brume">{individuel ? 'Demandez-le à l’encadrant du club : il évite que n’importe qui crée un compte.' : 'Il autorise une seule fois la création du premier compte.'}</Form.Text>
             </Form.Group>
             <div id="a-err" role="alert" className="erreur-champ mb-3" hidden={!erreur}>{erreur}</div>
             <div className="d-flex gap-2 flex-wrap">

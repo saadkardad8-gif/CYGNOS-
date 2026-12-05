@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { adminConfigure, comptesIndividuelsActifs, sessionAdmin } from '@/lib/auth';
 import { listerEquipe, listerMembresSansCompte } from '@/lib/db';
 import { construireMoi } from '@/lib/moi';
-import { estEncadrant } from '@/lib/data';
+import { roleAccesPourFonction } from '@/lib/data';
 import ConnexionAdmin from '@/components/admin/ConnexionAdmin';
 import AdminApp from '@/components/admin/AdminApp';
 
@@ -11,6 +11,6 @@ export const metadata: Metadata = { title: 'Espace administration – CYGNOS', r
 
 export default async function PageAdmin() {
   const session = await sessionAdmin();
-  if (!session) return <ConnexionAdmin configure={adminConfigure()} individuel={comptesIndividuelsActifs()} equipe={listerEquipe().filter(m => estEncadrant(m.role))} libres={listerMembresSansCompte().filter(m => estEncadrant(m.role))} />;
+  if (!session) return <ConnexionAdmin configure={adminConfigure()} individuel={comptesIndividuelsActifs()} equipe={listerEquipe().filter(m => roleAccesPourFonction(m.role))} libres={listerMembresSansCompte().filter(m => roleAccesPourFonction(m.role))} />;
   return <AdminApp moiInitial={construireMoi(session)} />;
 }

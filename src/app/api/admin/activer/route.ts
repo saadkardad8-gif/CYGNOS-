@@ -5,7 +5,7 @@ import { compterComptesAdmin, creerCompteAdmin, emailCompteUtilise, listerMembre
 import { empreinteCle } from '@/lib/chiffrement';
 import { erreur, journaliser, lireJson, origineOk, reponse } from '@/lib/api';
 import { ipDe, limiter } from '@/lib/limite';
-import { emailBureauValide } from '@/lib/data';
+import { EMAIL_PRESIDENT, emailBureauValide, roleAccesPourFonction } from '@/lib/data';
 import { verifierPolitique } from '@/lib/mdp';
 
 const schema = z.object({
@@ -18,7 +18,7 @@ const schema = z.object({
 /**
  * Un membre du bureau active son propre compte : il tape lui-même son e-mail de l'école et choisit son mot de passe.
  * Le mot de passe de démarrage (donné par le président) évite que n'importe qui crée un compte.
- * Le compte créé a le rôle « membre » : le président ou l'encadrant lui donne ensuite les droits voulus.
+ * Seuls l'encadrant et le président peuvent activer un compte : il reçoit le rôle qui correspond à sa fonction (le président avec l'e-mail prévu).
  */
 export async function POST(req: NextRequest) {
   if (!origineOk(req)) return erreur('Requête refusée : origine non autorisée.', 403);
@@ -37,15 +37,17 @@ export async function POST(req: NextRequest) {
 
   const membre = listerMembresSansCompte().find(m => m.id === membreId);
   if (!membre) return erreur('Ce membre n’existe pas ou a déjà un compte.', 409);
-  if (membre.role.trim().toLocaleLowerCase('fr') !== 'encadrant') return erreur('Seul l’encadrant peut activer un compte d’administration.', 403);
+  const roleAcces = roleAccesPourFonction(membre.role);
+  if (!roleAcces) return erreur('Seuls l’encadrant et le président peuvent activer un compte d’administration.', 403);
   if (!emailBureauValide(email)) return erreur('Utilisez votre adresse e-mail de l’école (se terminant par isga.ma).', 400);
+  if (roleAcces === 'president' && email !== EMAIL_PRESIDENT) { noterEchecConnexion(cleIp); journaliser(req, 'activation_echec', '', 'anonyme'); return erreur('Cette adresse ne correspond pas à celle du président du club.', 403); }
   const probleme = verifierPolitique(motDePasse, [membre.nom, email]);
   if (probleme) return erreur(probleme, 400);
   if (emailCompteUtilise(email)) return erreur('Cette adresse e-mail est déjà utilisée par un autre compte.', 409);
 
   const { sel, empreinte } = await creerEmpreinteMotDePasse(motDePasse);
   try {
-    const id = creerCompteAdmin(membreId, membre.nom.trim(), email, sel, empreinte, 'encadrant');
+    const id = creerCompteAdmin(membreId, membre.nom.trim(), email, sel, empreinte, roleAcces);
     journaliser(req, 'compte_active', id, id);
     const res = reponse({ ok: true }, 201);
     res.cookies.set(COOKIE_SESSION, creerJeton(id), optionsCookie());
