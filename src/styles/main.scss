@@ -218,6 +218,17 @@ h1, h2, h3, h4, h5 { text-transform: uppercase; }
   p { color: $brume; font-size: 0.97rem; max-width: 46em; margin: 0; } }
 @media (max-width: 620px) { .charte { grid-template-columns: 1fr; gap: 16px; } }
 
+// À propos : la cybersécurité dans le monde (chiffres sourcés, même gabarit que les piliers)
+.monde { margin-top: 72px;
+  h3 { font: 800 clamp(1.7rem, 3.2vw, 2.4rem)/1 var(--font-titre); text-transform: uppercase; letter-spacing: 0.02em; margin-bottom: 14px; }
+  .monde-intro { color: $brume; font-size: 1.04rem; max-width: 46em; margin-bottom: 28px; }
+  .monde-sources { color: $brume; font-size: 0.82rem; margin: 14px 0 0; a { color: $brume; text-decoration: underline; text-underline-offset: 3px; &:hover, &:focus-visible { color: $lime; } } } }
+.faits { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--cy-trait-2);
+  li { display: grid; grid-template-columns: 230px 1fr; gap: 18px; padding: 22px 0; border-bottom: 1px solid var(--cy-trait-2); align-items: baseline; }
+  b { font: 800 clamp(2rem, 4vw, 2.8rem)/1 var(--font-titre); letter-spacing: 0.02em; color: $lime; white-space: nowrap; }
+  span { color: $brume; font-size: 0.98rem; max-width: 44em; } }
+@media (max-width: 700px) { .monde { margin-top: 56px; } .faits li { grid-template-columns: 1fr; gap: 6px; } }
+
 // Domaines : liste (Nav pills Bootstrap) + volet (Tab.Content)
 .domaines { border: 1px solid var(--cy-trait-2); background: rgba(7, 12, 24, 0.5); }
 .domaines .nav { border-right: 1px solid var(--cy-trait-2); height: 100%; flex-wrap: nowrap;
