@@ -3,6 +3,7 @@
 // Résultat : une ligne à envoyer au webmaster, qui la place dans la variable d'environnement de l'hébergement.
 // L'empreinte ne permet pas de se connecter : seul le mot de passe le permet. Ne la publiez quand même pas.
 import { randomBytes, scrypt } from 'node:crypto';
+import { spawnSync } from 'node:child_process';
 
 function saisieCachee(question) {
   return new Promise(resolve => {
@@ -43,5 +44,8 @@ if (mdp !== confirmation) { console.error('\nLes deux saisies ne sont pas identi
 const sel = randomBytes(16).toString('hex');
 const cle = await new Promise((ok, ko) => scrypt(mdp, sel, 64, { N: 32768, r: 8, p: 1, maxmem: 64 * 1024 * 1024 }, (e, k) => e ? ko(e) : ok(k)));
 console.log('\nVoici votre empreinte. Envoyez cette ligne au webmaster (pas votre mot de passe) :\n');
-console.log(`${sel}:${cle.toString('hex')}\n`);
+const ligne = `${sel}:${cle.toString('hex')}`;
+console.log(`${ligne}\n`);
+// Sous Windows, la ligne est aussi copiée dans le presse-papiers : plus besoin de la sélectionner à la souris (une sélection sur plusieurs lignes ajoute des retours à la ligne).
+if (process.platform === 'win32') { try { if (spawnSync('clip', { input: ligne }).status === 0) console.log('La ligne a été copiée dans le presse-papiers : collez-la directement avec Ctrl+V.\n'); } catch { /* copie impossible : sélectionnez la ligne à la main */ } }
 console.log('Retenez bien votre mot de passe : il ne peut pas être retrouvé à partir de l’empreinte.');
