@@ -7,6 +7,8 @@ import { compteAdminAutorise } from './acces';
 
 export const COOKIE_SESSION = 'cygnos_session';
 const DUREE_SECONDES = 8 * 3600;
+/** « Rester connecté sur cet appareil » : la session dure 14 jours et se renouvelle à chaque visite de l’administration. */
+const DUREE_SOUVENIR = 14 * 24 * 3600;
 
 const secret = () => { const s = process.env.SESSION_SECRET; return s && s.length >= 32 ? s : null; };
 const motDePasseAdmin = () => { const p = process.env.ADMIN_PASSWORD; return p && p.length >= 10 ? p : null; };
@@ -45,11 +47,11 @@ export async function verifierCompteAdmin(identifiant: string, mdp: string) {
 const signer = (donnees: string) => createHmac('sha256', secret() as string).update(donnees).digest('base64url');
 
 /** `version` est la version de session du compte : l'augmenter invalide tous les jetons déjà émis pour ce compte. */
-export function creerJeton(compteId?: string, bootstrap = false, version = 0): string {
-  const charge = Buffer.from(JSON.stringify({ exp: Math.floor(Date.now() / 1000) + DUREE_SECONDES, n: randomBytes(16).toString('hex'), ...(compteId ? { sub: compteId, v: version } : {}), ...(bootstrap ? { bootstrap: true } : {}) })).toString('base64url');
+export function creerJeton(compteId?: string, bootstrap = false, version = 0, souvenir = false): string {
+  const charge = Buffer.from(JSON.stringify({ exp: Math.floor(Date.now() / 1000) + (souvenir ? DUREE_SOUVENIR : DUREE_SECONDES), n: randomBytes(16).toString('hex'), ...(compteId ? { sub: compteId, v: version } : {}), ...(souvenir ? { r: 1 } : {}), ...(bootstrap ? { bootstrap: true } : {}) })).toString('base64url');
   return `${charge}.${signer(charge)}`;
 }
-export type Session = { compteId?: string; role: RoleAcces; identifiant: string };
+export type Session = { compteId?: string; role: RoleAcces; identifiant: string; souvenir?: boolean };
 
 /** Lit un jeton de session : signature, expiration, compte toujours existant et version de session à jour. Le rôle vient de la base, jamais du jeton. */
 export function lireSession(jeton?: string | null): Session | null {
@@ -60,12 +62,12 @@ export function lireSession(jeton?: string | null): Session | null {
   const a = Buffer.from(signature), b = Buffer.from(attendue);
   if (a.length !== b.length || !timingSafeEqual(a, b)) return null;
   try {
-    const donnees = JSON.parse(Buffer.from(charge, 'base64url').toString()) as { exp?: number; sub?: string; v?: number; bootstrap?: boolean };
+    const donnees = JSON.parse(Buffer.from(charge, 'base64url').toString()) as { exp?: number; sub?: string; v?: number; r?: number; bootstrap?: boolean };
     if (typeof donnees.exp !== 'number' || donnees.exp <= Date.now() / 1000) return null;
     if (donnees.sub) {
       const compte = lireSessionCompte(donnees.sub);
       if (!compte || !compteAdminAutorise(compte.roleAcces, compte.fonction, compte.identifiant) || compte.versionSession !== (donnees.v ?? 0)) return null;
-      return { compteId: donnees.sub, role: compte.roleAcces, identifiant: compte.identifiant };
+      return { compteId: donnees.sub, role: compte.roleAcces, identifiant: compte.identifiant, souvenir: donnees.r === 1 };
     }
     // Jeton sans compte (session de démarrage) : valable uniquement tant qu’aucun compte personnel n’existe.
     return compterComptesAdmin() === 0 ? { role: 'president', identifiant: 'démarrage' } : null;
@@ -77,9 +79,9 @@ export function acteurDuJeton(jeton?: string | null): string {
   const session = lireSession(jeton);
   return session ? session.compteId ?? 'demarrage' : 'anonyme';
 }
-export const optionsCookie = () => ({
+export const optionsCookie = (souvenir = false) => ({
   httpOnly: true, sameSite: 'strict' as const, secure: process.env.NODE_ENV === 'production' && process.env.COOKIE_SECURE !== 'false',
-  path: '/', maxAge: DUREE_SECONDES
+  path: '/', maxAge: souvenir ? DUREE_SOUVENIR : DUREE_SECONDES
 });
 /** Pour les composants serveur (pages). */
 export async function sessionAdmin(): Promise<Session | null> {

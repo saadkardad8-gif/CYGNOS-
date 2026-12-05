@@ -11,6 +11,6 @@ export async function POST(req: NextRequest) {
   const version = invaliderSessions(session.compteId);
   journaliser(req, 'sessions_fermees', session.compteId);
   const res = reponse({ ok: true });
-  res.cookies.set(COOKIE_SESSION, creerJeton(session.compteId, false, version), optionsCookie());
+  res.cookies.set(COOKIE_SESSION, creerJeton(session.compteId, false, version, !!session.souvenir), optionsCookie(!!session.souvenir));
   return res;
 }

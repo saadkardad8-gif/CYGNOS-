@@ -37,6 +37,6 @@ export async function POST(req: NextRequest) {
   const version = definirMotDePasse(compte.id, sel, empreinte);
   journaliser(req, 'mot_de_passe_change', compte.id);
   const res = reponse({ ok: true });
-  res.cookies.set(COOKIE_SESSION, creerJeton(compte.id, false, version), optionsCookie());
+  res.cookies.set(COOKIE_SESSION, creerJeton(compte.id, false, version, !!sessionDe(req)?.souvenir), optionsCookie(!!sessionDe(req)?.souvenir));
   return res;
 }

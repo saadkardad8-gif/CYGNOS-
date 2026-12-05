@@ -73,6 +73,7 @@ export default function AdminApp({ moiInitial }: { moiInitial: Moi }) {
   }, [routeur, notifier, moi.roleAcces]);
 
   useEffect(() => { void recharger(); }, [recharger]);
+  useEffect(() => { void appel('/api/admin/renouveler', 'POST'); }, []); // session « Rester connecté » : repart pour 14 jours
 
   // Mise à jour automatique : choix mémorisé sur cet appareil, en pause quand l'onglet est caché ou quand vous écrivez.
   useEffect(() => {

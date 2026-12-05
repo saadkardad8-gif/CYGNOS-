@@ -19,7 +19,8 @@ export async function POST(req: NextRequest) {
   if (!comptesIndividuelsActifs()) return erreur('Créez d’abord le compte personnel du premier membre du bureau.', 403);
   preparerComptesPrevus(); // crée au besoin les comptes du président et du webmaster à partir de leur empreinte
 
-  const corps = (await lireJson(req)) as { identifiant?: unknown; motDePasse?: unknown; code?: unknown } | null;
+  const corps = (await lireJson(req)) as { identifiant?: unknown; motDePasse?: unknown; code?: unknown; souvenir?: unknown } | null;
+  const souvenir = corps?.souvenir === true; // « Rester connecté sur cet appareil »
   const saisi = typeof corps?.motDePasse === 'string' ? corps.motDePasse : '';
   const individuel = comptesIndividuelsActifs();
   let compteId: string | undefined;
@@ -58,6 +59,6 @@ export async function POST(req: NextRequest) {
   effacerEchecsConnexion(cleIp);
   journaliser(req, 'connexion_reussie', compteId ?? '', compteId ?? 'demarrage');
   const res = reponse({ ok: true });
-  res.cookies.set(COOKIE_SESSION, creerJeton(compteId, !individuel, versionSession), optionsCookie());
+  res.cookies.set(COOKIE_SESSION, creerJeton(compteId, !individuel, versionSession, souvenir), optionsCookie(souvenir));
   return res;
 }

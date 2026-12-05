@@ -19,6 +19,7 @@ export default function ConnexionAdmin({ configure, individuel, equipe = [] }: {
   const [mdp, setMdp] = useState('');
   const [code, setCode] = useState('');
   const [etapeCode, setEtapeCode] = useState(false);
+  const [souvenir, setSouvenir] = useState(false);
   const [confirmation, setConfirmation] = useState('');
   const [erreur, setErreur] = useState('');
   const [envoi, setEnvoi] = useState(false);
@@ -34,7 +35,7 @@ export default function ConnexionAdmin({ configure, individuel, equipe = [] }: {
     if (individuel) {
       if (!identifiant.trim() || !mdp) return setErreur('Saisissez votre e-mail et votre mot de passe.');
       setEnvoi(true);
-      const r = await appel<{ code_requis?: boolean }>('/api/admin/connexion', 'POST', { identifiant, motDePasse: mdp, ...(etapeCode ? { code } : {}) });
+      const r = await appel<{ code_requis?: boolean }>('/api/admin/connexion', 'POST', { identifiant, motDePasse: mdp, souvenir, ...(etapeCode ? { code } : {}) });
       setEnvoi(false);
       if (r.ok && r.data.code_requis) { setEtapeCode(true); setCode(''); return; } // mot de passe correct : on demande le code
       if (r.ok) { routeur.refresh(); return; }
@@ -94,11 +95,15 @@ export default function ConnexionAdmin({ configure, individuel, equipe = [] }: {
                 <p>Connectez-vous avec votre e-mail de l’école et votre mot de passe personnel.</p>
                 <Form.Group controlId="a-identifiant" className="mb-3">
                   <Form.Label>E-mail de l’école</Form.Label>
-                  <Form.Control type="email" autoComplete="username" placeholder="prenom.nom@edu.isga.ma" value={identifiant} onChange={e => setIdentifiant(e.target.value)} autoFocus isInvalid={!!erreur} aria-describedby="a-err" />
+                  <Form.Control type="email" name="username" autoComplete="username" placeholder="prenom.nom@edu.isga.ma" value={identifiant} onChange={e => setIdentifiant(e.target.value)} autoFocus isInvalid={!!erreur} aria-describedby="a-err" />
                 </Form.Group>
                 <Form.Group controlId="a-mdp" className="mb-3">
                   <Form.Label>Mot de passe personnel</Form.Label>
-                  <Form.Control type="password" autoComplete="current-password" value={mdp} onChange={e => setMdp(e.target.value)} isInvalid={!!erreur} aria-describedby="a-err" />
+                  <Form.Control type="password" name="password" autoComplete="current-password" value={mdp} onChange={e => setMdp(e.target.value)} isInvalid={!!erreur} aria-describedby="a-err" />
+                </Form.Group>
+                <Form.Group controlId="a-souvenir" className="mb-3">
+                  <Form.Check type="checkbox" label="Rester connecté sur cet appareil pendant 14 jours" checked={souvenir} onChange={e => setSouvenir(e.target.checked)} />
+                  <Form.Text className="text-brume">À cocher seulement sur votre propre appareil.</Form.Text>
                 </Form.Group>
                 <div id="a-err" role="alert" className="erreur-champ mb-3" hidden={!erreur}>{erreur}</div>
                 <div className="d-flex gap-2 flex-wrap">
