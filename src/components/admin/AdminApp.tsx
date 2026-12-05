@@ -37,6 +37,9 @@ export default function AdminApp({ moiInitial }: { moiInitial: Moi }) {
   const [defis, setDefis] = useState<Defi[]>([]);
   const [ressources, setRessources] = useState<Ressource[]>([]);
   const [chargement, setChargement] = useState(true);
+  const [intervalle, setIntervalle] = useState(30);   // secondes ; 0 = mise à jour automatique désactivée
+  const [majLe, setMajLe] = useState<Date | null>(null);
+  const [tick, setTick] = useState(0);
 
   const rechargerMoi = useCallback(async () => {
     const r = await appel<{ moi: Moi }>('/api/admin/moi');
@@ -44,7 +47,7 @@ export default function AdminApp({ moiInitial }: { moiInitial: Moi }) {
     if (r.ok) setMoi(r.data.moi);
   }, [routeur]);
 
-  const recharger = useCallback(async () => {
+  const recharger = useCallback(async (silencieux = false) => {
     const droit = (p: Permission) => peut(moi.roleAcces, p);
     const vide = Promise.resolve(null);
     const [a, b, c, d, e, f, g] = await Promise.all([
@@ -64,11 +67,34 @@ export default function AdminApp({ moiInitial }: { moiInitial: Moi }) {
     if (e?.ok) setActualites(e.data.actualites);
     if (f?.ok) setDefis(f.data.defis);
     if (g?.ok) setRessources(g.data.ressources);
-    if (!reponses.every(r => r.ok)) notifier('Certaines données n’ont pas pu être chargées. Rechargez la page.', 'erreur');
+    if (!reponses.every(r => r.ok) && !silencieux) notifier('Certaines données n’ont pas pu être chargées. Rechargez la page.', 'erreur');
+    if (reponses.every(r => r.ok)) setMajLe(new Date());
     setChargement(false);
   }, [routeur, notifier, moi.roleAcces]);
 
-  useEffect(() => { recharger(); }, [recharger]);
+  useEffect(() => { void recharger(); }, [recharger]);
+
+  // Mise à jour automatique : choix mémorisé sur cet appareil, en pause quand l'onglet est caché ou quand vous écrivez.
+  useEffect(() => {
+    try { const v = Number(localStorage.getItem('cygnos-admin-maj')); if ([0, 15, 30, 60, 300].includes(v) && localStorage.getItem('cygnos-admin-maj') !== null) setIntervalle(v); } catch { /* stockage indisponible */ }
+  }, []);
+  const changerIntervalle = (v: number) => {
+    setIntervalle(v);
+    try { localStorage.setItem('cygnos-admin-maj', String(v)); } catch { /* stockage indisponible */ }
+  };
+  useEffect(() => {
+    if (!intervalle) return;
+    const maj = () => {
+      if (document.hidden || document.querySelector('.modal.show')) return;
+      const actif = document.activeElement;
+      if (actif && actif.closest('.bo-main') && /^(INPUT|TEXTAREA|SELECT)$/.test(actif.tagName)) return;
+      void recharger(true); setTick(t => t + 1);
+    };
+    const minuteur = setInterval(maj, intervalle * 1000);
+    const retour = () => { if (!document.hidden) maj(); };
+    document.addEventListener('visibilitychange', retour);
+    return () => { clearInterval(minuteur); document.removeEventListener('visibilitychange', retour); };
+  }, [intervalle, recharger]);
 
   const deconnecter = async () => { await appel('/api/admin/deconnexion', 'POST'); notifier('Vous êtes déconnecté.'); routeur.refresh(); };
   const nouvelles = candidatures.filter(c => c.statut === 'nouvelle').length;
@@ -82,7 +108,14 @@ export default function AdminApp({ moiInitial }: { moiInitial: Moi }) {
           <Image src="/images/cygnos-bouclier.png" alt="Logo CYGNOS" width={300} height={292} style={{ height: 40, width: 'auto' }} />
           <h1>Espace administration</h1>
         </div>
-        <div className="d-flex gap-2 flex-wrap">
+        <div className="d-flex gap-3 align-items-center flex-wrap">
+          <label className="d-flex align-items-center gap-2 mb-0 text-brume" style={{ fontSize: '.85rem' }}>
+            Mise à jour auto
+            <select className="form-select form-select-sm" style={{ width: 'auto' }} value={intervalle} onChange={e => changerIntervalle(Number(e.target.value))} aria-label="Fréquence de la mise à jour automatique">
+              <option value={0}>Désactivée</option><option value={15}>15 secondes</option><option value={30}>30 secondes</option><option value={60}>1 minute</option><option value={300}>5 minutes</option>
+            </select>
+          </label>
+          {majLe && <small className="text-brume" role="status">Dernière mise à jour : {majLe.toLocaleTimeString('fr-FR')}</small>}
           <Link className="btn btn-ligne btn-sm" href="/">Voir le site</Link>
           <Button variant="ligne" size="sm" onClick={deconnecter}>Se déconnecter</Button>
         </div>
@@ -106,7 +139,7 @@ export default function AdminApp({ moiInitial }: { moiInitial: Moi }) {
               {onglet === 'actualites' && <ActualitesAdmin actualites={actualites} recharger={recharger} />}
               {onglet === 'ctf' && <CtfAdmin defis={defis} recharger={recharger} />}
               {onglet === 'ressources' && <RessourcesAdmin ressources={ressources} recharger={recharger} />}
-              {onglet === 'parametres' && <Parametres nombre={candidatures.length} recharger={recharger} />}
+              {onglet === 'parametres' && <Parametres nombre={candidatures.length} recharger={recharger} tick={tick} />}
               {onglet === 'compte' && <MonCompte moi={moi} rechargerMoi={rechargerMoi} />}
             </>
           )}

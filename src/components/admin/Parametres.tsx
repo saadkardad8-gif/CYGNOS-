@@ -14,7 +14,7 @@ const ACTIONS: Record<string, string> = {
   candidature_supprimee: 'Candidature supprimée', candidatures_purgees: 'Toutes les candidatures supprimées', export_csv: 'Export CSV', sauvegarde_json: 'Sauvegarde téléchargée', journal_reinitialise: 'Journal réinitialisé par l’encadrant'
 };
 
-function JournalSecurite() {
+function JournalSecurite({ tick = 0 }: { tick?: number }) {
   const notifier = useToast();
   const [etat, setEtat] = useState<Etat | null>(null);
   const [enCours, setEnCours] = useState(false);
@@ -29,6 +29,7 @@ function JournalSecurite() {
     } else if (manuel) notifier(r.status === 401 || r.status === 403 ? 'Session expirée : reconnectez-vous.' : (r.data.erreur ?? 'Actualisation impossible.'), 'erreur');
   }, [notifier]);
   useEffect(() => { void charger(); }, [charger]);
+  useEffect(() => { if (tick > 0) void charger(); }, [tick, charger]);
   const [confirmerRaz, setConfirmerRaz] = useState(false);
   const repartirAZero = async () => {
     setConfirmerRaz(false);
@@ -73,7 +74,7 @@ function JournalSecurite() {
   );
 }
 
-export default function Parametres({ nombre, recharger }: { nombre: number; recharger: () => Promise<void> }) {
+export default function Parametres({ nombre, recharger, tick = 0 }: { nombre: number; recharger: () => Promise<void>; tick?: number }) {
   const notifier = useToast();
   const [confirmer, setConfirmer] = useState(false);
   const purger = async () => {
@@ -99,7 +100,7 @@ export default function Parametres({ nombre, recharger }: { nombre: number; rech
           <button type="button" className="btn btn-danger btn-sm btn-facette" disabled={!nombre} onClick={() => setConfirmer(true)}>Supprimer toutes les candidatures</button>
         </div>
       </div>
-      <JournalSecurite />
+      <JournalSecurite tick={tick} />
       <ConfirmationModal ouvert={confirmer} titre="Supprimer toutes les candidatures ?" libelle="Tout supprimer"
         message={`${nombre} candidature${nombre > 1 ? 's seront supprimées définitivement' : ' sera supprimée définitivement'}. Pensez à télécharger une sauvegarde avant.`}
         onConfirmer={purger} onAnnuler={() => setConfirmer(false)} />
