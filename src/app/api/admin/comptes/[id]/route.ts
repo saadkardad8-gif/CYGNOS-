@@ -1,6 +1,6 @@
 import { NextRequest } from 'next/server';
 import { z } from 'zod';
-import { changerRoleAcces, compterAdministrateurs, desactiverTotp, invaliderSessions, lireCompteAdminParId, supprimerCompteAdmin } from '@/lib/db';
+import { changerRoleAcces, compterAdministrateurs, desactiverTotp, invaliderSessions, lireCompteAdminParId, supprimerClesAcces, supprimerCompteAdmin } from '@/lib/db';
 import { estAdministrateur, ROLE_IDS } from '@/lib/roles';
 import { exigerAdmin, erreur, journaliser, lireJson, sessionDe, type Contexte, reponse } from '@/lib/api';
 
@@ -35,6 +35,7 @@ export async function PATCH(req: NextRequest, { params }: Contexte) {
   }
   if (r.data.action === 'reinitialiser_2fa') {
     desactiverTotp(id);
+    supprimerClesAcces(id); // une clé d'accès remplace mot de passe et code : en cas de doute sur le compte, on les retire aussi
     invaliderSessions(id); // le compte devra se reconnecter, puis réactiver la double authentification
     journaliser(req, 'compte_2fa_reinitialisee', id);
     return reponse({ ok: true });
