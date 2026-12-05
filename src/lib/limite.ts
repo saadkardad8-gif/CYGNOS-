@@ -10,4 +10,8 @@ export function limiter(cle: string, max: number, fenetreMs: number): { ok: bool
   return { ok: c.n <= max, secondes: Math.ceil((c.debut + fenetreMs - now) / 1000) };
 }
 export const reinitialiser = (cle: string) => compteurs.delete(cle);
-export const ipDe = (req: Request) => (req.headers.get('x-forwarded-for')?.split(',')[0].trim()) || req.headers.get('x-real-ip') || 'local';
+/** Adresse du visiteur. Sur Railway, le serveur d’entrée remplace X-Real-IP par la vraie adresse : on la préfère à X-Forwarded-For, qu’un visiteur pourrait tenter de falsifier. */
+export const ipDe = (req: Request) => {
+  const brute = req.headers.get('x-real-ip')?.trim() || req.headers.get('x-forwarded-for')?.split(',')[0].trim() || 'local';
+  return brute.slice(0, 64);
+};

@@ -67,7 +67,8 @@ export function lireSession(jeton?: string | null): Session | null {
       if (!compte || !compteAdminAutorise(compte.roleAcces, compte.fonction, compte.identifiant) || compte.versionSession !== (donnees.v ?? 0)) return null;
       return { compteId: donnees.sub, role: compte.roleAcces, identifiant: compte.identifiant };
     }
-    return compterComptesAdmin() === 0 || donnees.bootstrap === true ? { role: 'president', identifiant: 'démarrage' } : null;
+    // Jeton sans compte (session de démarrage) : valable uniquement tant qu’aucun compte personnel n’existe.
+    return compterComptesAdmin() === 0 ? { role: 'president', identifiant: 'démarrage' } : null;
   } catch { return null; }
 }
 export const jetonValide = (jeton?: string | null) => lireSession(jeton) !== null;

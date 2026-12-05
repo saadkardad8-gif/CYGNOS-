@@ -12,6 +12,7 @@ export async function POST(req: NextRequest) {
   if (!cleDonneesOk()) return erreur('Le site n’est pas encore configuré pour recevoir des candidatures. Réessayez plus tard.', 503);
   const lim = limiter('cand:' + ipDe(req), 5, 60 * 60 * 1000);
   if (!lim.ok) return erreur('Trop de candidatures envoyées depuis cette connexion. Réessayez plus tard.', 429);
+  if (!limiter('cand:global', 200, 60 * 60 * 1000).ok) return erreur('Le site reçoit beaucoup de demandes en ce moment. Réessayez dans un moment.', 429); // plafond global contre l’inondation de la base
 
   const corps = await lireJson(req);
   if (!corps || typeof corps !== 'object') return erreur('Le formulaire est illisible. Rechargez la page et réessayez.');
