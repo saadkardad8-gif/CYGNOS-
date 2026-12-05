@@ -3,7 +3,7 @@ import { cookies } from 'next/headers';
 import { cleDonneesOk } from './chiffrement';
 import { compterComptesAdmin, lireCompteAdminParIdentifiant, lireSessionCompte } from './db';
 import type { RoleAcces } from './roles';
-import { compteAdminAutorise } from './data';
+import { compteAdminAutorise } from './acces';
 
 export const COOKIE_SESSION = 'cygnos_session';
 const DUREE_SECONDES = 8 * 3600;
@@ -64,7 +64,7 @@ export function lireSession(jeton?: string | null): Session | null {
     if (typeof donnees.exp !== 'number' || donnees.exp <= Date.now() / 1000) return null;
     if (donnees.sub) {
       const compte = lireSessionCompte(donnees.sub);
-      if (!compte || !compteAdminAutorise(compte.roleAcces, compte.fonction) || compte.versionSession !== (donnees.v ?? 0)) return null;
+      if (!compte || !compteAdminAutorise(compte.roleAcces, compte.fonction, compte.identifiant) || compte.versionSession !== (donnees.v ?? 0)) return null;
       return { compteId: donnees.sub, role: compte.roleAcces, identifiant: compte.identifiant };
     }
     return compterComptesAdmin() === 0 || donnees.bootstrap === true ? { role: 'president', identifiant: 'démarrage' } : null;

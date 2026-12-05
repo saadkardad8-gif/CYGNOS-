@@ -84,14 +84,3 @@ export const SITE_URL = (process.env.SITE_URL || 'https://cygnos-production.up.r
 /** Seul l'encadrant peut créer le premier compte du site (il reçoit le rôle « encadrant », droits complets). */
 export const estEncadrant = (role: string) => role.trim().toLowerCase() === 'encadrant';
 
-/** Fonction dans le bureau, sans accents ni majuscules : « Président » devient « president ». */
-const fonctionNormalisee = (fonction: string) => fonction.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
-/** Seuls l'encadrant et le président du club ont un accès à l'administration. Renvoie le rôle d'accès correspondant, ou null. */
-export const roleAccesPourFonction = (fonction: string): 'encadrant' | 'president' | null => {
-  const f = fonctionNormalisee(fonction);
-  return f === 'encadrant' ? 'encadrant' : f === 'president' ? 'president' : null;
-};
-/** Le rôle du compte doit correspondre à sa fonction : un compte « membre » ou une fonction modifiée perd l'accès. */
-export const compteAdminAutorise = (roleAcces: string, fonction: string) => roleAccesPourFonction(fonction) === roleAcces;
-/** E-mail de l'école attendu pour le compte du président : personne d'autre ne peut l'activer avec une autre adresse. */
-export const EMAIL_PRESIDENT = 'mehdi.boutaibi@edu.isga.ma';

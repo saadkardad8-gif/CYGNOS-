@@ -5,7 +5,8 @@ import { compterComptesAdmin, creerCompteAdmin, emailCompteUtilise, listerMembre
 import { empreinteCle } from '@/lib/chiffrement';
 import { erreur, journaliser, lireJson, origineOk, reponse } from '@/lib/api';
 import { ipDe, limiter } from '@/lib/limite';
-import { EMAIL_PRESIDENT, emailBureauValide, roleAccesPourFonction } from '@/lib/data';
+import { emailBureauValide } from '@/lib/data';
+import { EMAILS_ATTENDUS, roleAccesPourMembre } from '@/lib/acces';
 import { verifierPolitique } from '@/lib/mdp';
 
 const schema = z.object({
@@ -18,7 +19,7 @@ const schema = z.object({
 /**
  * Un membre du bureau active son propre compte : il tape lui-même son e-mail de l'école et choisit son mot de passe.
  * Le mot de passe de démarrage (donné par le président) évite que n'importe qui crée un compte.
- * Seuls l'encadrant et le président peuvent activer un compte : il reçoit le rôle qui correspond à sa fonction (le président avec l'e-mail prévu).
+ * Seuls l'encadrant, le président et le webmaster du site peuvent activer un compte : le rôle dépend du membre, avec l'e-mail de l'école prévu pour lui.
  */
 export async function POST(req: NextRequest) {
   if (!origineOk(req)) return erreur('Requête refusée : origine non autorisée.', 403);
@@ -37,10 +38,11 @@ export async function POST(req: NextRequest) {
 
   const membre = listerMembresSansCompte().find(m => m.id === membreId);
   if (!membre) return erreur('Ce membre n’existe pas ou a déjà un compte.', 409);
-  const roleAcces = roleAccesPourFonction(membre.role);
-  if (!roleAcces) return erreur('Seuls l’encadrant et le président peuvent activer un compte d’administration.', 403);
+  const roleAcces = roleAccesPourMembre(membre.nom, membre.role);
+  if (!roleAcces) return erreur('Ce membre n’a pas droit à un compte d’administration.', 403);
   if (!emailBureauValide(email)) return erreur('Utilisez votre adresse e-mail de l’école (se terminant par isga.ma).', 400);
-  if (roleAcces === 'president' && email !== EMAIL_PRESIDENT) { noterEchecConnexion(cleIp); journaliser(req, 'activation_echec', '', 'anonyme'); return erreur('Cette adresse ne correspond pas à celle du président du club.', 403); }
+  const attendu = EMAILS_ATTENDUS[roleAcces];
+  if (attendu && email !== attendu) { noterEchecConnexion(cleIp); journaliser(req, 'activation_echec', '', 'anonyme'); return erreur('Cette adresse ne correspond pas à celle prévue pour ce compte.', 403); }
   const probleme = verifierPolitique(motDePasse, [membre.nom, email]);
   if (probleme) return erreur(probleme, 400);
   if (emailCompteUtilise(email)) return erreur('Cette adresse e-mail est déjà utilisée par un autre compte.', 409);

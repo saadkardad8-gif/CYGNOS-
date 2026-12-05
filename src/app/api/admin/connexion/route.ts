@@ -5,7 +5,7 @@ import { compterEchecsConnexion, effacerEchecsConnexion, noterEchecConnexion } f
 import { empreinteCle } from '@/lib/chiffrement';
 import { verifierSecondFacteur } from '@/lib/secondfacteur';
 import { ipDe, limiter, reinitialiser } from '@/lib/limite';
-import { compteAdminAutorise } from '@/lib/data';
+import { compteAdminAutorise } from '@/lib/acces';
 
 export async function POST(req: NextRequest) {
   if (!origineOk(req)) return erreur('Requête refusée : origine non autorisée.', 403);
@@ -31,7 +31,7 @@ export async function POST(req: NextRequest) {
     const limiteCompte = limiter(cleCompte, 10, 15 * 60 * 1000);
     if (!limiteCompte.ok) return erreur(`Trop de tentatives pour ce compte. Réessayez dans ${Math.ceil(limiteCompte.secondes / 60)} minute(s).`, 429);
     const compte = await verifierCompteAdmin(identifiant, saisi);
-    if (!compte || !compteAdminAutorise(compte.roleAcces, compte.role)) {
+    if (!compte || !compteAdminAutorise(compte.roleAcces, compte.role, compte.nom)) {
       noterEchecConnexion(cleIp); noterEchecConnexion(cleDuCompte);
       journaliser(req, 'connexion_echec', '', 'anonyme');
       return erreur('E-mail ou mot de passe incorrect.', 401);

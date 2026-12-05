@@ -85,9 +85,12 @@ const SCHEMA = `
     totp_actif INTEGER NOT NULL DEFAULT 0,
     totp_pas INTEGER NOT NULL DEFAULT 0                     /* dernier code accepté : un code ne sert qu'une fois */
   );
-  CREATE TRIGGER IF NOT EXISTS comptes_role_valide_ajout BEFORE INSERT ON comptes_admin WHEN NEW.role_acces NOT IN ('president','encadrant','chef_ctf','membre')
+  /* Les anciens contrôles de rôle sont remplacés par des versions qui connaissent aussi le rôle « webmaster ». */
+  DROP TRIGGER IF EXISTS comptes_role_valide_ajout;
+  DROP TRIGGER IF EXISTS comptes_role_valide_modif;
+  CREATE TRIGGER IF NOT EXISTS comptes_role_valide_ajout_2 BEFORE INSERT ON comptes_admin WHEN NEW.role_acces NOT IN ('president','encadrant','webmaster','chef_ctf','membre')
     BEGIN SELECT RAISE(ABORT, 'comptes_admin : rôle inconnu'); END;
-  CREATE TRIGGER IF NOT EXISTS comptes_role_valide_modif BEFORE UPDATE OF role_acces ON comptes_admin WHEN NEW.role_acces NOT IN ('president','encadrant','chef_ctf','membre')
+  CREATE TRIGGER IF NOT EXISTS comptes_role_valide_modif_2 BEFORE UPDATE OF role_acces ON comptes_admin WHEN NEW.role_acces NOT IN ('president','encadrant','webmaster','chef_ctf','membre')
     BEGIN SELECT RAISE(ABORT, 'comptes_admin : rôle inconnu'); END;
   /* Codes de secours de la double authentification : seule leur empreinte est conservée, un code utilisé est supprimé. */
   CREATE TABLE IF NOT EXISTS codes_secours (
