@@ -18,7 +18,7 @@ export const runtime = 'nodejs';
 
 /** Active, confirme ou désactive la double authentification du compte connecté. */
 export async function POST(req: NextRequest) {
-  const refus = exigerAdmin(req, undefined, { sans2fa: true }); if (refus) return refus;
+  const refus = exigerAdmin(req); if (refus) return refus;
   const session = sessionDe(req)!;
   if (!session.compteId) return erreur('Créez d’abord votre compte personnel pour activer la double authentification.', 400);
   const compte = lireCompteAdminParId(session.compteId);
