@@ -51,7 +51,7 @@ export function creerJeton(compteId?: string, bootstrap = false, version = 0, so
   const charge = Buffer.from(JSON.stringify({ exp: Math.floor(Date.now() / 1000) + (souvenir ? DUREE_SOUVENIR : DUREE_SECONDES), n: randomBytes(16).toString('hex'), ...(compteId ? { sub: compteId, v: version } : {}), ...(souvenir ? { r: 1 } : {}), ...(bootstrap ? { bootstrap: true } : {}) })).toString('base64url');
   return `${charge}.${signer(charge)}`;
 }
-export type Session = { compteId?: string; role: RoleAcces; identifiant: string; souvenir?: boolean };
+export type Session = { compteId?: string; role: RoleAcces; identifiant: string; souvenir?: boolean; totpActif?: boolean };
 
 /** Lit un jeton de session : signature, expiration, compte toujours existant et version de session à jour. Le rôle vient de la base, jamais du jeton. */
 export function lireSession(jeton?: string | null): Session | null {
@@ -67,7 +67,7 @@ export function lireSession(jeton?: string | null): Session | null {
     if (donnees.sub) {
       const compte = lireSessionCompte(donnees.sub);
       if (!compte || !compteAdminAutorise(compte.roleAcces, compte.fonction, compte.identifiant) || compte.versionSession !== (donnees.v ?? 0)) return null;
-      return { compteId: donnees.sub, role: compte.roleAcces, identifiant: compte.identifiant, souvenir: donnees.r === 1 };
+      return { compteId: donnees.sub, role: compte.roleAcces, identifiant: compte.identifiant, souvenir: donnees.r === 1, totpActif: !!compte.totpActif };
     }
     // Jeton sans compte (session de démarrage) : valable uniquement tant qu’aucun compte personnel n’existe.
     return compterComptesAdmin() === 0 ? { role: 'president', identifiant: 'démarrage' } : null;

@@ -5,7 +5,7 @@ import { erreur, exigerAdmin, journaliser, reponse, sessionDe } from '@/lib/api'
 
 /** Déconnecte tous les autres appareils : la session actuelle est renouvelée, toutes les autres deviennent invalides. */
 export async function POST(req: NextRequest) {
-  const refus = exigerAdmin(req); if (refus) return refus;
+  const refus = exigerAdmin(req, undefined, { sans2fa: true }); if (refus) return refus;
   const session = sessionDe(req)!;
   if (!session.compteId) return erreur('Cette session de démarrage n’est liée à aucun compte.', 400);
   const version = invaliderSessions(session.compteId);

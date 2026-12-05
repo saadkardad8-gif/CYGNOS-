@@ -13,7 +13,7 @@ const schema = z.object({
 
 /** Change le mot de passe du compte connecté. Toutes les autres sessions de ce compte sont fermées ; celle-ci reste ouverte. */
 export async function POST(req: NextRequest) {
-  const refus = exigerAdmin(req); if (refus) return refus;
+  const refus = exigerAdmin(req, undefined, { sans2fa: true }); if (refus) return refus;
   const session = sessionDe(req)!;
   if (!session.compteId) return erreur('Cette session de démarrage n’a pas de mot de passe personnel.', 400);
   const compte = lireCompteAdminParId(session.compteId);

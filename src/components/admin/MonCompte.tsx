@@ -1,8 +1,8 @@
 'use client';
 import Image from 'next/image';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Button, Col, Form, Row } from 'react-bootstrap';
-import { appel } from '@/lib/client';
+import { appel, dateHeureFr } from '@/lib/client';
 import { PERMISSIONS, type Moi, type Permission } from '@/lib/roles';
 import { useToast } from '../ToastProvider';
 import JaugeMdp from './JaugeMdp';
@@ -15,6 +15,13 @@ const LIBELLES: Record<Permission, string> = {
 export default function MonCompte({ moi, rechargerMoi }: { moi: Moi; rechargerMoi: () => Promise<void> }) {
   const notifier = useToast();
   const personnel = !!moi.id;
+
+  // Dernières connexions
+  const [connexions, setConnexions] = useState<{ dernieres: string[]; echecs7j: number } | null>(null);
+  useEffect(() => {
+    if (!personnel) return;
+    void appel<{ dernieres: string[]; echecs7j: number }>('/api/admin/mon-compte/connexions').then(r => { if (r.ok) setConnexions(r.data); });
+  }, [personnel]);
 
   // Mot de passe
   const [actuel, setActuel] = useState('');
@@ -94,6 +101,19 @@ export default function MonCompte({ moi, rechargerMoi }: { moi: Moi; rechargerMo
         </div>
       </Col>
 
+      {personnel && connexions && (
+        <Col xl={6}>
+          <div className="bloc">
+            <h3>Dernières connexions</h3>
+            {connexions.dernieres.length ? <ul className="mb-3">{connexions.dernieres.map((d, i) => <li key={d + i}>{dateHeureFr(d)}{i === 0 ? ' (la plus récente)' : ''}</li>)}</ul> : <p className="text-brume">Aucune connexion enregistrée.</p>}
+            <p className="mb-0" role={connexions.echecs7j > 0 ? 'alert' : undefined}>{connexions.echecs7j > 0
+              ? <><b>{connexions.echecs7j} tentative(s) échouée(s)</b> sur votre compte ces 7 derniers jours. Si ce n’était pas vous, changez votre mot de passe et utilisez « Déconnecter les autres appareils ».</>
+              : <span className="text-brume">Aucune tentative échouée sur votre compte ces 7 derniers jours.</span>}</p>
+            <small className="text-brume d-block mt-2">Une connexion que vous ne reconnaissez pas ? Changez immédiatement votre mot de passe.</small>
+          </div>
+        </Col>
+      )}
+
       <Col xl={6}>
         <div className="bloc">
           <h3>Mot de passe</h3>
@@ -167,7 +187,7 @@ export default function MonCompte({ moi, rechargerMoi }: { moi: Moi; rechargerMo
       <Col xl={6}>
         <div className="bloc">
           <h3>Sessions</h3>
-          <p className="text-brume">Une session dure 8 heures. Si vous avez oublié de vous déconnecter sur un autre ordinateur, fermez toutes les autres sessions de votre compte.</p>
+          <p className="text-brume">Une session dure 8 heures (14 jours si vous avez coché « Rester connecté »). Si vous avez oublié de vous déconnecter sur un autre ordinateur, fermez toutes les autres sessions de votre compte.</p>
           <Button variant="ligne" size="sm" onClick={fermerSessions} disabled={!personnel}>Déconnecter mes autres appareils</Button>
         </div>
       </Col>

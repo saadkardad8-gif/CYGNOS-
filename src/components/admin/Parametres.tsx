@@ -11,7 +11,8 @@ const ACTIONS: Record<string, string> = {
   premier_compte_cree: 'Premier compte créé', initialisation_echec: 'Initialisation refusée', compte_cree: 'Compte créé', compte_supprime: 'Compte supprimé',
   membre_cree: 'Membre ajouté', membre_modifie: 'Membre modifié', membre_supprime: 'Membre supprimé', equipe_importee: 'Bureau importé',
   candidature_nouvelle: 'Statut : nouvelle', candidature_en_cours: 'Statut : en cours', candidature_acceptee: 'Statut : acceptée', candidature_refusee: 'Statut : refusée',
-  candidature_supprimee: 'Candidature supprimée', candidatures_purgees: 'Toutes les candidatures supprimées', export_csv: 'Export CSV', sauvegarde_json: 'Sauvegarde téléchargée', journal_reinitialise: 'Journal réinitialisé par l’encadrant'
+  candidature_supprimee: 'Candidature supprimée', candidatures_purgees: 'Toutes les candidatures supprimées', export_csv: 'Export CSV', sauvegarde_json: 'Sauvegarde téléchargée', journal_reinitialise: 'Journal réinitialisé par l’encadrant',
+  candidatures_refusees_purgees: 'Candidatures refusées supprimées (6 mois)', connexion_2fa_echec: 'Code de double authentification refusé', acces_refuse: 'Accès refusé (droits insuffisants)', compte_active: 'Compte créé à partir de son empreinte'
 };
 
 function JournalSecurite({ tick = 0 }: { tick?: number }) {
@@ -92,7 +93,7 @@ export default function Parametres({ nombre, recharger, tick = 0 }: { nombre: nu
       </div>
       <div className="bloc h-auto" style={{ maxWidth: 760 }}>
         <h3>Données</h3>
-        <p className="text-brume">Le site est hébergé en ligne sur Railway. Les candidatures sont conservées dans une base SQLite stockée sur un volume persistant (<code>/data</code>) : elles restent en place à chaque mise à jour du site. Téléchargez régulièrement une sauvegarde.</p>
+        <p className="text-brume">Le site est hébergé en ligne sur Railway. Les candidatures sont conservées dans une base SQLite stockée sur un volume persistant (<code>/data</code>) : elles restent en place à chaque mise à jour du site. Les candidatures refusées sont supprimées automatiquement 6 mois après leur refus. Téléchargez régulièrement une sauvegarde.</p>
         <a className="btn btn-ligne btn-sm" href="/api/admin/sauvegarde" download>Télécharger une sauvegarde complète (JSON)</a>
         <div className="zone-danger">
           <b>Zone sensible</b>

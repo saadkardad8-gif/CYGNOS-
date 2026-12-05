@@ -3,7 +3,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
-import { Badge, Button, Nav } from 'react-bootstrap';
+import { Alert, Badge, Button, Nav } from 'react-bootstrap';
 import type { Actualite, Candidature, Defi, Evenement, MessageContact, Ressource } from '@/lib/db';
 import { appel } from '@/lib/client';
 import { peut, type Moi, type Permission } from '@/lib/roles';
@@ -28,7 +28,8 @@ const ONGLETS: readonly (readonly [string, string, Permission | null])[] = [
 export default function AdminApp({ moiInitial }: { moiInitial: Moi }) {
   const routeur = useRouter();
   const notifier = useToast();
-  const [onglet, setOnglet] = useState('tableau');
+  // Double authentification obligatoire : tant qu'elle n'est pas activée, seul « Mon compte » est accessible.
+  const [onglet, setOnglet] = useState(moiInitial.id && !moiInitial.totpActif ? 'compte' : 'tableau');
   const [moi, setMoi] = useState<Moi>(moiInitial);
   const [candidatures, setCandidatures] = useState<Candidature[]>([]);
   const [evenements, setEvenements] = useState<Evenement[]>([]);
@@ -47,7 +48,9 @@ export default function AdminApp({ moiInitial }: { moiInitial: Moi }) {
     if (r.ok) setMoi(r.data.moi);
   }, [routeur]);
 
+  const sans2fa = !!moi.id && !moi.totpActif;
   const recharger = useCallback(async (silencieux = false) => {
+    if (sans2fa) { setChargement(false); return; } // le serveur refuse tout le reste tant que la double authentification n'est pas activée
     const droit = (p: Permission) => peut(moi.roleAcces, p);
     const vide = Promise.resolve(null);
     const [a, b, c, d, e, f, g] = await Promise.all([
@@ -70,7 +73,7 @@ export default function AdminApp({ moiInitial }: { moiInitial: Moi }) {
     if (!reponses.every(r => r.ok) && !silencieux) notifier('Certaines données n’ont pas pu être chargées. Rechargez la page.', 'erreur');
     if (reponses.every(r => r.ok)) setMajLe(new Date());
     setChargement(false);
-  }, [routeur, notifier, moi.roleAcces]);
+  }, [routeur, notifier, moi.roleAcces, sans2fa]);
 
   useEffect(() => { void recharger(); }, [recharger]);
   useEffect(() => { void appel('/api/admin/renouveler', 'POST'); }, []); // session « Rester connecté » : repart pour 14 jours
@@ -100,7 +103,7 @@ export default function AdminApp({ moiInitial }: { moiInitial: Moi }) {
   const deconnecter = async () => { await appel('/api/admin/deconnexion', 'POST'); notifier('Vous êtes déconnecté.'); routeur.refresh(); };
   const nouvelles = candidatures.filter(c => c.statut === 'nouvelle').length;
   const nonLus = messages.filter(m => !m.lu).length;
-  const visibles = ONGLETS.filter(([, , droit]) => !droit || peut(moi.roleAcces, droit));
+  const visibles = ONGLETS.filter(([id, , droit]) => (!sans2fa || id === 'compte') && (!droit || peut(moi.roleAcces, droit)));
 
   return (
     <div className="admin">
@@ -132,6 +135,7 @@ export default function AdminApp({ moiInitial }: { moiInitial: Moi }) {
           ))}
         </Nav>
         <main id="contenu" className="bo-main">
+          {sans2fa && <Alert variant="warning" className="rounded-0"><b>Une dernière étape avant d’entrer.</b> Pour protéger les candidatures et les messages, la double authentification est obligatoire. Activez-la dans la carte « Double authentification » ci-dessous : le reste de l’administration s’ouvrira ensuite.</Alert>}
           {chargement ? <p className="text-brume" role="status">Chargement des données…</p> : (
             <>
               {onglet === 'tableau' && (peut(moi.roleAcces, 'candidatures') ? <Tableau candidatures={candidatures} /> : <Accueil moi={moi} aller={setOnglet} />)}

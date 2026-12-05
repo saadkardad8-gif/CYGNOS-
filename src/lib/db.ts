@@ -121,6 +121,9 @@ const SCHEMA = `
   );
   CREATE INDEX IF NOT EXISTS idx_echecs_connexion ON echecs_connexion (cle, quand);
 
+  /* Compteurs des limites de débit (formulaires, connexion) : conservés sur disque, ils survivent à un redémarrage. La clé est une empreinte, jamais une adresse IP en clair. */
+  CREATE TABLE IF NOT EXISTS limites (cle TEXT PRIMARY KEY, n INTEGER NOT NULL, debut INTEGER NOT NULL);
+
   /* Une candidature ne peut plus changer d'identité ni de date après sa création. */
   CREATE TRIGGER IF NOT EXISTS candidatures_champs_fixes BEFORE UPDATE OF id, cree_le, email_idx, consentement_le ON candidatures
     BEGIN SELECT RAISE(ABORT, 'candidatures : ce champ ne peut pas être modifié'); END;
@@ -162,6 +165,15 @@ const SCHEMA = `
 `;
 
 /** Ajoute à une base de version 2 les colonnes de sécurité des comptes. Les comptes existants gardent tous leurs droits. */
+/** Date du dernier changement de statut d'une candidature : sert à supprimer les candidatures refusées au bout de quelques mois. */
+function ajouterStatutLe(db: Database.Database) {
+  const colonnes = (db.prepare('PRAGMA table_info(candidatures)').all() as { name: string }[]).map(c => c.name);
+  if (!colonnes.length || colonnes.includes('statut_le')) return;
+  db.transaction(() => {
+    db.exec('ALTER TABLE candidatures ADD COLUMN statut_le TEXT');
+    db.prepare("UPDATE candidatures SET statut_le = ? WHERE statut = 'refusee'").run(new Date().toISOString()); // le délai de conservation démarre aujourd'hui pour les refus existants
+  })();
+}
 function ajouterColonnesComptes(db: Database.Database) {
   const colonnes = (db.prepare('PRAGMA table_info(comptes_admin)').all() as { name: string }[]).map(c => c.name);
   if (!colonnes.length) return; // base neuve : la table est créée avec ces colonnes
@@ -236,6 +248,7 @@ function ouvrir(): Database.Database {
   }
   ajouterColonnesComptes(db);
   db.exec(SCHEMA);
+  ajouterStatutLe(db); // après la création des tables : une base neuve a d'abord besoin de sa table candidatures
   const domaine = db.prepare('INSERT OR IGNORE INTO domaines (id, libelle, titre) VALUES (?,?,?)');
   DOMAINES.forEach(d => domaine.run(d.id, d.court, d.titre));
 
@@ -295,7 +308,14 @@ export function ajouterCandidature(c: Omit<Candidature, 'id' | 'creeLe' | 'statu
     throw e;
   }
 }
-export const changerStatut = (id: string, statut: string) => db().prepare('UPDATE candidatures SET statut = ? WHERE id = ?').run(statut, id).changes > 0;
+export const changerStatut = (id: string, statut: string) => db().prepare('UPDATE candidatures SET statut = ?, statut_le = ? WHERE id = ?').run(statut, new Date().toISOString(), id).changes > 0;
+/** Durée de conservation d'une candidature refusée, en mois. */
+export const MOIS_CONSERVATION_REFUS = 6;
+/** Supprime les candidatures refusées depuis plus de MOIS_CONSERVATION_REFUS mois. Renvoie le nombre supprimé. */
+export function purgerCandidaturesRefusees(): number {
+  const limite = new Date(); limite.setMonth(limite.getMonth() - MOIS_CONSERVATION_REFUS);
+  return db().prepare("DELETE FROM candidatures WHERE statut = 'refusee' AND COALESCE(statut_le, cree_le) < ?").run(limite.toISOString()).changes;
+}
 export const supprimerCandidature = (id: string) => db().prepare('DELETE FROM candidatures WHERE id = ?').run(id).changes > 0;
 export const supprimerToutesCandidatures = () => db().prepare('DELETE FROM candidatures').run().changes;
 
@@ -354,6 +374,31 @@ export function noterEchecConnexion(cle: string) {
 export const compterEchecsConnexion = (cle: string, fenetreSecondes: number) =>
   (db().prepare('SELECT COUNT(*) AS n FROM echecs_connexion WHERE cle = ? AND quand > ?').get(cle, Math.floor(Date.now() / 1000) - fenetreSecondes) as { n: number }).n;
 export const effacerEchecsConnexion = (cle: string) => db().prepare('DELETE FROM echecs_connexion WHERE cle = ?').run(cle);
+
+/** Compte une tentative dans la fenêtre donnée. `ok` devient faux quand le maximum est dépassé. */
+export function compterLimite(cle: string, max: number, fenetreMs: number): { ok: boolean; secondes: number } {
+  const d = db(); const h = empreinteCle('limite', cle); const maintenant = Date.now();
+  return d.transaction(() => {
+    const l = d.prepare('SELECT n, debut FROM limites WHERE cle = ?').get(h) as { n: number; debut: number } | undefined;
+    if (!l || maintenant - l.debut > fenetreMs) {
+      d.prepare('INSERT INTO limites (cle, n, debut) VALUES (?,1,?) ON CONFLICT(cle) DO UPDATE SET n = 1, debut = excluded.debut').run(h, maintenant);
+      if (Math.random() < 0.05) d.prepare('DELETE FROM limites WHERE debut < ?').run(maintenant - 24 * 3600 * 1000);
+      return { ok: true, secondes: 0 };
+    }
+    d.prepare('UPDATE limites SET n = n + 1 WHERE cle = ?').run(h);
+    return { ok: l.n + 1 <= max, secondes: Math.ceil((l.debut + fenetreMs - maintenant) / 1000) };
+  })();
+}
+export const effacerLimite = (cle: string) => db().prepare('DELETE FROM limites WHERE cle = ?').run(empreinteCle('limite', cle));
+
+/** Pour « Mon compte » : dernières connexions réussies et nombre de tentatives échouées sur ce compte ces 7 derniers jours. */
+export function resumeConnexions(compteId: string, n = 5): { dernieres: string[]; echecs7j: number } {
+  const d = db();
+  const dernieres = (d.prepare("SELECT cree_le AS creeLe FROM journal_audit WHERE acteur = ? AND action = 'connexion_reussie' ORDER BY seq DESC LIMIT ?").all(compteId, n) as { creeLe: string }[]).map(l => l.creeLe);
+  const depuis = new Date(Date.now() - 7 * 86400 * 1000).toISOString();
+  const echecs7j = (d.prepare("SELECT COUNT(*) AS n FROM journal_audit WHERE cible = ? AND action IN ('connexion_echec','connexion_2fa_echec') AND cree_le > ?").get(compteId, depuis) as { n: number }).n;
+  return { dernieres, echecs7j };
+}
 
 /* ---------- Événements ---------- */
 export const listerEvenements = () =>
@@ -432,8 +477,8 @@ export function lireCompteAdminParId(id: string): SecretCompteAdmin | undefined 
 }
 /** Lecture minimale faite à chaque requête d'administration : droits et version de session du compte. */
 export const lireSessionCompte = (id: string) =>
-  db().prepare('SELECT c.role_acces AS roleAcces, c.version_session AS versionSession, c.identifiant AS identifiant, IFNULL(e.role, \'\') AS fonction FROM comptes_admin c LEFT JOIN equipe e ON e.id = c.membre_id WHERE c.id = ?').get(id) as
-    { roleAcces: RoleAcces; versionSession: number; identifiant: string; fonction: string } | undefined;
+  db().prepare('SELECT c.role_acces AS roleAcces, c.version_session AS versionSession, c.identifiant AS identifiant, c.totp_actif AS totpActif, IFNULL(e.role, \'\') AS fonction FROM comptes_admin c LEFT JOIN equipe e ON e.id = c.membre_id WHERE c.id = ?').get(id) as
+    { roleAcces: RoleAcces; versionSession: number; identifiant: string; totpActif: number; fonction: string } | undefined;
 export const compteAdminExiste = (id: string) => !!db().prepare('SELECT 1 FROM comptes_admin WHERE id = ?').get(id);
 export function creerCompteAdmin(membreId: string, identifiant: string, email: string, sel: string, empreinte: string, roleAcces: RoleAcces = 'membre') {
   const id = randomUUID();

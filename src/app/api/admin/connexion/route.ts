@@ -1,7 +1,7 @@
 import { NextRequest } from 'next/server';
 import { adminConfigure, comptesIndividuelsActifs, COOKIE_SESSION, creerJeton, optionsCookie, verifierCompteAdmin } from '@/lib/auth';
 import { erreur, journaliser, lireJson, origineOk, reponse } from '@/lib/api';
-import { compterEchecsConnexion, effacerEchecsConnexion, noterEchecConnexion } from '@/lib/db';
+import { compterEchecsConnexion, effacerEchecsConnexion, lireCompteAdminParIdentifiant, noterEchecConnexion } from '@/lib/db';
 import { empreinteCle } from '@/lib/chiffrement';
 import { verifierSecondFacteur } from '@/lib/secondfacteur';
 import { ipDe, limiter, reinitialiser } from '@/lib/limite';
@@ -25,18 +25,23 @@ export async function POST(req: NextRequest) {
   const individuel = comptesIndividuelsActifs();
   let compteId: string | undefined;
   let versionSession = 0;
+  let cleCompteAppareil = '';
   if (individuel) {
     const identifiant = typeof corps?.identifiant === 'string' ? corps.identifiant.trim() : '';
     if (!identifiant || !saisi) return erreur('E-mail et mot de passe requis.', 401);
     const cleCompte = 'login-compte:' + identifiant.toLocaleLowerCase('fr');
     const cleDuCompte = empreinteCle('echec-compte', identifiant);
-    if (compterEchecsConnexion(cleDuCompte, 15 * 60) >= 5) { journaliser(req, 'connexion_bloquee', '', 'anonyme'); return erreur('Trop d’échecs pour ce compte. Réessayez dans 15 minutes.', 429); }
-    const limiteCompte = limiter(cleCompte, 10, 15 * 60 * 1000);
+    // Deux niveaux : un blocage par compte ET par appareil (5 échecs), qui n'enferme pas le vrai propriétaire quand un inconnu s'acharne depuis ailleurs,
+    // et un plafond plus haut pour le compte entier, qui arrête les attaques menées depuis beaucoup d'adresses à la fois.
+    cleCompteAppareil = empreinteCle('echec-compte-ip', identifiant.toLocaleLowerCase('fr') + '|' + ipDe(req));
+    if (compterEchecsConnexion(cleCompteAppareil, 15 * 60) >= 5) { journaliser(req, 'connexion_bloquee', '', 'anonyme'); return erreur('Trop d’échecs pour ce compte depuis cet appareil. Réessayez dans 15 minutes.', 429); }
+    if (compterEchecsConnexion(cleDuCompte, 15 * 60) >= 25) { journaliser(req, 'connexion_bloquee', '', 'anonyme'); return erreur('Trop d’échecs pour ce compte. Réessayez dans 15 minutes.', 429); }
+    const limiteCompte = limiter(cleCompte, 60, 15 * 60 * 1000);
     if (!limiteCompte.ok) return erreur(`Trop de tentatives pour ce compte. Réessayez dans ${Math.ceil(limiteCompte.secondes / 60)} minute(s).`, 429);
     const compte = await verifierCompteAdmin(identifiant, saisi);
     if (!compte || !compteAdminAutorise(compte.roleAcces, compte.role, compte.nom)) {
-      noterEchecConnexion(cleIp); noterEchecConnexion(cleDuCompte);
-      journaliser(req, 'connexion_echec', '', 'anonyme');
+      noterEchecConnexion(cleIp); noterEchecConnexion(cleDuCompte); noterEchecConnexion(cleCompteAppareil);
+      journaliser(req, 'connexion_echec', lireCompteAdminParIdentifiant(identifiant)?.id ?? '', 'anonyme'); // l'identifiant du compte visé permet d'afficher les tentatives dans « Mon compte »
       return erreur('E-mail ou mot de passe incorrect.', 401);
     }
     if (compte.totpActif) {
@@ -44,12 +49,12 @@ export async function POST(req: NextRequest) {
       const code = typeof corps?.code === 'string' ? corps.code.trim() : '';
       if (!code) return reponse({ code_requis: true });
       if (!verifierSecondFacteur(compte.id, code)) {
-        noterEchecConnexion(cleIp); noterEchecConnexion(cleDuCompte);
+        noterEchecConnexion(cleIp); noterEchecConnexion(cleDuCompte); noterEchecConnexion(cleCompteAppareil);
         journaliser(req, 'connexion_2fa_echec', compte.id, 'anonyme');
         return erreur('Code incorrect ou déjà utilisé.', 401, { code_requis: true });
       }
     }
-    effacerEchecsConnexion(cleDuCompte);
+    effacerEchecsConnexion(cleDuCompte); effacerEchecsConnexion(cleCompteAppareil);
     reinitialiser(cleCompte);
     compteId = compte.id;
     versionSession = compte.versionSession;

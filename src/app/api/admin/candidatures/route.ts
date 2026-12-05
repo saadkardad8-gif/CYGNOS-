@@ -1,9 +1,10 @@
 import { NextRequest } from 'next/server';
-import { listerCandidatures, supprimerToutesCandidatures } from '@/lib/db';
+import { listerCandidatures, purgerCandidaturesRefusees, supprimerToutesCandidatures } from '@/lib/db';
 import { exigerAdmin, journaliser, lireJson, erreur, reponse } from '@/lib/api';
 
 export async function GET(req: NextRequest) {
   const refus = exigerAdmin(req, 'candidatures'); if (refus) return refus;
+  try { const n = purgerCandidaturesRefusees(); if (n > 0) journaliser(req, 'candidatures_refusees_purgees', String(n), 'systeme'); } catch (e) { console.error('[purge des candidatures refusées]', e); }
   return reponse({ candidatures: listerCandidatures() });
 }
 /** Suppression de toutes les candidatures : exige une confirmation explicite dans le corps de la requête. */

@@ -58,6 +58,8 @@ Le journal enregistre : connexions réussies, refusées et bloquées, création 
 | `SESSION_SECRET` | Signature des sessions de connexion. |
 | `ADMIN_PASSWORD` | Mot de passe de démarrage, utilisé une seule fois pour créer le premier compte. |
 | `ADMIN_EMPREINTE_PRESIDENT`, `ADMIN_EMPREINTE_WEBMASTER` | Empreinte du mot de passe du président et du webmaster, calculée par chacun avec `npm run empreinte`. Le compte est créé automatiquement à la première connexion ; le mot de passe n'est jamais communiqué. |
+| `ALERTE_TELEGRAM_TOKEN`, `ALERTE_TELEGRAM_CHAT` | Facultatif. Un bot Telegram qui prévient le webmaster : connexions admin, blocages, codes 2FA refusés, accès refusés, sauvegardes, suppressions. Aucun message ne contient d'adresse IP ni de donnée de candidature. |
+| `ALERTE_WEBHOOK_URL` | Facultatif. Même chose avec un webhook Discord ou Slack. |
 
 > **Sauvegardez `DATA_KEY` à part** (gestionnaire de mots de passe, clé USB). Si elle est perdue, les candidatures sont **définitivement illisibles**. Ne la mettez jamais dans git, ni dans `.env.example`, ni dans un message.
 
