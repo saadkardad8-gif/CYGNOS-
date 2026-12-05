@@ -56,7 +56,7 @@ export default function Parametres({ nombre, recharger }: { nombre: number; rech
       <p className="sous">Sauvegarde et gestion des données.</p>
       <div className="bloc h-auto mb-3" style={{ maxWidth: 760 }}>
         <h3>Comptes et mots de passe</h3>
-        <p className="text-brume mb-0">L’accès à l’administration est réservé à l’encadrant. Son mot de passe contient au moins 14 caractères et est haché avant son stockage. Le mot de passe de démarrage sert uniquement à créer ce premier compte : en ligne, c’est la variable <code>ADMIN_PASSWORD</code> de Railway ; en local, le fichier <code>.env.local</code>.</p>
+        <p className="text-brume mb-0">L’accès à l’administration est réservé à l’encadrant. Son mot de passe contient au moins 14 caractères et est haché avant son stockage. Le mot de passe de démarrage, défini dans la variable <code>ADMIN_PASSWORD</code> de Railway, sert uniquement à créer ce premier compte.</p>
       </div>
       <div className="bloc h-auto" style={{ maxWidth: 760 }}>
         <h3>Données</h3>
