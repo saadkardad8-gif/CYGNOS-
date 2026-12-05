@@ -44,10 +44,7 @@ export const DOMAINES: Domaine[] = [
     ex: ['Recherche avancée et recoupement', 'Analyse d’images et de métadonnées', 'Enjeux de vie privée'] },
   { id: 'reverse', court: 'Rétro-ingénierie', titre: 'Rétro-ingénierie et analyse de malwares',
     desc: 'Ouvrir un programme sans son code source pour comprendre ce qu’il fait, dans un environnement cloisonné.',
-    ex: ['Lecture d’assembleur avec Ghidra', 'Analyse statique et dynamique', 'Défis de rétro-ingénierie en CTF'] },
-  { id: 'grc', court: 'Gouvernance', titre: 'Gouvernance, risques et conformité',
-    desc: 'La cybersécurité vue par l’organisation : évaluer les risques, définir des règles et sensibiliser les équipes.',
-    ex: ['Analyse de risques', 'Introduction aux référentiels ISO 27001', 'Campagnes de sensibilisation'] }
+    ex: ['Lecture d’assembleur avec Ghidra', 'Analyse statique et dynamique', 'Défis de rétro-ingénierie en CTF'] }
 ];
 export const DOMAINE_IDS = DOMAINES.map(d => d.id) as [string, ...string[]];
 export const nomDomaine = (id: string) => DOMAINES.find(d => d.id === id)?.court ?? id;
