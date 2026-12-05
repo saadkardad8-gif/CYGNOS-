@@ -9,6 +9,7 @@
     "start": "next start",
     "setup": "node scripts/setup.mjs",
     "equipe": "node scripts/equipe.mjs",
+    "empreinte": "node scripts/empreinte-compte.mjs",
     "lint": "tsc --noEmit",
     "db:verifier": "node scripts/base-verifier.mjs"
   },

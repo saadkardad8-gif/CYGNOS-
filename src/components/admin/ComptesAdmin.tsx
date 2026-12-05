@@ -101,7 +101,7 @@ export default function ComptesAdmin({ equipe, moi }: { equipe: Membre[]; moi: M
           <Col md={6}><Form.Label htmlFor="compte-mdp">Mot de passe personnel</Form.Label>
             <Form.Control id="compte-mdp" type="password" autoComplete="new-password" required minLength={14} maxLength={128} value={motDePasse} onChange={e => setMotDePasse(e.target.value)} aria-describedby="compte-mdp-jauge" />
             <JaugeMdp id="compte-mdp-jauge" valeur={motDePasse} contexte={[disponibles.find(m => m.id === membreChoisi)?.nom ?? '', email || emailPropose]} />
-            <Form.Text className="text-brume">Plus simple : le membre active lui-même son compte depuis la page de connexion (« Activer mon compte »).</Form.Text>
+            <Form.Text className="text-brume">Choisissez un mot de passe unique. Le membre pourra le changer ensuite depuis « Mon compte ».</Form.Text>
           </Col>
           <Col md={6}><Form.Label htmlFor="compte-mdp-confirm">Confirmer le mot de passe</Form.Label>
             <Form.Control id="compte-mdp-confirm" type="password" autoComplete="new-password" required minLength={14} maxLength={128} value={confirmation} onChange={e => setConfirmation(e.target.value)} />

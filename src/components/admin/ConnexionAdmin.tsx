@@ -10,9 +10,7 @@ import { emailBureauValide } from '@/lib/data';
 import { verifierPolitique } from '@/lib/mdp';
 import JaugeMdp from './JaugeMdp';
 
-type Libre = Pick<Membre, 'id' | 'nom' | 'role'>;
-
-export default function ConnexionAdmin({ configure, individuel, equipe = [], libres = [] }: { configure: boolean; individuel: boolean; equipe?: Membre[]; libres?: Libre[] }) {
+export default function ConnexionAdmin({ configure, individuel, equipe = [] }: { configure: boolean; individuel: boolean; equipe?: Membre[] }) {
   const routeur = useRouter();
   const [identifiant, setIdentifiant] = useState('');
   const [membreId, setMembreId] = useState('');
@@ -24,9 +22,8 @@ export default function ConnexionAdmin({ configure, individuel, equipe = [], lib
   const [confirmation, setConfirmation] = useState('');
   const [erreur, setErreur] = useState('');
   const [envoi, setEnvoi] = useState(false);
-  const [activation, setActivation] = useState(false);
 
-  const liste: Libre[] = individuel ? libres : equipe;
+  const liste = equipe;
   const membreChoisi = membreId || liste[0]?.id || '';
   const membre = liste.find(m => m.id === membreChoisi);
   const contexteMdp = [membre?.nom ?? '', email];
@@ -34,7 +31,7 @@ export default function ConnexionAdmin({ configure, individuel, equipe = [], lib
   const connecter = async (e: React.FormEvent) => {
     e.preventDefault(); setErreur('');
     if (!configure) return;
-    if (individuel && !activation) {
+    if (individuel) {
       if (!identifiant.trim() || !mdp) return setErreur('Saisissez votre e-mail et votre mot de passe.');
       setEnvoi(true);
       const r = await appel<{ code_requis?: boolean }>('/api/admin/connexion', 'POST', { identifiant, motDePasse: mdp, ...(etapeCode ? { code } : {}) });
@@ -46,16 +43,16 @@ export default function ConnexionAdmin({ configure, individuel, equipe = [], lib
       return;
     }
 
-    // Premier compte (site neuf) ou activation du compte d'un membre : même saisie, deux routes.
-    if (!membreChoisi) return setErreur(individuel ? 'Tous les membres ont déjà un compte.' : 'Ajoutez d’abord les membres du bureau dans l’onglet Équipe.');
+    // Premier compte (site neuf) uniquement : les autres comptes sont créés par l'administrateur.
+    if (!membreChoisi) return setErreur('Ajoutez d’abord les membres du bureau dans l’onglet Équipe.');
     if (!emailBureauValide(email.trim())) return setErreur('Saisissez votre adresse e-mail de l’école (se terminant par isga.ma).');
     const probleme = verifierPolitique(mdp, contexteMdp);
     if (probleme) return setErreur(probleme);
     if (mdp !== confirmation) return setErreur('Les deux mots de passe ne sont pas identiques.');
-    if (!mdpDemarrage) return setErreur(individuel ? 'Saisissez le mot de passe de démarrage que l’encadrant vous a communiqué.' : 'Saisissez le mot de passe de démarrage pour autoriser la création du premier compte.');
+    if (!mdpDemarrage) return setErreur('Saisissez le mot de passe de démarrage pour autoriser la création du premier compte.');
 
     setEnvoi(true);
-    const r = await appel(individuel ? '/api/admin/activer' : '/api/admin/initialiser', 'POST', {
+    const r = await appel('/api/admin/initialiser', 'POST', {
       membreId: membreChoisi, email: email.trim(), motDePasseDemarrage: mdpDemarrage, motDePasse: mdp
     });
     setEnvoi(false);
@@ -77,7 +74,7 @@ export default function ConnexionAdmin({ configure, individuel, equipe = [], lib
             </Alert>
             <Link className="btn btn-ligne" href="/">Retour au site</Link>
           </>
-        ) : individuel && !activation ? (
+        ) : individuel ? (
           <>
             {etapeCode ? (
               <>
@@ -108,17 +105,12 @@ export default function ConnexionAdmin({ configure, individuel, equipe = [], lib
                   <Button type="submit" className="btn-facette" disabled={envoi}>{envoi ? 'Connexion…' : 'Se connecter'}</Button>
                   <Link className="btn btn-ligne" href="/">Retour au site</Link>
                 </div>
-                {libres.length > 0 && (
-                  <p className="mt-3 mb-0">Première connexion ? <Button type="button" variant="link" className="p-0 align-baseline" onClick={() => { setActivation(true); setErreur(''); setMdp(''); }}>Activer mon compte</Button></p>
-                )}
               </>
             )}
           </>
         ) : (
           <>
-            <p>{individuel
-              ? 'Activez votre compte : choisissez votre nom, saisissez votre e-mail de l’école et créez votre propre mot de passe. Il servira à vous connecter avec cet e-mail.'
-              : 'Créez le premier compte, réservé à l’encadrant. Il se connectera ensuite avec son e-mail de l’école et son mot de passe.'}</p>
+            <p>Créez le premier compte, réservé à l’encadrant. Il se connectera ensuite avec son e-mail de l’école et son mot de passe.</p>
             <Form.Group controlId="a-membre" className="mb-3">
               <Form.Label>Votre nom dans le bureau</Form.Label>
               <Form.Select required value={membreChoisi} onChange={e => setMembreId(e.target.value)}>
@@ -141,12 +133,12 @@ export default function ConnexionAdmin({ configure, individuel, equipe = [], lib
             <Form.Group controlId="a-bootstrap-mdp" className="mb-3">
               <Form.Label>Mot de passe de démarrage</Form.Label>
               <Form.Control type="password" autoComplete="off" required value={mdpDemarrage} onChange={e => setMdpDemarrage(e.target.value)} />
-              <Form.Text className="text-brume">{individuel ? 'Demandez-le à l’encadrant du club : il évite que n’importe qui crée un compte.' : 'Il autorise une seule fois la création du premier compte.'}</Form.Text>
+              <Form.Text className="text-brume">Il autorise une seule fois la création du premier compte.</Form.Text>
             </Form.Group>
             <div id="a-err" role="alert" className="erreur-champ mb-3" hidden={!erreur}>{erreur}</div>
             <div className="d-flex gap-2 flex-wrap">
-              <Button type="submit" className="btn-facette" disabled={envoi || !liste.length}>{envoi ? 'Création…' : individuel ? 'Activer mon compte' : 'Créer le premier compte'}</Button>
-              {individuel ? <Button type="button" variant="ligne" onClick={() => { setActivation(false); setErreur(''); setMdp(''); setConfirmation(''); }}>Retour à la connexion</Button> : <Link className="btn btn-ligne" href="/">Retour au site</Link>}
+              <Button type="submit" className="btn-facette" disabled={envoi || !liste.length}>{envoi ? 'Création…' : 'Créer le premier compte'}</Button>
+              <Link className="btn btn-ligne" href="/">Retour au site</Link>
             </div>
           </>
         )}

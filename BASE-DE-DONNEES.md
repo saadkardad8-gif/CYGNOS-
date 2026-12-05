@@ -57,6 +57,7 @@ Le journal enregistre : connexions réussies, refusées et bloquées, création 
 | `DATA_KEY` | Clé de chiffrement des candidatures et de signature du journal. |
 | `SESSION_SECRET` | Signature des sessions de connexion. |
 | `ADMIN_PASSWORD` | Mot de passe de démarrage, utilisé une seule fois pour créer le premier compte. |
+| `ADMIN_EMPREINTE_PRESIDENT`, `ADMIN_EMPREINTE_WEBMASTER` | Empreinte du mot de passe du président et du webmaster, calculée par chacun avec `npm run empreinte`. Le compte est créé automatiquement à la première connexion ; le mot de passe n'est jamais communiqué. |
 
 > **Sauvegardez `DATA_KEY` à part** (gestionnaire de mots de passe, clé USB). Si elle est perdue, les candidatures sont **définitivement illisibles**. Ne la mettez jamais dans git, ni dans `.env.example`, ni dans un message.
 
@@ -81,7 +82,7 @@ Le rôle est relu en base à chaque requête (jamais pris dans le cookie). Le de
 
 **Connexion et mots de passe.** On se connecte avec son **e-mail de l'école** (adresse en `isga.ma`, saisie par le membre lui-même) et un mot de passe que **le membre choisit seul**. Personne d'autre ne connaît ce mot de passe, et il n'est jamais généré ni stocké en clair. Règles imposées par le serveur : 14 caractères minimum ; au moins 3 types parmi minuscules, majuscules, chiffres, symboles (sauf phrase de passe de 24 caractères ou plus) ; pas de répétition (aaa), de suite (1234, abcd, azerty), de mot courant, du nom du club, ni de nom ou d'e-mail de la personne. Le formulaire affiche une jauge de solidité pendant la saisie.
 
-**Création des comptes.** Le premier compte (président) est créé à l'installation. Ensuite chaque membre clique sur « Activer mon compte » sur la page `/admin`, choisit son nom, saisit son e-mail et son mot de passe, et donne le *mot de passe de démarrage* (`ADMIN_PASSWORD`, communiqué par le président). Le compte créé a le rôle `membre` ; le président ou l'encadrant lui donne ensuite ses droits (onglet Comptes). Une fois tous les comptes activés, renouvelez le mot de passe de démarrage avec `npm run setup -- --renouveler`.
+**Création des comptes.** Le premier compte (encadrant) est créé à l'installation. Les comptes du président et du webmaster sont créés automatiquement à partir de leur empreinte (variables `ADMIN_EMPREINTE_PRESIDENT` et `ADMIN_EMPREINTE_WEBMASTER`, voir `npm run empreinte`). Il n'y a plus d'activation depuis la page `/admin`. Les autres comptes sont créés par un administrateur dans l'onglet Comptes.
 
 ## Migration depuis l'ancienne base
 

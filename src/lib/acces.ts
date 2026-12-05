@@ -14,7 +14,7 @@ export function roleAccesPourMembre(nom: string, fonction: string): RoleAcces | 
 }
 /** Le rôle du compte doit correspondre au membre : si la fonction ou le nom change, le compte perd l'accès. */
 export const compteAdminAutorise = (roleAcces: string, fonction: string, nom: string) => roleAccesPourMembre(nom, fonction) === roleAcces;
-/** E-mail de l'école exigé à l'activation de ces comptes : personne d'autre ne peut les activer avec une autre adresse. */
+/** E-mail de l'école de ces comptes : le compte n'est créé (voir provision.ts) qu'avec cette adresse. */
 export const EMAILS_ATTENDUS: Partial<Record<RoleAcces, string>> = {
   president: 'mehdi.boutaibi@edu.isga.ma',
   webmaster: 'saad.kardad@edu.isga.ma'

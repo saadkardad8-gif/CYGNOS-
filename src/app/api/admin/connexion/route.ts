@@ -6,6 +6,7 @@ import { empreinteCle } from '@/lib/chiffrement';
 import { verifierSecondFacteur } from '@/lib/secondfacteur';
 import { ipDe, limiter, reinitialiser } from '@/lib/limite';
 import { compteAdminAutorise } from '@/lib/acces';
+import { preparerComptesPrevus } from '@/lib/provision';
 
 export async function POST(req: NextRequest) {
   if (!origineOk(req)) return erreur('Requête refusée : origine non autorisée.', 403);
@@ -16,6 +17,7 @@ export async function POST(req: NextRequest) {
   const cleIp = empreinteCle('echec-ip', ipDe(req));
   if (compterEchecsConnexion(cleIp, 15 * 60) >= 10) { journaliser(req, 'connexion_bloquee', '', 'anonyme'); return erreur('Trop d’échecs depuis cette connexion. Réessayez dans 15 minutes.', 429); }
   if (!comptesIndividuelsActifs()) return erreur('Créez d’abord le compte personnel du premier membre du bureau.', 403);
+  preparerComptesPrevus(); // crée au besoin les comptes du président et du webmaster à partir de leur empreinte
 
   const corps = (await lireJson(req)) as { identifiant?: unknown; motDePasse?: unknown; code?: unknown } | null;
   const saisi = typeof corps?.motDePasse === 'string' ? corps.motDePasse : '';
