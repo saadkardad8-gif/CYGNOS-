@@ -15,11 +15,19 @@ const ACTIONS: Record<string, string> = {
 };
 
 function JournalSecurite() {
+  const notifier = useToast();
   const [etat, setEtat] = useState<Etat | null>(null);
-  const charger = useCallback(async () => {
+  const [enCours, setEnCours] = useState(false);
+  const [majLe, setMajLe] = useState<Date | null>(null);
+  const charger = useCallback(async (manuel = false) => {
+    setEnCours(true);
     const r = await appel('/api/admin/journal');
-    if (r.ok) setEtat(r.data as Etat);
-  }, []);
+    setEnCours(false);
+    if (r.ok) {
+      setEtat(r.data as Etat); setMajLe(new Date());
+      if (manuel) notifier('Journal actualisé.');
+    } else if (manuel) notifier(r.status === 401 || r.status === 403 ? 'Session expirée : reconnectez-vous.' : (r.data.erreur ?? 'Actualisation impossible.'), 'erreur');
+  }, [notifier]);
   useEffect(() => { void charger(); }, [charger]);
   if (!etat) return null;
   const { integrite } = etat;
@@ -37,7 +45,10 @@ function JournalSecurite() {
         ))}
         {!etat.evenements.length && <li>Aucun événement pour le moment.</li>}
       </ul>
-      <button type="button" className="btn btn-ligne btn-sm" onClick={() => void charger()}>Actualiser</button>
+      <div className="d-flex align-items-center gap-3 flex-wrap">
+        <button type="button" className="btn btn-ligne btn-sm" disabled={enCours} onClick={() => void charger(true)}>{enCours ? 'Actualisation…' : 'Actualiser'}</button>
+        {majLe && <small className="text-brume">Dernière mise à jour : {majLe.toLocaleTimeString('fr-FR')}</small>}
+      </div>
     </div>
   );
 }
