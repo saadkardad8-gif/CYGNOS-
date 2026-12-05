@@ -109,6 +109,7 @@ export default function AdminApp({ moiInitial }: { moiInitial: Moi }) {
           <h1>Espace administration</h1>
         </div>
         <div className="d-flex gap-3 align-items-center flex-wrap">
+          <Horloge />
           <label className="d-flex align-items-center gap-2 mb-0 text-brume" style={{ fontSize: '.85rem' }}>
             Mise à jour auto
             <select className="form-select form-select-sm" style={{ width: 'auto' }} value={intervalle} onChange={e => changerIntervalle(Number(e.target.value))} aria-label="Fréquence de la mise à jour automatique">
@@ -147,6 +148,18 @@ export default function AdminApp({ moiInitial }: { moiInitial: Moi }) {
       </div>
     </div>
   );
+}
+
+/** Horloge en direct : composant à part pour que seule l'heure soit redessinée chaque seconde. */
+function Horloge() {
+  const [maintenant, setMaintenant] = useState<Date | null>(null);
+  useEffect(() => {
+    setMaintenant(new Date());
+    const minuteur = setInterval(() => setMaintenant(new Date()), 1000);
+    return () => clearInterval(minuteur);
+  }, []);
+  if (!maintenant) return null;
+  return <span className="text-brume" aria-hidden="true" style={{ fontSize: '.85rem', fontVariantNumeric: 'tabular-nums', minWidth: '6.5rem' }}>Heure : {maintenant.toLocaleTimeString('fr-FR')}</span>;
 }
 
 /** Tableau de bord des rôles qui ne gèrent pas les candidatures : accès rapide à leurs sections. */
