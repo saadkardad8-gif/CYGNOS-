@@ -11,7 +11,7 @@ const ACTIONS: Record<string, string> = {
   premier_compte_cree: 'Premier compte créé', initialisation_echec: 'Initialisation refusée', compte_cree: 'Compte créé', compte_supprime: 'Compte supprimé',
   membre_cree: 'Membre ajouté', membre_modifie: 'Membre modifié', membre_supprime: 'Membre supprimé', equipe_importee: 'Bureau importé',
   candidature_nouvelle: 'Statut : nouvelle', candidature_en_cours: 'Statut : en cours', candidature_acceptee: 'Statut : acceptée', candidature_refusee: 'Statut : refusée',
-  candidature_supprimee: 'Candidature supprimée', candidatures_purgees: 'Toutes les candidatures supprimées', export_csv: 'Export CSV', sauvegarde_json: 'Sauvegarde téléchargée'
+  candidature_supprimee: 'Candidature supprimée', candidatures_purgees: 'Toutes les candidatures supprimées', export_csv: 'Export CSV', sauvegarde_json: 'Sauvegarde téléchargée', journal_reinitialise: 'Journal réinitialisé par l’encadrant'
 };
 
 function JournalSecurite() {
@@ -29,6 +29,22 @@ function JournalSecurite() {
     } else if (manuel) notifier(r.status === 401 || r.status === 403 ? 'Session expirée : reconnectez-vous.' : (r.data.erreur ?? 'Actualisation impossible.'), 'erreur');
   }, [notifier]);
   useEffect(() => { void charger(); }, [charger]);
+  const [confirmerRaz, setConfirmerRaz] = useState(false);
+  const repartirAZero = async () => {
+    setConfirmerRaz(false);
+    setEnCours(true);
+    const copie = await appel('/api/admin/journal?export=1');
+    if (!copie.ok) { setEnCours(false); notifier('Copie du journal impossible : rien n’a été effacé.', 'erreur'); return; }
+    const lien = document.createElement('a');
+    lien.href = URL.createObjectURL(new Blob([JSON.stringify(copie.data, null, 2)], { type: 'application/json' }));
+    lien.download = `journal-securite-cygnos-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(lien); lien.click(); lien.remove();
+    setTimeout(() => URL.revokeObjectURL(lien.href), 10000);
+    const r = await appel('/api/admin/journal', 'POST', { confirmer: true });
+    setEnCours(false);
+    if (r.ok) { notifier('Journal remis à zéro. Une copie a été téléchargée.'); await charger(); }
+    else notifier(r.data.erreur ?? 'Réinitialisation impossible.', 'erreur');
+  };
   if (!etat) return null;
   const { integrite } = etat;
   return (
@@ -47,8 +63,12 @@ function JournalSecurite() {
       </ul>
       <div className="d-flex align-items-center gap-3 flex-wrap">
         <button type="button" className="btn btn-ligne btn-sm" disabled={enCours} onClick={() => void charger(true)}>{enCours ? 'Actualisation…' : 'Actualiser'}</button>
+        <button type="button" className="btn btn-ligne btn-sm" disabled={enCours} onClick={() => setConfirmerRaz(true)}>Repartir à zéro</button>
         {majLe && <small className="text-brume">Dernière mise à jour : {majLe.toLocaleTimeString('fr-FR')}</small>}
       </div>
+      <ConfirmationModal ouvert={confirmerRaz} titre="Remettre le journal à zéro ?"
+        message="Une copie complète du journal est d’abord téléchargée sur votre appareil, puis tous les événements sont effacés. Le nouveau journal commence par une ligne « Journal réinitialisé par l’encadrant »."
+        libelle="Télécharger la copie et repartir à zéro" onConfirmer={() => void repartirAZero()} onAnnuler={() => setConfirmerRaz(false)} />
     </div>
   );
 }

@@ -323,6 +323,23 @@ export function verifierJournal(): { ok: boolean; total: number; erreurAu?: numb
   }
   return { ok: true, total };
 }
+/** Tout le journal, pour en télécharger une copie avant une réinitialisation. */
+export const toutLeJournal = () =>
+  db().prepare('SELECT seq, cree_le AS creeLe, acteur, action, cible, ip_cle AS ipCle, signature_prec AS signaturePrec, signature FROM journal_audit ORDER BY seq').all();
+/** Repart d'un journal vide. La protection « ajout seul » est levée puis rétablie dans la même transaction ; l'appelant inscrit ensuite la ligne « journal réinitialisé ». */
+export function reinitialiserJournal(): number {
+  const d = db();
+  return d.transaction(() => {
+    const n = (d.prepare('SELECT COUNT(*) AS n FROM journal_audit').get() as { n: number }).n;
+    d.exec(`
+      DROP TRIGGER IF EXISTS journal_audit_sans_suppression;
+      DELETE FROM journal_audit;
+      CREATE TRIGGER IF NOT EXISTS journal_audit_sans_suppression BEFORE DELETE ON journal_audit
+        BEGIN SELECT RAISE(ABORT, 'journal_audit : ajout seul, suppression interdite'); END;
+    `);
+    return n;
+  })();
+}
 export const derniersEvenementsAudit = (n = 30) =>
   db().prepare('SELECT seq, cree_le AS creeLe, acteur, action, cible FROM journal_audit ORDER BY seq DESC LIMIT ?').all(n) as LigneJournal[];
 
