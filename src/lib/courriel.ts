@@ -45,3 +45,13 @@ export function confirmerCandidature(nom: string, email: string): Promise<void> 
   return envoyer(email, nom, 'CYGNOS : votre candidature est bien reçue',
     `Bonjour ${propre(nom, 80)},\n\nVotre candidature au club CYGNOS a bien été enregistrée. Le bureau l’étudie et vous répondra par e-mail.\n\nSi vous n’êtes pas à l’origine de cette candidature, ignorez simplement ce message.${SIGNATURE}`);
 }
+
+export function confirmerNewsletter(email: string, lienConfirmer: string, lienDesinscrire: string): Promise<void> {
+  return envoyer(email, email, 'CYGNOS : confirmez votre inscription à la newsletter',
+    `Bonjour,\n\nVous avez demandé à recevoir les prochaines activités et actualités du club CYGNOS. Pour confirmer votre inscription, ouvrez ce lien :\n${lienConfirmer}\n\nSi vous n’êtes pas à l’origine de cette demande, ignorez simplement ce message : sans confirmation, votre adresse sera effacée.\nPour ne plus rien recevoir : ${lienDesinscrire}${SIGNATURE}`);
+}
+
+export function dejaInscritNewsletter(email: string, lienDesinscrire: string): Promise<void> {
+  return envoyer(email, email, 'CYGNOS : vous êtes déjà inscrit(e) à la newsletter',
+    `Bonjour,\n\nCette adresse est déjà inscrite à la newsletter du club CYGNOS : vous n’avez rien à faire.\nPour ne plus rien recevoir : ${lienDesinscrire}${SIGNATURE}`);
+}

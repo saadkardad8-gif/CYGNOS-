@@ -1,5 +1,6 @@
 import Image from 'next/image';
 import { Col, Container, Row } from 'react-bootstrap';
+import Newsletter from './Newsletter';
 
 export default function PiedDePage() {
   const annee = new Date().getFullYear();
@@ -16,6 +17,7 @@ export default function PiedDePage() {
             <a className="btn btn-ligne btn-facette" href="#contact">Nous écrire</a>
           </div>
         </div>
+        <Newsletter />
         <Row className="gx-lg-5 gy-5">
           <Col lg={5}>
             <div className="pied-logos">

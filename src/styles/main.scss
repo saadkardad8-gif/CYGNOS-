@@ -525,3 +525,16 @@ button.membre-clic { border: 0; width: 100%; text-align: left; color: inherit; f
   details[open] summary { color: $lime-vif; &::after { content: '−'; } }
   .faq-reponse { padding: 0 48px 26px 0; p { color: $brume; max-width: 40em; margin: 0 0 10px; } a { font-weight: 600; } } }
 @media (max-width: 620px) { .faq summary { font-size: 1.2rem; } }
+
+// Newsletter (pied de page)
+.pied-news { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 20px 44px; align-items: center; padding: 30px 36px; margin-bottom: 64px; border: 1px solid var(--cy-trait-2);
+  h2 { font: 800 1.9rem/1 var(--font-titre); text-transform: uppercase; letter-spacing: 0.02em; margin: 0 0 8px; }
+  p { margin: 0; color: $brume; }
+  .pied-news-form { display: flex; flex-direction: column; gap: 12px; position: relative; }
+  .pied-news-ligne { display: flex; gap: 10px; .form-control { flex: 1 1 auto; min-width: 0; } .btn { flex: 0 0 auto; } }
+  .pied-news-aide { min-height: 1.4em; font-size: 0.87rem; color: $brume; }
+  .pied-news-aide.erreur { color: #ff8b98; }
+  .pied-news-ok { color: $os; padding: 4px 0; border-left: 3px solid $lime; padding-left: 16px; }
+  .piege { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; } }
+@media (max-width: 860px) { .pied-news { grid-template-columns: 1fr; padding: 26px 22px; margin-bottom: 44px; } }
+@media (max-width: 480px) { .pied-news .pied-news-ligne { flex-direction: column; } }

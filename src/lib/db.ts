@@ -128,6 +128,19 @@ const SCHEMA = `
   /* Compteurs des limites de débit (formulaires, connexion) : conservés sur disque, ils survivent à un redémarrage. La clé est une empreinte, jamais une adresse IP en clair. */
   CREATE TABLE IF NOT EXISTS limites (cle TEXT PRIMARY KEY, n INTEGER NOT NULL, debut INTEGER NOT NULL);
 
+  /* Newsletter. L'e-mail est chiffré (AES-256-GCM) ; email_idx sert uniquement à refuser les doublons.
+     statut : 'en_attente' (l'abonné doit encore cliquer sur le lien de confirmation) ou 'actif'.
+     verifie = 1 quand l'adresse a été confirmée par e-mail. Une désinscription supprime la ligne. */
+  CREATE TABLE IF NOT EXISTS newsletter (
+    id TEXT PRIMARY KEY,
+    cree_le TEXT NOT NULL,
+    statut TEXT NOT NULL CHECK (statut IN ('en_attente','actif')),
+    email TEXT NOT NULL,
+    email_idx TEXT NOT NULL UNIQUE,
+    verifie INTEGER NOT NULL DEFAULT 0,
+    consentement_le TEXT NOT NULL
+  );
+
   /* Une candidature ne peut plus changer d'identité ni de date après sa création. */
   CREATE TRIGGER IF NOT EXISTS candidatures_champs_fixes BEFORE UPDATE OF id, cree_le, email_idx, consentement_le ON candidatures
     BEGIN SELECT RAISE(ABORT, 'candidatures : ce champ ne peut pas être modifié'); END;
@@ -568,6 +581,52 @@ export const listerMembresSansCompte = () => db().prepare(`
 /** Petites valeurs mémorisées par le site (ex. dernière empreinte appliquée à un compte). */
 export const lireMeta = (cle: string) => (db().prepare('SELECT valeur FROM meta WHERE cle = ?').get(cle) as { valeur: string } | undefined)?.valeur;
 export const ecrireMeta = (cle: string, valeur: string) => { db().prepare('INSERT OR REPLACE INTO meta (cle, valeur) VALUES (?, ?)').run(cle, valeur); };
+/* ---------- Newsletter ---------- */
+export type Abonne = { id: string; email: string; creeLe: string; statut: 'en_attente' | 'actif'; verifie: boolean };
+/** Résultat d'une inscription : adresse enregistrée, confirmation à envoyer, ou adresse déjà inscrite. */
+export type EtatInscription = 'nouveau' | 'a_confirmer' | 'deja_actif';
+
+/** Inscrit une adresse. Avec `verification`, elle reste « en attente » jusqu'au clic sur le lien reçu par e-mail ; sans, elle est active tout de suite. */
+export function inscrireNewsletter(email: string, verification: boolean): { id: string; etat: EtatInscription } {
+  const d = db();
+  return d.transaction(() => {
+    const idx = indexEmail(email);
+    const ligne = d.prepare('SELECT id, statut FROM newsletter WHERE email_idx = ?').get(idx) as { id: string; statut: string } | undefined;
+    if (ligne) {
+      if (ligne.statut === 'actif') return { id: ligne.id, etat: 'deja_actif' as const };
+      if (!verification) { d.prepare("UPDATE newsletter SET statut = 'actif' WHERE id = ?").run(ligne.id); return { id: ligne.id, etat: 'nouveau' as const }; }
+      return { id: ligne.id, etat: 'a_confirmer' as const };
+    }
+    const id = randomUUID(), maintenant = new Date().toISOString();
+    d.prepare('INSERT INTO newsletter (id, cree_le, statut, email, email_idx, verifie, consentement_le) VALUES (?,?,?,?,?,0,?)')
+      .run(id, maintenant, verification ? 'en_attente' : 'actif', chiffrer(email, `newsletter.email.${id}`), idx, maintenant);
+    return { id, etat: verification ? 'a_confirmer' as const : 'nouveau' as const };
+  })();
+}
+/** Adresse d'un abonné, pour lui écrire (déchiffrée). */
+export function emailAbonne(id: string): string | null {
+  const l = db().prepare('SELECT email FROM newsletter WHERE id = ?').get(id) as { email: string } | undefined;
+  return l ? dechiffrer(l.email, `newsletter.email.${id}`) : null;
+}
+export const statutAbonne = (id: string) => (db().prepare('SELECT statut FROM newsletter WHERE id = ?').get(id) as { statut: 'en_attente' | 'actif' } | undefined)?.statut ?? null;
+/** Confirme l'adresse (clic sur le lien reçu par e-mail). */
+export function confirmerAbonne(id: string): 'ok' | 'deja' | 'inconnu' {
+  const s = statutAbonne(id);
+  if (!s) return 'inconnu';
+  if (s === 'actif') return 'deja';
+  db().prepare("UPDATE newsletter SET statut = 'actif', verifie = 1 WHERE id = ?").run(id);
+  return 'ok';
+}
+/** Désinscription : la ligne, donc l'adresse, est supprimée. */
+export const supprimerAbonne = (id: string) => db().prepare('DELETE FROM newsletter WHERE id = ?').run(id).changes > 0;
+/** Abandonne les inscriptions jamais confirmées au bout de quelques jours. */
+export const purgerAbonnesEnAttente = (jours = 14) =>
+  db().prepare("DELETE FROM newsletter WHERE statut = 'en_attente' AND cree_le < ?").run(new Date(Date.now() - jours * 86400000).toISOString()).changes;
+export function listerAbonnes(): Abonne[] {
+  const l = db().prepare('SELECT id, cree_le, statut, email, verifie FROM newsletter ORDER BY cree_le DESC').all() as { id: string; cree_le: string; statut: 'en_attente' | 'actif'; email: string; verifie: number }[];
+  return l.map(a => ({ id: a.id, creeLe: a.cree_le, statut: a.statut, verifie: a.verifie === 1, email: dechiffrer(a.email, `newsletter.email.${a.id}`) }));
+}
+
 /** Compte à rebours de l'accueil : vide par défaut (aucune date annoncée). */
 export const lireRebours = () => ({ date: lireMeta('rebours_date') ?? '', titre: lireMeta('rebours_titre') ?? '' });
 export function ecrireRebours(r: { date: string; titre: string }) { ecrireMeta('rebours_date', r.date); ecrireMeta('rebours_titre', r.titre); }

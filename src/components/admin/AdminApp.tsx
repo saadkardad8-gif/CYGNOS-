@@ -17,10 +17,11 @@ import ActualitesAdmin from './ActualitesAdmin';
 import RessourcesAdmin from './RessourcesAdmin';
 import MessagesAdmin from './MessagesAdmin';
 import CtfAdmin from './CtfAdmin';
+import NewsletterAdmin from './NewsletterAdmin';
 
 // [identifiant, libellé, droit nécessaire]. Le serveur revérifie chaque droit : masquer un onglet n'est qu'un confort.
 const ONGLETS: readonly (readonly [string, string, Permission | null])[] = [
-  ['tableau', 'Tableau de bord', null], ['candidatures', 'Candidatures', 'candidatures'], ['messages', 'Messages', 'messages'],
+  ['tableau', 'Tableau de bord', null], ['candidatures', 'Candidatures', 'candidatures'], ['messages', 'Messages', 'messages'], ['newsletter', 'Newsletter', 'newsletter'],
   ['evenements', 'Événements', 'evenements'], ['actualites', 'Actualités', 'actualites'], ['ctf', 'Défis CTF', 'ctf'], ['ressources', 'Ressources', 'ressources'],
   ['parametres', 'Paramètres', 'parametres'], ['compte', 'Mon compte', null]
 ];
@@ -137,6 +138,7 @@ export default function AdminApp({ moiInitial }: { moiInitial: Moi }) {
               {onglet === 'tableau' && (peut(moi.roleAcces, 'candidatures') ? <Tableau candidatures={candidatures} /> : <Accueil moi={moi} aller={setOnglet} />)}
               {onglet === 'candidatures' && <Candidatures candidatures={candidatures} recharger={recharger} />}
               {onglet === 'messages' && <MessagesAdmin messages={messages} recharger={recharger} />}
+              {onglet === 'newsletter' && <NewsletterAdmin />}
               {onglet === 'evenements' && <EvenementsAdmin evenements={evenements} recharger={recharger} />}
               {onglet === 'actualites' && <ActualitesAdmin actualites={actualites} recharger={recharger} />}
               {onglet === 'ctf' && <CtfAdmin defis={defis} recharger={recharger} />}

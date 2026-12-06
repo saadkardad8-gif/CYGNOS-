@@ -39,6 +39,15 @@ export const evenementSchema = z.object({
   description: z.string().trim().max(300, 'La description ne peut pas dépasser 300 caractères.').default('')
 });
 
+/** Inscription à la newsletter : une adresse e-mail et le consentement explicite. */
+export const newsletterSchema = z.object({
+  email: texte(5, 120, 'Veuillez saisir une adresse e-mail valide, par exemple prenom.nom@exemple.com.')
+    .toLowerCase()
+    .refine(v => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v), 'Veuillez saisir une adresse e-mail valide, par exemple prenom.nom@exemple.com.'),
+  consent: z.literal(true, { errorMap: () => ({ message: 'Cochez la case pour accepter de recevoir les actualités du club.' }) }),
+  site: z.string().optional() // champ piège anti-robots : doit rester vide
+});
+
 /** Compte à rebours de l'accueil : une date vide (ou un libellé vide) laisse la carte à l'état « date à annoncer ». */
 export const reboursSchema = z.object({
   date: z.string().trim().refine(v => v === '' || (/^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(new Date(v + 'T00:00:00Z').getTime())), 'La date doit être au format AAAA-MM-JJ.').default(''),

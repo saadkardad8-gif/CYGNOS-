@@ -27,6 +27,7 @@ evenements          journal_audit              echecs_connexion         meta
 | `ctf_defis` / `ctf_resolutions` | Défis CTF et résolutions saisies par le bureau ; le classement public en est déduit. |
 | `ressources` | Liens utiles (cours, outils, plateformes) classés par domaine. |
 | `candidatures` | Demandes d'adhésion. Nom, e-mail, téléphone et motivation sont **chiffrés**. |
+| `newsletter` | Abonnés à la newsletter. L'e-mail est **chiffré**. Une inscription non confirmée est effacée au bout de 14 jours ; une désinscription supprime la ligne. |
 | `domaines` | Les 8 domaines de la cybersécurité : hacking éthique, sécurité réseau, cryptographie, sécurité web, forensique, OSINT, rétro-ingénierie, gouvernance. |
 | `candidature_domaines` | Relie chaque candidature aux domaines qui l'intéressent (un candidat peut en choisir plusieurs). |
 | `evenements` | Ateliers, conférences, compétitions affichés sur le site. |
@@ -76,7 +77,7 @@ npm run equipe                   # remet à jour le bureau du club dans la base
 
 | Rôle | Accès |
 |---|---|
-| `president`, `encadrant` | Tout : candidatures, messages, comptes, équipe, paramètres, événements, actualités, CTF, ressources. |
+| `president`, `encadrant` | Tout : candidatures, messages, comptes, équipe, paramètres, événements, actualités, newsletter, CTF, ressources. |
 | `chef_ctf` | Événements, actualités, CTF, ressources. |
 | `membre` | Son propre compte uniquement. |
 
