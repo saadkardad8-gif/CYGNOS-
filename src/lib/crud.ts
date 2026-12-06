@@ -1,12 +1,12 @@
 // Gabarit commun des routes d'administration « liste + création » et « modification + suppression ».
 import type { NextRequest } from 'next/server';
-import type { ZodType, ZodTypeDef } from 'zod';
+import type { ZodType } from 'zod';
 import { erreur, exigerAdmin, journaliser, lireJson, reponse, sessionDe, type Contexte } from './api';
 import type { Permission } from './roles';
 import { erreursParChamp } from './validation';
 
 type Options<D> = {
-  permission: Permission; nom: string; schema: ZodType<D, ZodTypeDef, unknown>; cle: string;
+  permission: Permission; nom: string; schema: ZodType<D, unknown>; cle: string;
   lister: () => unknown; creer: (donnees: D, auteur: string) => string;
   modifier: (id: string, donnees: D) => boolean; supprimer: (id: string) => boolean;
 };

@@ -3,9 +3,9 @@ import { ANNEES, CAMPUS, DIFFICULTES, DOMAINE_IDS, NIVEAUX, STATUTS, TYPES_EVT, 
 import { ROLE_IDS } from './roles';
 
 const texte = (min: number, max: number, msgMin: string, msgMax = `Ce champ ne peut pas dépasser ${max} caractères.`) =>
-  z.string({ required_error: msgMin, invalid_type_error: msgMin }).trim().min(min, msgMin).max(max, msgMax);
+  z.string({ error: msgMin }).trim().min(min, msgMin).max(max, msgMax);
 const choix = <T extends [string, ...string[]]>(valeurs: T, msg: string) =>
-  z.enum(valeurs, { errorMap: () => ({ message: msg }) });
+  z.enum(valeurs, { error: msg });
 
 export const candidatureSchema = z.object({
   nom: texte(3, 80, 'Veuillez saisir votre nom complet (au moins 3 caractères).')
@@ -20,9 +20,9 @@ export const candidatureSchema = z.object({
   annee: choix(ANNEES as unknown as [string, ...string[]], 'Veuillez sélectionner votre année d’études.'),
   niveau: choix(NIVEAUX.map(n => n.id) as unknown as [string, ...string[]], 'Veuillez sélectionner votre niveau en cybersécurité.'),
   motivation: texte(30, 1000, 'Expliquez votre motivation en au moins 30 caractères.', 'Votre motivation ne peut pas dépasser 1000 caractères.'),
-  domaines: z.array(z.enum(DOMAINE_IDS), { required_error: 'Sélectionnez au moins un domaine qui vous intéresse.', invalid_type_error: 'Sélectionnez au moins un domaine qui vous intéresse.' })
+  domaines: z.array(z.enum(DOMAINE_IDS, { error: 'Domaine inconnu.' }), { error: 'Sélectionnez au moins un domaine qui vous intéresse.' })
     .min(1, 'Sélectionnez au moins un domaine qui vous intéresse.').max(DOMAINE_IDS.length),
-  consent: z.literal(true, { errorMap: () => ({ message: 'Vous devez accepter le traitement de vos informations pour envoyer votre candidature.' }) }),
+  consent: z.literal(true, { error: 'Vous devez accepter le traitement de vos informations pour envoyer votre candidature.' }),
   site: z.string().optional() // champ piège anti-robots : doit rester vide
 });
 export type CandidatureSaisie = z.infer<typeof candidatureSchema>;
@@ -44,7 +44,7 @@ export const newsletterSchema = z.object({
   email: texte(5, 120, 'Veuillez saisir une adresse e-mail valide, par exemple prenom.nom@exemple.com.')
     .toLowerCase()
     .refine(v => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v), 'Veuillez saisir une adresse e-mail valide, par exemple prenom.nom@exemple.com.'),
-  consent: z.literal(true, { errorMap: () => ({ message: 'Cochez la case pour accepter de recevoir les actualités du club.' }) }),
+  consent: z.literal(true, { error: 'Cochez la case pour accepter de recevoir les actualités du club.' }),
   site: z.string().optional() // champ piège anti-robots : doit rester vide
 });
 
@@ -62,7 +62,7 @@ export const roleSchema = z.object({ roleAcces: choix(ROLE_IDS as unknown as [st
 export const actualiteSchema = z.object({
   titre: texte(3, 120, 'Veuillez saisir un titre d’au moins 3 caractères.'),
   contenu: texte(10, 2000, 'Le texte doit contenir au moins 10 caractères.', 'Le texte ne peut pas dépasser 2000 caractères.'),
-  publie: z.boolean().default(true)
+  publie: z.boolean({ error: 'Valeur invalide.' }).default(true)
 });
 
 export const contactSchema = z.object({
@@ -71,7 +71,7 @@ export const contactSchema = z.object({
     .toLowerCase().refine(v => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v), 'Veuillez saisir une adresse e-mail valide, par exemple prenom.nom@exemple.com.'),
   sujet: texte(3, 120, 'Indiquez le sujet de votre message (au moins 3 caractères).'),
   message: texte(20, 2000, 'Votre message doit contenir au moins 20 caractères.', 'Votre message ne peut pas dépasser 2000 caractères.'),
-  consent: z.literal(true, { errorMap: () => ({ message: 'Vous devez accepter que le club utilise ces informations pour vous répondre.' }) }),
+  consent: z.literal(true, { error: 'Vous devez accepter que le club utilise ces informations pour vous répondre.' }),
   site: z.string().optional() // champ piège anti-robots : doit rester vide
 });
 
@@ -79,9 +79,9 @@ export const defiSchema = z.object({
   titre: texte(3, 100, 'Veuillez saisir un titre d’au moins 3 caractères.'),
   categorie: choix(DOMAINE_IDS, 'Catégorie inconnue.'),
   difficulte: choix(Object.keys(DIFFICULTES) as [string, ...string[]], 'Difficulté inconnue.'),
-  points: z.number({ required_error: 'Indiquez les points.', invalid_type_error: 'Indiquez un nombre de points.' }).int('Indiquez un nombre entier.').min(1, 'Au moins 1 point.').max(1000, '1000 points au maximum.'),
+  points: z.number({ error: i => (i.input === undefined ? 'Indiquez les points.' : 'Indiquez un nombre de points.') }).int('Indiquez un nombre entier.').min(1, 'Au moins 1 point.').max(1000, '1000 points au maximum.'),
   description: z.string().trim().max(600, 'La description ne peut pas dépasser 600 caractères.').default(''),
-  publie: z.boolean().default(true)
+  publie: z.boolean({ error: 'Valeur invalide.' }).default(true)
 });
 export const resolutionSchema = z.object({
   defiId: z.string().uuid('Choisissez un défi.'),
@@ -90,7 +90,7 @@ export const resolutionSchema = z.object({
 
 export const ressourceSchema = z.object({
   titre: texte(3, 120, 'Veuillez saisir un titre d’au moins 3 caractères.'),
-  url: z.string().trim().max(300, 'Le lien ne peut pas dépasser 300 caractères.')
+  url: z.string({ error: 'Saisissez un lien complet qui commence par https://' }).trim().max(300, 'Le lien ne peut pas dépasser 300 caractères.')
     .refine(v => { try { const u = new URL(v); return u.protocol === 'https:' || u.protocol === 'http:'; } catch { return false; } }, 'Saisissez un lien complet qui commence par https://'),
   categorie: choix(DOMAINE_IDS, 'Catégorie inconnue.'),
   type: choix(TYPES_RESSOURCE as unknown as [string, ...string[]], 'Type inconnu.'),
