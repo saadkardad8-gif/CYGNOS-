@@ -21,7 +21,7 @@ export type Candidature = {
   campus: string; filiere: string; annee: string; niveau: string; motivation: string; domaines: string[];
 };
 export type Evenement = { id: string; titre: string; type: string; date: string; lieu: string; description: string };
-export type Membre = { id: string; nom: string; role: string };
+export type Membre = { id: string; nom: string; role: string; email?: string; presentation?: string };
 export type CompteAdmin = { id: string; membreId: string; nom: string; role: string; identifiant: string; email: string; creeLe: string; roleAcces: RoleAcces; totpActif: boolean };
 export type SecretCompteAdmin = CompteAdmin & { sel: string; empreinte: string; versionSession: number };
 export type Actualite = { id: string; titre: string; contenu: string; publie: boolean; creeLe: string; auteur: string };
@@ -72,7 +72,8 @@ const SCHEMA = `
 
   /* Le bureau du club. */
   CREATE TABLE IF NOT EXISTS equipe (
-    id TEXT PRIMARY KEY, nom TEXT NOT NULL DEFAULT '', role TEXT NOT NULL, ordre INTEGER NOT NULL DEFAULT 0
+    id TEXT PRIMARY KEY, nom TEXT NOT NULL DEFAULT '', role TEXT NOT NULL, ordre INTEGER NOT NULL DEFAULT 0,
+    email TEXT NOT NULL DEFAULT '', presentation TEXT NOT NULL DEFAULT ''
   );
   /* Un compte d'administration par membre du bureau (mot de passe haché avec scrypt, jamais en clair). */
   CREATE TABLE IF NOT EXISTS comptes_admin (
@@ -177,6 +178,12 @@ function ajouterStatutLe(db: Database.Database) {
     db.prepare("UPDATE candidatures SET statut_le = ? WHERE statut = 'refusee'").run(new Date().toISOString()); // le délai de conservation démarre aujourd'hui pour les refus existants
   })();
 }
+/** E-mail public et courte présentation d'un membre du bureau (facultatifs, saisis par le bureau). */
+function ajouterColonnesEquipe(db: Database.Database) {
+  const colonnes = (db.prepare('PRAGMA table_info(equipe)').all() as { name: string }[]).map(c => c.name);
+  if (!colonnes.length) return;
+  for (const nom of ['email', 'presentation']) if (!colonnes.includes(nom)) db.exec(`ALTER TABLE equipe ADD COLUMN ${nom} TEXT NOT NULL DEFAULT ''`);
+}
 function ajouterColonnesComptes(db: Database.Database) {
   const colonnes = (db.prepare('PRAGMA table_info(comptes_admin)').all() as { name: string }[]).map(c => c.name);
   if (!colonnes.length) return; // base neuve : la table est créée avec ces colonnes
@@ -250,6 +257,7 @@ function ouvrir(): Database.Database {
     throw new Error(`Le fichier ${chemin} utilise l'ancienne structure (version 1). Retirez DATABASE_PATH de .env.local pour utiliser la nouvelle base ${NOM_BASE}.db : les données seront reprises automatiquement.`);
   }
   ajouterColonnesComptes(db);
+  ajouterColonnesEquipe(db);
   db.exec(SCHEMA);
   ajouterStatutLe(db); // après la création des tables : une base neuve a d'abord besoin de sa table candidatures
   const domaine = db.prepare('INSERT OR IGNORE INTO domaines (id, libelle, titre) VALUES (?,?,?)');
@@ -430,11 +438,11 @@ export const modifierEvenement = (id: string, e: Omit<Evenement, 'id'>) =>
 export const supprimerEvenement = (id: string) => db().prepare('DELETE FROM evenements WHERE id = ?').run(id).changes > 0;
 
 /* ---------- Équipe ---------- */
-export const listerEquipe = () => db().prepare('SELECT id, nom, role FROM equipe ORDER BY ordre ASC, rowid ASC').all() as Membre[];
+export const listerEquipe = () => db().prepare('SELECT id, nom, role, email, presentation FROM equipe ORDER BY ordre ASC, rowid ASC').all() as Membre[];
 export function creerMembre(m: Omit<Membre, 'id'>) {
   const id = randomUUID();
   const ordre = (db().prepare('SELECT COALESCE(MAX(ordre), -1) + 1 AS o FROM equipe').get() as { o: number }).o;
-  db().prepare('INSERT INTO equipe (id, nom, role, ordre) VALUES (?,?,?,?)').run(id, m.nom, m.role, ordre);
+  db().prepare('INSERT INTO equipe (id, nom, role, ordre, email, presentation) VALUES (?,?,?,?,?,?)').run(id, m.nom, m.role, ordre, m.email ?? '', m.presentation ?? '');
   return id;
 }
 export function importerMembres(membres: Omit<Membre, 'id'>[]) {
@@ -465,7 +473,7 @@ export function importerMembres(membres: Omit<Membre, 'id'>[]) {
   tx();
   return { ajoutes, actualises, ignores };
 }
-export const modifierMembre = (id: string, m: Omit<Membre, 'id'>) => db().prepare('UPDATE equipe SET nom=?, role=? WHERE id=?').run(m.nom, m.role, id).changes > 0;
+export const modifierMembre = (id: string, m: Omit<Membre, 'id'>) => db().prepare('UPDATE equipe SET nom=?, role=?, email=?, presentation=? WHERE id=?').run(m.nom, m.role, m.email ?? '', m.presentation ?? '', id).changes > 0;
 export const supprimerMembre = (id: string) => db().prepare('DELETE FROM equipe WHERE id = ?').run(id).changes > 0;
 
 /* ---------- Comptes individuels du bureau ---------- */

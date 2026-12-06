@@ -8,7 +8,8 @@ import ConfirmationModal from './ConfirmationModal';
 
 export default function EquipeAdmin({ equipe, recharger }: { equipe: Membre[]; recharger: () => Promise<void> }) {
   const notifier = useToast();
-  const [form, setForm] = useState({ nom: '', role: '' });
+  const VIDE = { nom: '', role: '', email: '', presentation: '' };
+  const [form, setForm] = useState(VIDE);
   const [edition, setEdition] = useState<string | null>(null);
   const [err, setErr] = useState<Record<string, string>>({});
   const [aSupprimer, setASupprimer] = useState<Membre | null>(null);
@@ -16,8 +17,8 @@ export default function EquipeAdmin({ equipe, recharger }: { equipe: Membre[]; r
   const [importEnCours, setImportEnCours] = useState(false);
   const [erreursCsv, setErreursCsv] = useState<string[]>([]);
 
-  const annuler = () => { setEdition(null); setForm({ nom: '', role: '' }); setErr({}); };
-  const modifier = (m: Membre) => { setEdition(m.id); setErr({}); setForm({ nom: m.nom, role: m.role }); document.getElementById('m-nom')?.focus(); };
+  const annuler = () => { setEdition(null); setForm(VIDE); setErr({}); };
+  const modifier = (m: Membre) => { setEdition(m.id); setErr({}); setForm({ nom: m.nom, role: m.role, email: m.email ?? '', presentation: m.presentation ?? '' }); document.getElementById('m-nom')?.focus(); };
 
   const enregistrer = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -58,6 +59,8 @@ export default function EquipeAdmin({ equipe, recharger }: { equipe: Membre[]; r
         <Row className="g-3">
           <Col sm={6}><Form.Label htmlFor="m-nom">Nom complet</Form.Label><Form.Control id="m-nom" value={form.nom} maxLength={80} onChange={e => setForm(f => ({ ...f, nom: e.target.value }))} /></Col>
           <Col sm={6}><Form.Label htmlFor="m-role">Fonction</Form.Label><Form.Control id="m-role" value={form.role} maxLength={80} isInvalid={!!err.role} onChange={e => setForm(f => ({ ...f, role: e.target.value }))} /><Form.Control.Feedback type="invalid">{err.role}</Form.Control.Feedback></Col>
+          <Col sm={6}><Form.Label htmlFor="m-email">E-mail affiché sur le site (facultatif)</Form.Label><Form.Control id="m-email" type="email" value={form.email} maxLength={120} isInvalid={!!err.email} autoComplete="off" placeholder="prenom.nom@edu.isga.ma" onChange={e => setForm(f => ({ ...f, email: e.target.value }))} /><Form.Control.Feedback type="invalid">{err.email}</Form.Control.Feedback><Form.Text className="text-brume">Public : visible par tous les visiteurs. Laissez vide si le membre ne souhaite pas l’afficher.</Form.Text></Col>
+          <Col xs={12}><Form.Label htmlFor="m-pres">Présentation courte (facultatif)</Form.Label><Form.Control id="m-pres" as="textarea" rows={3} value={form.presentation} maxLength={300} isInvalid={!!err.presentation} onChange={e => setForm(f => ({ ...f, presentation: e.target.value }))} /><Form.Control.Feedback type="invalid">{err.presentation}</Form.Control.Feedback><Form.Text className="text-brume">{form.presentation.length}/300. Ne mettez jamais de mot de passe ni de numéro personnel.</Form.Text></Col>
           <Col xs={12} className="d-flex gap-2 flex-wrap">
             <Button type="submit" size="sm" className="btn-facette">{edition ? 'Enregistrer les modifications' : 'Ajouter le membre'}</Button>
             {edition && <Button variant="ligne" size="sm" onClick={annuler}>Annuler la modification</Button>}
@@ -80,7 +83,7 @@ export default function EquipeAdmin({ equipe, recharger }: { equipe: Membre[]; r
       <ul className="liste-gest">
         {equipe.length ? equipe.map(x => (
           <li key={x.id}>
-            <div><b>{x.nom.trim() || 'Nom à renseigner'}</b><small>{x.role}</small></div>
+            <div><b>{x.nom.trim() || 'Nom à renseigner'}</b><small>{x.role}{x.email ? ` · ${x.email}` : ''}</small></div>
             <div className="act"><Button variant="ligne" size="sm" onClick={() => modifier(x)}>Modifier</Button><Button variant="ligne" size="sm" onClick={() => setASupprimer(x)}>Supprimer</Button></div>
           </li>
         )) : <li><small>Aucun membre. Ajoutez le premier avec le formulaire ci-dessus.</small></li>}

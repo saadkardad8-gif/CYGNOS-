@@ -18,7 +18,7 @@ export const PERMISSIONS: Record<Permission, RoleAcces[]> = {
   candidatures: ['encadrant', 'president', 'webmaster'],
   messages: ['encadrant', 'president', 'webmaster'],
   comptes: [],
-  equipe: [],
+  equipe: ['encadrant', 'president', 'webmaster'],
   parametres: ['encadrant', 'president', 'webmaster'],
   evenements: ['encadrant', 'president', 'webmaster'],
   actualites: ['encadrant', 'president', 'webmaster'],

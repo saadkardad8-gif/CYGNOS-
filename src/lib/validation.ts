@@ -41,7 +41,10 @@ export const evenementSchema = z.object({
 
 export const membreSchema = z.object({
   nom: z.string().trim().max(80, 'Le nom ne peut pas dépasser 80 caractères.').default(''),
-  role: texte(2, 80, 'Veuillez indiquer la fonction du membre.')
+  role: texte(2, 80, 'Veuillez indiquer la fonction du membre.'),
+  email: z.string().trim().toLowerCase().max(120, 'L’adresse e-mail ne peut pas dépasser 120 caractères.')
+    .refine(x => x === '' || /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(x), 'Veuillez saisir une adresse e-mail valide, par exemple prenom.nom@edu.isga.ma.').default(''),
+  presentation: z.string().trim().max(300, 'La présentation ne peut pas dépasser 300 caractères.').default('')
 });
 
 export const roleSchema = z.object({ roleAcces: choix(ROLE_IDS as unknown as [string, ...string[]], 'Rôle inconnu.') });
