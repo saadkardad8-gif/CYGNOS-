@@ -319,6 +319,13 @@ function ouvrir(): Database.Database {
       db.prepare("INSERT INTO meta (cle, valeur) VALUES ('amorce_v5', '1')").run();
     })();
   }
+  // E-mail de la fiche du chef d'équipe CTF, fourni par le bureau : renseigné une seule fois, modifiable ensuite dans l'admin.
+  if (!db.prepare("SELECT 1 FROM meta WHERE cle = 'amorce_v6'").get()) {
+    db.transaction(() => {
+      db.prepare("UPDATE equipe SET email = ? WHERE email = '' AND lower(trim(nom)) = 'zakariyaa raoudi'").run('zakariyaa.raoudi@edu.isga.ma');
+      db.prepare("INSERT INTO meta (cle, valeur) VALUES ('amorce_v6', '1')").run();
+    })();
+  }
   db.prepare("INSERT OR REPLACE INTO meta (cle, valeur) VALUES ('nom_base', ?)").run(NOM_BASE);
   db.prepare("INSERT OR REPLACE INTO meta (cle, valeur) VALUES ('version_schema', ?)").run(VERSION_SCHEMA);
   return db;
