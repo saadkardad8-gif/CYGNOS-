@@ -22,7 +22,7 @@ export const PERMISSIONS: Record<Permission, RoleAcces[]> = {
   parametres: ['encadrant', 'president', 'webmaster'],
   evenements: ['encadrant', 'president', 'webmaster'],
   actualites: ['encadrant', 'president', 'webmaster'],
-  ctf: ['encadrant', 'president', 'webmaster'],
+  ctf: ['encadrant', 'president', 'webmaster', 'chef_ctf'],
   ressources: ['encadrant', 'president', 'webmaster']
 };
 

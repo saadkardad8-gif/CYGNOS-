@@ -565,6 +565,9 @@ export function creerPremierCompteAdmin(membreId: string, identifiant: string, e
 export const listerMembresSansCompte = () => db().prepare(`
   SELECT e.id, e.nom, e.role FROM equipe e WHERE trim(e.nom) <> '' AND NOT EXISTS (SELECT 1 FROM comptes_admin c WHERE c.membre_id = e.id) ORDER BY e.ordre, e.nom
 `).all() as Pick<Membre, 'id' | 'nom' | 'role'>[];
+/** Petites valeurs mémorisées par le site (ex. dernière empreinte appliquée à un compte). */
+export const lireMeta = (cle: string) => (db().prepare('SELECT valeur FROM meta WHERE cle = ?').get(cle) as { valeur: string } | undefined)?.valeur;
+export const ecrireMeta = (cle: string, valeur: string) => { db().prepare('INSERT OR REPLACE INTO meta (cle, valeur) VALUES (?, ?)').run(cle, valeur); };
 export const emailCompteUtilise = (email: string) => !!db().prepare('SELECT 1 FROM comptes_admin WHERE email = ? COLLATE NOCASE').get(email);
 export const supprimerCompteAdmin = (id: string) => db().prepare('DELETE FROM comptes_admin WHERE id = ?').run(id).changes > 0;
 
