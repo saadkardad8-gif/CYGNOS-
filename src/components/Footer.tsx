@@ -6,6 +6,16 @@ export default function PiedDePage() {
   return (
     <footer className="pied">
       <Container>
+        <div className="pied-appel">
+          <div>
+            <h2>Défendre commence ici.</h2>
+            <p>Rejoignez des étudiants qui s’entraînent, partagent et protègent. Aucun niveau minimum : on apprend ensemble.</p>
+          </div>
+          <div className="pied-appel-actions">
+            <a className="btn btn-primary btn-facette" href="#rejoindre">Rejoindre CYGNOS</a>
+            <a className="btn btn-ligne btn-facette" href="#contact">Nous écrire</a>
+          </div>
+        </div>
         <Row className="gx-lg-5 gy-5">
           <Col lg={5}>
             <div className="pied-logos">
@@ -15,6 +25,11 @@ export default function PiedDePage() {
               </span>
             </div>
             <p>CYGNOS, le club de cybersécurité de l’Institut supérieur d’ingénierie et des affaires.</p>
+            <ul className="pied-reperes" aria-label="Le club en bref">
+              <li>Club d’étudiants</li>
+              <li>Ateliers et CTF</li>
+              <li>Éthique et légalité</li>
+            </ul>
           </Col>
           <Col sm={6} lg={4}>
             <h3>Navigation</h3>
@@ -36,8 +51,15 @@ export default function PiedDePage() {
             </ul>
           </Col>
         </Row>
-        <div className="pied-bas"><span>© {annee} CYGNOS – Club de cybersécurité de l’ISGA. Tous droits réservés.</span><span>Pratiquez la cybersécurité de façon éthique et légale.</span></div>
-      </Container>
+        <div className="pied-bas">
+          <span>© {annee} CYGNOS – Club de cybersécurité de l’ISGA. Tous droits réservés.</span>
+          <nav className="pied-bas-liens" aria-label="Informations">
+            <a href="/.well-known/security.txt">Signaler une faille</a>
+            <a href="#accueil">Retour en haut</a>
+          </nav>
+          <span className="pied-charte">Pratiquez la cybersécurité de façon éthique et légale.</span>
+        </div>
+        </Container>
     </footer>
   );
 }

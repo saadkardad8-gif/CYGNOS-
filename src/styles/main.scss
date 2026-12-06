@@ -384,7 +384,15 @@ h1, h2, h3, h4, h5 { text-transform: uppercase; }
   h3 { font: 700 1.1rem var(--font-titre); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 14px; }
   ul { list-style: none; padding: 0; margin: 0; }
   li a { display: inline-block; padding: 5px 0; color: $brume; text-decoration: none; font-size: 0.94rem; &:hover { color: $lime-vif; } }
-  .pied-bas { margin-top: 48px; padding-top: 22px; border-top: 1px solid var(--cy-trait-2); display: flex; flex-wrap: wrap; gap: 12px 28px; justify-content: space-between; color: $brume; font-size: 0.85rem; } }
+  .pied-appel { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 24px 40px; padding: 34px 36px; margin-bottom: 64px; background: $ardoise; border: 1px solid var(--cy-trait); border-left: 4px solid $lime;
+    h2 { font: 800 clamp(1.5rem, 3vw, 2.1rem)/1.1 var(--font-titre); text-transform: uppercase; letter-spacing: 0.03em; color: $os; margin: 0 0 8px; }
+    p { margin: 0; max-width: 36em; }
+    .pied-appel-actions { display: flex; flex-wrap: wrap; gap: 12px; } }
+  .pied-reperes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px;
+    li { padding: 4px 12px; border: 1px solid var(--cy-trait-2); color: $brume; font-size: 0.8rem; } }
+  .pied-bas-liens { display: flex; gap: 22px; a { color: $brume; text-decoration: none; &:hover { color: $lime-vif; } } }
+  .pied-bas { margin-top: 48px; padding-top: 22px; border-top: 1px solid var(--cy-trait-2); display: flex; flex-wrap: wrap; gap: 12px 28px; justify-content: space-between; align-items: center; color: $brume; font-size: 0.85rem; } }
+@media (max-width: 575.98px) { .pied .pied-appel { padding: 26px 22px; margin-bottom: 44px; } .pied .pied-appel-actions .btn { flex: 1 1 100%; } }
 
 // Notifications (Bootstrap Toast)
 .toast { border-left: 4px solid $lime; box-shadow: 0 18px 50px -12px rgba(0, 0, 0, 0.7); color: $os; &.t-erreur { border-left-color: $rouge; } &.t-alerte { border-left-color: $ambre; } }
