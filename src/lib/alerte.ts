@@ -6,6 +6,7 @@ import { lireCompteAdminParId } from './db';
 
 const EVENEMENTS: Record<string, string> = {
   connexion_reussie: 'Connexion à l’administration',
+  connexion_nouvel_appareil: 'Connexion depuis un nouvel appareil',
   connexion_bloquee: 'Connexion bloquée après trop d’échecs',
   connexion_2fa_echec: 'Code de double authentification refusé',
   acces_refuse: 'Accès refusé : un compte a tenté une action non autorisée',
