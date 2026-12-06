@@ -337,6 +337,13 @@ function ouvrir(): Database.Database {
       db.prepare("INSERT INTO meta (cle, valeur) VALUES ('amorce_v7', '1')").run();
     })();
   }
+  // Nettoyage unique : supprime les tables vides d'anciennes fonctions retirées (alerte de nouvel appareil, fiche de constats).
+  if (!db.prepare("SELECT 1 FROM meta WHERE cle = 'nettoyage_v1'").get()) {
+    db.transaction(() => {
+      db.exec('DROP TABLE IF EXISTS appareils_admin; DROP TABLE IF EXISTS constats_securite;');
+      db.prepare("INSERT INTO meta (cle, valeur) VALUES ('nettoyage_v1', '1')").run();
+    })();
+  }
   db.prepare("INSERT OR REPLACE INTO meta (cle, valeur) VALUES ('nom_base', ?)").run(NOM_BASE);
   db.prepare("INSERT OR REPLACE INTO meta (cle, valeur) VALUES ('version_schema', ?)").run(VERSION_SCHEMA);
   return db;
