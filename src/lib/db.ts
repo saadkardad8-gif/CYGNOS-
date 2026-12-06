@@ -568,6 +568,9 @@ export const listerMembresSansCompte = () => db().prepare(`
 /** Petites valeurs mémorisées par le site (ex. dernière empreinte appliquée à un compte). */
 export const lireMeta = (cle: string) => (db().prepare('SELECT valeur FROM meta WHERE cle = ?').get(cle) as { valeur: string } | undefined)?.valeur;
 export const ecrireMeta = (cle: string, valeur: string) => { db().prepare('INSERT OR REPLACE INTO meta (cle, valeur) VALUES (?, ?)').run(cle, valeur); };
+/** Compte à rebours de l'accueil : vide par défaut (aucune date annoncée). */
+export const lireRebours = () => ({ date: lireMeta('rebours_date') ?? '', titre: lireMeta('rebours_titre') ?? '' });
+export function ecrireRebours(r: { date: string; titre: string }) { ecrireMeta('rebours_date', r.date); ecrireMeta('rebours_titre', r.titre); }
 export const emailCompteUtilise = (email: string) => !!db().prepare('SELECT 1 FROM comptes_admin WHERE email = ? COLLATE NOCASE').get(email);
 export const supprimerCompteAdmin = (id: string) => db().prepare('DELETE FROM comptes_admin WHERE id = ?').run(id).changes > 0;
 

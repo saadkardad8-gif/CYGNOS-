@@ -6,7 +6,7 @@ import { Container, Nav, NavDropdown, Navbar } from 'react-bootstrap';
 const LIENS = [
   ['accueil', 'Accueil'], ['apropos', 'À propos'], ['domaines', 'Nos domaines'], ['evenements', 'Événements'], ['cyberlab', 'Cyber Lab'], ['equipe', 'Notre équipe']
 ] as const;
-const PLUS = [['actualites', 'Actualités'], ['ressources', 'Ressources'], ['contact', 'Contact']] as const;
+const PLUS = [['actualites', 'Actualités'], ['ressources', 'Ressources'], ['faq', 'Questions fréquentes'], ['contact', 'Contact']] as const;
 
 export default function BarreNavigation() {
   const [ouvert, setOuvert] = useState(false);

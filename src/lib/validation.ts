@@ -39,6 +39,12 @@ export const evenementSchema = z.object({
   description: z.string().trim().max(300, 'La description ne peut pas dépasser 300 caractères.').default('')
 });
 
+/** Compte à rebours de l'accueil : une date vide (ou un libellé vide) laisse la carte à l'état « date à annoncer ». */
+export const reboursSchema = z.object({
+  date: z.string().trim().refine(v => v === '' || (/^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(new Date(v + 'T00:00:00Z').getTime())), 'La date doit être au format AAAA-MM-JJ.').default(''),
+  titre: z.string().trim().max(80, 'Le libellé ne peut pas dépasser 80 caractères.').default('')
+});
+
 export const membreSchema = z.object({
   prenom: z.string().trim().max(40, 'Le prénom ne peut pas dépasser 40 caractères.').default(''),
   nom: z.string().trim().max(80, 'Le nom ne peut pas dépasser 80 caractères.').default(''),

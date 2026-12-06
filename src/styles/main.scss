@@ -500,3 +500,28 @@ button.membre-clic { border: 0; width: 100%; text-align: left; color: inherit; f
   }
   .jauge-astuce { margin: 0; opacity: .7; }
 }
+
+// Compte à rebours (carte discrète sous le héros) : à l'état vide, bordure en tirets et tirets à la place du chiffre
+.rebours { padding: 36px 0 0; & + .sec { padding-top: 76px; } }
+.rebours-carte { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 26px; align-items: center; max-width: 760px; padding: 20px 26px; background: rgba(12, 21, 38, 0.6); border: 1px solid var(--cy-trait); border-left: 3px solid $lime;
+  &.vide { border: 1px dashed var(--cy-trait-2); border-left: 3px dashed rgba(148, 224, 76, 0.45); background: transparent; }
+  .rebours-chiffre { display: flex; flex-direction: column; align-items: center; min-width: 74px; line-height: 1;
+    b { font: 800 2.9rem/1 var(--font-titre); color: $lime-vif; letter-spacing: 0.02em; }
+    span { margin-top: 6px; font: 400 0.78rem var(--font-mono); color: $brume; } }
+  &.vide .rebours-chiffre b { color: rgba(148, 224, 76, 0.4); }
+  .rebours-titre { margin: 0 0 4px; font: 700 1.25rem/1.15 var(--font-titre); text-transform: uppercase; letter-spacing: 0.06em; }
+  .rebours-detail { margin: 0; color: $brume; font-size: 0.95rem; max-width: 36em; time { color: $os; } }
+  .rebours-lien { font-size: 0.92rem; font-weight: 600; white-space: nowrap; } }
+@media (max-width: 620px) { .rebours-carte { grid-template-columns: auto minmax(0, 1fr); gap: 16px 20px; padding: 18px 18px; .rebours-lien { grid-column: 1 / -1; } .rebours-chiffre b { font-size: 2.3rem; } } }
+
+// FAQ : liste de <details> natifs (clavier et lecteurs d'écran gérés par le navigateur)
+.faq { border-top: 1px solid var(--cy-trait-2);
+  details { border-bottom: 1px solid var(--cy-trait-2); }
+  summary { position: relative; padding: 22px 48px 22px 0; cursor: pointer; list-style: none; font: 700 1.4rem/1.15 var(--font-titre); text-transform: uppercase; letter-spacing: 0.02em; transition: color 0.15s;
+    &::-webkit-details-marker { display: none; }
+    &::after { content: '+'; position: absolute; right: 6px; top: 50%; transform: translateY(-50%); font: 400 1.7rem/1 var(--font-mono); color: $lime; }
+    &:hover { color: $lime-vif; }
+    &:focus-visible { outline: 2px solid $lime-vif; outline-offset: 2px; } }
+  details[open] summary { color: $lime-vif; &::after { content: '−'; } }
+  .faq-reponse { padding: 0 48px 26px 0; p { color: $brume; max-width: 40em; margin: 0 0 10px; } a { font-weight: 600; } } }
+@media (max-width: 620px) { .faq summary { font-size: 1.2rem; } }

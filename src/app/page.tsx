@@ -4,6 +4,8 @@ import APropos from '@/components/APropos';
 import Domaines from '@/components/Domaines';
 import Actualites from '@/components/Actualites';
 import Evenements from '@/components/Evenements';
+import Faq from '@/components/Faq';
+import Rebours from '@/components/Rebours';
 import Arene from '@/components/Arene';
 import Ressources from '@/components/Ressources';
 import Contact from '@/components/Contact';
@@ -13,7 +15,7 @@ import Candidature from '@/components/JoinForm';
 import PiedDePage from '@/components/Footer';
 import Inclinaison from '@/components/Inclinaison';
 import { SITE_URL } from '@/lib/data';
-import { listerActualites, listerEquipe, listerEvenements, listerRessources } from '@/lib/db';
+import { lireRebours, listerActualites, listerEquipe, listerEvenements, listerRessources } from '@/lib/db';
 
 export const dynamic = 'force-dynamic'; // événements, actualités, défis, ressources et équipe viennent de la base de données
 
@@ -31,12 +33,14 @@ const DONNEES_STRUCTUREES = {
 };
 
 export default function Accueil() {
+  const rebours = lireRebours();
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(DONNEES_STRUCTUREES) }} />
       <BarreNavigation />
       <main id="contenu">
         <Heros />
+        <Rebours date={rebours.date} titre={rebours.titre} />
         <APropos />
         <Domaines />
         <Actualites actualites={listerActualites(true, 6)} />
@@ -45,6 +49,7 @@ export default function Accueil() {
         <Ressources ressources={listerRessources()} />
         <CyberLab />
         <Equipe equipe={listerEquipe()} />
+        <Faq />
         <Candidature />
         <Contact />
       </main>
