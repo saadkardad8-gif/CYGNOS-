@@ -2,12 +2,14 @@
 import { useState } from 'react';
 import { Button, Container, Modal } from 'react-bootstrap';
 import type { Membre } from '@/lib/db';
+import { separerNom } from '@/lib/membre';
 
 const initiales = (nom: string) => nom ? nom.split(/\s+/).slice(0, 2).map(x => x[0]).join('').toUpperCase() : 'C';
 
 export default function Equipe({ equipe }: { equipe: Membre[] }) {
   const [choisi, setChoisi] = useState<Membre | null>(null);
   const nomChoisi = choisi?.nom.trim() ?? '';
+  const identite = choisi ? separerNom(choisi.nom, choisi.prenom) : { prenom: '', nom: '' };
   return (
     <section className="sec fond" id="equipe" data-section="equipe" aria-labelledby="t-equipe">
       <Container>
@@ -34,9 +36,12 @@ export default function Equipe({ equipe }: { equipe: Membre[] }) {
               <div><h3>{nomChoisi || 'Nom à renseigner'}</h3><p className="fiche-role">{choisi.role}</p></div>
             </div>
             <dl className="fiche-infos">
+              <dt>Prénom</dt><dd>{identite.prenom || 'Non renseigné'}</dd>
+              <dt>Nom</dt><dd>{identite.nom || 'Non renseigné'}</dd>
+              <dt>Fonction</dt><dd>{choisi.role}</dd>
               {choisi.presentation && <><dt>Présentation</dt><dd>{choisi.presentation}</dd></>}
-              <dt>Contact</dt>
-              <dd>{choisi.email ? <a href={`mailto:${choisi.email}`}>{choisi.email}</a> : <>Pour contacter le bureau, utilisez le <a href="#contact" onClick={() => setChoisi(null)}>formulaire de contact</a>.</>}</dd>
+              <dt>E-mail</dt>
+              <dd>{choisi.email ? <a href={`mailto:${choisi.email}`}>{choisi.email}</a> : <>Non renseigné. Utilisez le <a href="#contact" onClick={() => setChoisi(null)}>formulaire de contact</a>.</>}</dd>
             </dl>
             <div className="text-end"><Button variant="ligne" size="sm" onClick={() => setChoisi(null)}>Fermer</Button></div>
           </Modal.Body>

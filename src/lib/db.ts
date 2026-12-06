@@ -21,7 +21,7 @@ export type Candidature = {
   campus: string; filiere: string; annee: string; niveau: string; motivation: string; domaines: string[];
 };
 export type Evenement = { id: string; titre: string; type: string; date: string; lieu: string; description: string };
-export type Membre = { id: string; nom: string; role: string; email?: string; presentation?: string };
+export type Membre = { id: string; nom: string; role: string; prenom?: string; email?: string; presentation?: string };
 export type CompteAdmin = { id: string; membreId: string; nom: string; role: string; identifiant: string; email: string; creeLe: string; roleAcces: RoleAcces; totpActif: boolean };
 export type SecretCompteAdmin = CompteAdmin & { sel: string; empreinte: string; versionSession: number };
 export type Actualite = { id: string; titre: string; contenu: string; publie: boolean; creeLe: string; auteur: string };
@@ -73,7 +73,7 @@ const SCHEMA = `
   /* Le bureau du club. */
   CREATE TABLE IF NOT EXISTS equipe (
     id TEXT PRIMARY KEY, nom TEXT NOT NULL DEFAULT '', role TEXT NOT NULL, ordre INTEGER NOT NULL DEFAULT 0,
-    email TEXT NOT NULL DEFAULT '', presentation TEXT NOT NULL DEFAULT ''
+    email TEXT NOT NULL DEFAULT '', presentation TEXT NOT NULL DEFAULT '', prenom TEXT NOT NULL DEFAULT ''
   );
   /* Un compte d'administration par membre du bureau (mot de passe haché avec scrypt, jamais en clair). */
   CREATE TABLE IF NOT EXISTS comptes_admin (
@@ -182,7 +182,7 @@ function ajouterStatutLe(db: Database.Database) {
 function ajouterColonnesEquipe(db: Database.Database) {
   const colonnes = (db.prepare('PRAGMA table_info(equipe)').all() as { name: string }[]).map(c => c.name);
   if (!colonnes.length) return;
-  for (const nom of ['email', 'presentation']) if (!colonnes.includes(nom)) db.exec(`ALTER TABLE equipe ADD COLUMN ${nom} TEXT NOT NULL DEFAULT ''`);
+  for (const nom of ['email', 'presentation', 'prenom']) if (!colonnes.includes(nom)) db.exec(`ALTER TABLE equipe ADD COLUMN ${nom} TEXT NOT NULL DEFAULT ''`);
 }
 function ajouterColonnesComptes(db: Database.Database) {
   const colonnes = (db.prepare('PRAGMA table_info(comptes_admin)').all() as { name: string }[]).map(c => c.name);
@@ -299,6 +299,24 @@ function ouvrir(): Database.Database {
           + 'Sources : IBM, Cost of a Data Breach 2025 · ISC2, Cybersecurity Workforce Study 2025 · UIT, Global Cybersecurity Index 2024.',
           1, new Date().toISOString(), 'Bureau du club');
       db.prepare("INSERT INTO meta (cle, valeur) VALUES ('amorce_v4', '1')").run();
+    })();
+  }
+  // Prénom (et e-mail des trois comptes d'administration) des membres déjà présents : renseignés une seule fois, modifiables ensuite dans l'admin.
+  if (!db.prepare("SELECT 1 FROM meta WHERE cle = 'amorce_v5'").get()) {
+    db.transaction(() => {
+      const connus: Record<string, { prenom: string; email: string }> = {
+        'mehdi boutaibi': { prenom: 'Mehdi', email: 'mehdi.boutaibi@edu.isga.ma' },
+        'lahcen aitibourek': { prenom: 'Lahcen', email: 'lahcen.aitibourek@isga.ma' },
+        'saad kardad': { prenom: 'Saad', email: 'saad.kardad@edu.isga.ma' },
+        'zakariyaa raoudi': { prenom: 'Zakariyaa', email: '' },
+        'el karmani ismail': { prenom: 'Ismail', email: '' }
+      };
+      const maj = db.prepare("UPDATE equipe SET prenom = CASE WHEN prenom = '' THEN ? ELSE prenom END, email = CASE WHEN email = '' THEN ? ELSE email END WHERE id = ?");
+      for (const m of db.prepare('SELECT id, nom FROM equipe').all() as { id: string; nom: string }[]) {
+        const c = connus[m.nom.trim().replace(/\s+/g, ' ').toLocaleLowerCase('fr')];
+        if (c) maj.run(c.prenom, c.email, m.id);
+      }
+      db.prepare("INSERT INTO meta (cle, valeur) VALUES ('amorce_v5', '1')").run();
     })();
   }
   db.prepare("INSERT OR REPLACE INTO meta (cle, valeur) VALUES ('nom_base', ?)").run(NOM_BASE);
@@ -438,11 +456,11 @@ export const modifierEvenement = (id: string, e: Omit<Evenement, 'id'>) =>
 export const supprimerEvenement = (id: string) => db().prepare('DELETE FROM evenements WHERE id = ?').run(id).changes > 0;
 
 /* ---------- Équipe ---------- */
-export const listerEquipe = () => db().prepare('SELECT id, nom, role, email, presentation FROM equipe ORDER BY ordre ASC, rowid ASC').all() as Membre[];
+export const listerEquipe = () => db().prepare('SELECT id, nom, role, email, presentation, prenom FROM equipe ORDER BY ordre ASC, rowid ASC').all() as Membre[];
 export function creerMembre(m: Omit<Membre, 'id'>) {
   const id = randomUUID();
   const ordre = (db().prepare('SELECT COALESCE(MAX(ordre), -1) + 1 AS o FROM equipe').get() as { o: number }).o;
-  db().prepare('INSERT INTO equipe (id, nom, role, ordre, email, presentation) VALUES (?,?,?,?,?,?)').run(id, m.nom, m.role, ordre, m.email ?? '', m.presentation ?? '');
+  db().prepare('INSERT INTO equipe (id, nom, role, ordre, email, presentation, prenom) VALUES (?,?,?,?,?,?,?)').run(id, m.nom, m.role, ordre, m.email ?? '', m.presentation ?? '', m.prenom ?? '');
   return id;
 }
 export function importerMembres(membres: Omit<Membre, 'id'>[]) {
@@ -473,7 +491,7 @@ export function importerMembres(membres: Omit<Membre, 'id'>[]) {
   tx();
   return { ajoutes, actualises, ignores };
 }
-export const modifierMembre = (id: string, m: Omit<Membre, 'id'>) => db().prepare('UPDATE equipe SET nom=?, role=?, email=?, presentation=? WHERE id=?').run(m.nom, m.role, m.email ?? '', m.presentation ?? '', id).changes > 0;
+export const modifierMembre = (id: string, m: Omit<Membre, 'id'>) => db().prepare('UPDATE equipe SET nom=?, role=?, email=?, presentation=?, prenom=? WHERE id=?').run(m.nom, m.role, m.email ?? '', m.presentation ?? '', m.prenom ?? '', id).changes > 0;
 export const supprimerMembre = (id: string) => db().prepare('DELETE FROM equipe WHERE id = ?').run(id).changes > 0;
 
 /* ---------- Comptes individuels du bureau ---------- */
