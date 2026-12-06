@@ -29,6 +29,7 @@ export type MessageContact = { id: string; creeLe: string; nom: string; email: s
 export type Defi = { id: string; titre: string; categorie: string; difficulte: Difficulte; points: number; description: string; publie: boolean };
 export type Resolution = { id: string; defiId: string; defiTitre: string; participant: string; creeLe: string };
 export type LigneClassement = { participant: string; points: number; defis: number };
+export type Constat = { id: string; titre: string; niveau: string; cible: string; testeur: string; description: string; correctif: string; statut: string };
 export type Ressource = { id: string; titre: string; url: string; categorie: string; type: string; niveau: string; description: string };
 export type LigneJournal = { seq: number; creeLe: string; acteur: string; action: string; cible: string };
 
@@ -169,6 +170,13 @@ const SCHEMA = `
   CREATE TABLE IF NOT EXISTS ressources (
     id TEXT PRIMARY KEY, titre TEXT NOT NULL, url TEXT NOT NULL, categorie TEXT NOT NULL REFERENCES domaines(id),
     type TEXT NOT NULL, niveau TEXT NOT NULL, description TEXT NOT NULL DEFAULT '', cree_le TEXT NOT NULL
+  );
+
+  /* Constats du test d'intrusion : une ligne par faille trouvée par les membres (jamais de mot de passe ni de donnée personnelle). */
+  CREATE TABLE IF NOT EXISTS constats_securite (
+    id TEXT PRIMARY KEY, titre TEXT NOT NULL, niveau TEXT NOT NULL CHECK (niveau IN ('critique','eleve','moyen','faible','info')),
+    cible TEXT NOT NULL DEFAULT '', testeur TEXT NOT NULL DEFAULT '', description TEXT NOT NULL DEFAULT '', correctif TEXT NOT NULL DEFAULT '',
+    statut TEXT NOT NULL DEFAULT 'a_traiter' CHECK (statut IN ('a_traiter','en_cours','corrige','accepte')), cree_le TEXT NOT NULL
   );
 
   CREATE TABLE IF NOT EXISTS meta (cle TEXT PRIMARY KEY, valeur TEXT NOT NULL);
@@ -712,3 +720,19 @@ export function creerRessource(r: Omit<Ressource, 'id'>) {
 export const modifierRessource = (id: string, r: Omit<Ressource, 'id'>) =>
   db().prepare('UPDATE ressources SET titre = ?, url = ?, categorie = ?, type = ?, niveau = ?, description = ? WHERE id = ?').run(r.titre, r.url, r.categorie, r.type, r.niveau, r.description, id).changes > 0;
 export const supprimerRessource = (id: string) => db().prepare('DELETE FROM ressources WHERE id = ?').run(id).changes > 0;
+
+/* ---------- Constats du test d'intrusion ---------- */
+const ORDRE_NIVEAU = "CASE niveau WHEN 'critique' THEN 0 WHEN 'eleve' THEN 1 WHEN 'moyen' THEN 2 WHEN 'faible' THEN 3 ELSE 4 END";
+export const listerConstats = () =>
+  db().prepare(`SELECT id, titre, niveau, cible, testeur, description, correctif, statut FROM constats_securite
+    ORDER BY CASE statut WHEN 'corrige' THEN 1 WHEN 'accepte' THEN 1 ELSE 0 END, ${ORDRE_NIVEAU}, cree_le DESC`).all() as Constat[];
+export function creerConstat(c: Omit<Constat, 'id'>) {
+  const id = randomUUID();
+  db().prepare('INSERT INTO constats_securite (id, titre, niveau, cible, testeur, description, correctif, statut, cree_le) VALUES (?,?,?,?,?,?,?,?,?)')
+    .run(id, c.titre, c.niveau, c.cible, c.testeur, c.description, c.correctif, c.statut, new Date().toISOString());
+  return id;
+}
+export const modifierConstat = (id: string, c: Omit<Constat, 'id'>) =>
+  db().prepare('UPDATE constats_securite SET titre = ?, niveau = ?, cible = ?, testeur = ?, description = ?, correctif = ?, statut = ? WHERE id = ?')
+    .run(c.titre, c.niveau, c.cible, c.testeur, c.description, c.correctif, c.statut, id).changes > 0;
+export const supprimerConstat = (id: string) => db().prepare('DELETE FROM constats_securite WHERE id = ?').run(id).changes > 0;

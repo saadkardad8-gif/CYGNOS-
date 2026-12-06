@@ -9,7 +9,7 @@ import JaugeMdp from './JaugeMdp';
 
 const LIBELLES: Record<Permission, string> = {
   candidatures: 'Candidatures', messages: 'Messages de contact', comptes: 'Comptes du bureau', equipe: 'Équipe', parametres: 'Paramètres et journal',
-  evenements: 'Événements', actualites: 'Actualités', ctf: 'Défis CTF et classement', ressources: 'Ressources'
+  evenements: 'Événements', actualites: 'Actualités', ctf: 'Défis CTF et classement', ressources: 'Ressources', securite: 'Test d’intrusion et sécurité'
 };
 
 export default function MonCompte({ moi, rechargerMoi }: { moi: Moi; rechargerMoi: () => Promise<void> }) {

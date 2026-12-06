@@ -81,3 +81,6 @@ export const SITE_URL = (process.env.SITE_URL || 'https://cygnos-production.up.r
 /** Seul l'encadrant peut créer le premier compte du site (il reçoit le rôle « encadrant », droits complets). */
 export const estEncadrant = (role: string) => role.trim().toLowerCase() === 'encadrant';
 
+/* Constats du test d'intrusion (espace admin). */
+export const NIVEAUX_CONSTAT = [['critique', 'Critique'], ['eleve', 'Élevé'], ['moyen', 'Moyen'], ['faible', 'Faible'], ['info', 'Information']] as const;
+export const STATUTS_CONSTAT = [['a_traiter', 'À traiter'], ['en_cours', 'En cours'], ['corrige', 'Corrigé'], ['accepte', 'Risque accepté']] as const;

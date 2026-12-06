@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { ANNEES, CAMPUS, DIFFICULTES, DOMAINE_IDS, NIVEAUX, STATUTS, TYPES_EVT, TYPES_RESSOURCE } from './data';
+import { ANNEES, NIVEAUX_CONSTAT, STATUTS_CONSTAT, CAMPUS, DIFFICULTES, DOMAINE_IDS, NIVEAUX, STATUTS, TYPES_EVT, TYPES_RESSOURCE } from './data';
 import { ROLE_IDS } from './roles';
 
 const texte = (min: number, max: number, msgMin: string, msgMax = `Ce champ ne peut pas dépasser ${max} caractères.`) =>
@@ -87,6 +87,16 @@ export const ressourceSchema = z.object({
   type: choix(TYPES_RESSOURCE as unknown as [string, ...string[]], 'Type inconnu.'),
   niveau: choix(NIVEAUX.map(n => n.id) as unknown as [string, ...string[]], 'Niveau inconnu.'),
   description: z.string().trim().max(240, 'La description ne peut pas dépasser 240 caractères.').default('')
+});
+
+export const constatSchema = z.object({
+  titre: texte(5, 120, 'Veuillez saisir un titre d’au moins 5 caractères.'),
+  niveau: choix(NIVEAUX_CONSTAT.map(n => n[0]) as unknown as [string, ...string[]], 'Niveau inconnu.'),
+  cible: z.string().trim().max(160, 'Ce champ ne peut pas dépasser 160 caractères.').default(''),
+  testeur: z.string().trim().max(80, 'Ce champ ne peut pas dépasser 80 caractères.').default(''),
+  description: z.string().trim().max(1200, 'La description ne peut pas dépasser 1200 caractères.').default(''),
+  correctif: z.string().trim().max(600, 'Le correctif ne peut pas dépasser 600 caractères.').default(''),
+  statut: choix(STATUTS_CONSTAT.map(n => n[0]) as unknown as [string, ...string[]], 'Statut inconnu.')
 });
 
 export type Erreurs = Record<string, string>;
