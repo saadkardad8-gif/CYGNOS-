@@ -627,9 +627,6 @@ export function listerAbonnes(): Abonne[] {
   return l.map(a => ({ id: a.id, creeLe: a.cree_le, statut: a.statut, verifie: a.verifie === 1, email: dechiffrer(a.email, `newsletter.email.${a.id}`) }));
 }
 
-/** Compte à rebours de l'accueil : vide par défaut (aucune date annoncée). */
-export const lireRebours = () => ({ date: lireMeta('rebours_date') ?? '', titre: lireMeta('rebours_titre') ?? '' });
-export function ecrireRebours(r: { date: string; titre: string }) { ecrireMeta('rebours_date', r.date); ecrireMeta('rebours_titre', r.titre); }
 export const emailCompteUtilise = (email: string) => !!db().prepare('SELECT 1 FROM comptes_admin WHERE email = ? COLLATE NOCASE').get(email);
 export const supprimerCompteAdmin = (id: string) => db().prepare('DELETE FROM comptes_admin WHERE id = ?').run(id).changes > 0;
 

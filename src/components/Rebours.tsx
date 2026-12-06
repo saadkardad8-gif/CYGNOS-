@@ -1,29 +1,26 @@
 import { Container } from 'react-bootstrap';
-import { joursRestants } from '@/lib/rebours';
+import { prochainMercredi } from '@/lib/rebours';
 
 const dateFr = (iso: string) => new Date(iso + 'T00:00:00Z').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 
-/** Carte discrète sous le héros. Sans date annoncée (ou date passée), elle reste à l’état « bientôt ». */
-export default function Rebours({ date, titre }: { date: string; titre: string }) {
-  const jours = joursRestants(date);
-  const actif = jours !== null;
-  const libelle = titre.trim() || 'Prochaine rencontre';
+/** Carte discrète sous le héros : jours restants avant le prochain mercredi, chaque semaine. */
+export default function Rebours() {
+  const { jours, date } = prochainMercredi();
   return (
-    <section className="rebours" aria-label="Prochaine rencontre du club">
+    <section className="rebours" aria-label="Prochain mercredi">
       <Container>
-        <div className={`rebours-carte${actif ? '' : ' vide'}`}>
+        <div className="rebours-carte">
           <div className="rebours-chiffre" aria-hidden="true">
-            {actif ? <><b>{jours}</b><span>{jours === 1 ? 'jour' : 'jours'}</span></> : <><b>– –</b><span>jours</span></>}
+            <b>{jours}</b><span>{jours === 1 ? 'jour' : 'jours'}</span>
           </div>
           <div className="rebours-texte">
-            <p className="rebours-titre">{libelle}</p>
-            {actif ? (
-              <p className="rebours-detail">{jours === 0 ? 'C’est aujourd’hui. ' : `Dans ${jours} ${jours === 1 ? 'jour' : 'jours'}, `}<time dateTime={date}>{jours === 0 ? dateFr(date) : `le ${dateFr(date)}`}</time>.</p>
-            ) : (
-              <p className="rebours-detail">Date bientôt annoncée. Le bureau prépare le calendrier ; envoyez votre candidature pour être prévenu.</p>
-            )}
+            <p className="rebours-titre">Prochain mercredi</p>
+            <p className="rebours-detail">
+              {jours === 0 ? 'C’est aujourd’hui, ' : `Dans ${jours} ${jours === 1 ? 'jour' : 'jours'}, le `}
+              <time dateTime={date}>{dateFr(date)}</time>. Le décompte repart chaque mercredi.
+            </p>
           </div>
-          <a className="rebours-lien" href={actif ? '#evenements' : '#rejoindre'}>{actif ? 'Voir le programme' : 'Rejoindre le club'}</a>
+          <a className="rebours-lien" href="#evenements">Voir le programme</a>
         </div>
       </Container>
     </section>

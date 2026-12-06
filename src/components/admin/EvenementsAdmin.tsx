@@ -6,7 +6,6 @@ import type { Evenement } from '@/lib/db';
 import { appel } from '@/lib/client';
 import { useToast } from '../ToastProvider';
 import ConfirmationModal from './ConfirmationModal';
-import ReboursAdmin from './ReboursAdmin';
 
 const VIDE = { titre: '', type: 'Atelier', date: '', lieu: '', description: '' };
 const dateFr = (iso: string) => { const d = new Date(iso + 'T00:00:00Z'); return isNaN(d.getTime()) ? '' : d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }); };
@@ -38,7 +37,6 @@ export default function EvenementsAdmin({ evenements, recharger }: { evenements:
     <>
       <h2>Événements</h2>
       <p className="sous">Ce que vous publiez ici apparaît dans la section « Événements » du site.</p>
-      <ReboursAdmin />
       <Form onSubmit={enregistrer} noValidate style={{ maxWidth: 760 }}>
         <Row className="g-3">
           <Col xs={12}><Form.Label htmlFor="ev-titre">Titre</Form.Label><Form.Control id="ev-titre" value={form.titre} maxLength={120} isInvalid={!!err.titre} onChange={e => maj('titre', e.target.value)} /><Form.Control.Feedback type="invalid">{err.titre}</Form.Control.Feedback></Col>

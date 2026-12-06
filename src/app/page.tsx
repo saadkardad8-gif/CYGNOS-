@@ -15,7 +15,7 @@ import Candidature from '@/components/JoinForm';
 import PiedDePage from '@/components/Footer';
 import Inclinaison from '@/components/Inclinaison';
 import { SITE_URL } from '@/lib/data';
-import { lireRebours, listerActualites, listerEquipe, listerEvenements, listerRessources } from '@/lib/db';
+import { listerActualites, listerEquipe, listerEvenements, listerRessources } from '@/lib/db';
 
 export const dynamic = 'force-dynamic'; // événements, actualités, défis, ressources et équipe viennent de la base de données
 
@@ -33,14 +33,13 @@ const DONNEES_STRUCTUREES = {
 };
 
 export default function Accueil() {
-  const rebours = lireRebours();
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(DONNEES_STRUCTUREES) }} />
       <BarreNavigation />
       <main id="contenu">
         <Heros />
-        <Rebours date={rebours.date} titre={rebours.titre} />
+        <Rebours />
         <APropos />
         <Domaines />
         <Actualites actualites={listerActualites(true, 6)} />

@@ -12,7 +12,7 @@ const ACTIONS: Record<string, string> = {
   membre_cree: 'Membre ajouté', membre_modifie: 'Membre modifié', membre_supprime: 'Membre supprimé', equipe_importee: 'Bureau importé',
   candidature_nouvelle: 'Statut : nouvelle', candidature_en_cours: 'Statut : en cours', candidature_acceptee: 'Statut : acceptée', candidature_refusee: 'Statut : refusée',
   candidature_supprimee: 'Candidature supprimée', candidatures_purgees: 'Toutes les candidatures supprimées', export_csv: 'Export CSV', sauvegarde_json: 'Sauvegarde téléchargée', journal_reinitialise: 'Journal réinitialisé par l’encadrant',
-  candidatures_refusees_purgees: 'Candidatures refusées supprimées (6 mois)', connexion_2fa_echec: 'Code de double authentification refusé', acces_refuse: 'Accès refusé (droits insuffisants)', compte_active: 'Compte créé à partir de son empreinte', newsletter_export: 'Liste de la newsletter exportée', newsletter_supprime: 'Abonné à la newsletter supprimé', rebours_modifie: 'Compte à rebours modifié', rebours_vide: 'Compte à rebours vidé'
+  candidatures_refusees_purgees: 'Candidatures refusées supprimées (6 mois)', connexion_2fa_echec: 'Code de double authentification refusé', acces_refuse: 'Accès refusé (droits insuffisants)', compte_active: 'Compte créé à partir de son empreinte', newsletter_export: 'Liste de la newsletter exportée', newsletter_supprime: 'Abonné à la newsletter supprimé'
 };
 
 function JournalSecurite({ tick = 0 }: { tick?: number }) {

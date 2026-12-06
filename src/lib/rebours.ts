@@ -1,14 +1,14 @@
-// Calcul du compte à rebours de l'accueil. Fuseau du club : Maroc. La date est une journée entière (AAAA-MM-JJ).
+// Compte à rebours de l'accueil : il vise le prochain mercredi et repart chaque semaine. Fuseau du club : Maroc.
 
 /** Date du jour au Maroc, au format AAAA-MM-JJ. */
 export const aujourdhuiMaroc = (maintenant = new Date()) =>
   new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Casablanca', year: 'numeric', month: '2-digit', day: '2-digit' }).format(maintenant);
 
-/** Jours entiers avant la date (0 = aujourd'hui). Renvoie null si la date est vide, invalide ou déjà passée. */
-export function joursRestants(date: string, aujourdhui = aujourdhuiMaroc()): number | null {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
-  const cible = Date.parse(date + 'T00:00:00Z'), ref = Date.parse(aujourdhui + 'T00:00:00Z');
-  if (isNaN(cible) || isNaN(ref)) return null;
-  const j = Math.round((cible - ref) / 86400000);
-  return j >= 0 ? j : null;
+const MERCREDI = 3; // 0 = dimanche
+
+/** Prochain mercredi (aujourd'hui compris) : nombre de jours à attendre (0 = c'est aujourd'hui) et date AAAA-MM-JJ. */
+export function prochainMercredi(aujourdhui = aujourdhuiMaroc()): { jours: number; date: string } {
+  const jour = new Date(aujourdhui + 'T00:00:00Z');
+  const jours = (MERCREDI - jour.getUTCDay() + 7) % 7;
+  return { jours, date: new Date(jour.getTime() + jours * 86400000).toISOString().slice(0, 10) };
 }
