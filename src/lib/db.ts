@@ -326,6 +326,17 @@ function ouvrir(): Database.Database {
       db.prepare("INSERT INTO meta (cle, valeur) VALUES ('amorce_v6', '1')").run();
     })();
   }
+  // Même ajout que amorce_v6, avec une recherche tolérante (accents, espaces, majuscules) au cas où le nom a été saisi autrement.
+  if (!db.prepare("SELECT 1 FROM meta WHERE cle = 'amorce_v7'").get()) {
+    db.transaction(() => {
+      const simple = (v: string) => v.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
+      const maj = db.prepare("UPDATE equipe SET email = ? WHERE id = ? AND email = ''");
+      for (const m of db.prepare('SELECT id, nom FROM equipe').all() as { id: string; nom: string }[]) {
+        if (simple(m.nom).includes('raoudi')) maj.run('zakariyaa.raoudi@edu.isga.ma', m.id);
+      }
+      db.prepare("INSERT INTO meta (cle, valeur) VALUES ('amorce_v7', '1')").run();
+    })();
+  }
   db.prepare("INSERT OR REPLACE INTO meta (cle, valeur) VALUES ('nom_base', ?)").run(NOM_BASE);
   db.prepare("INSERT OR REPLACE INTO meta (cle, valeur) VALUES ('version_schema', ?)").run(VERSION_SCHEMA);
   return db;
