@@ -4,6 +4,7 @@ import { Button, Col, Form, Modal, Row, Table } from 'react-bootstrap';
 import { CAMPUS, STATUTS, nomDomaine, nomNiveau, type Statut } from '@/lib/data';
 import type { Candidature } from '@/lib/db';
 import { appel, dateHeureFr } from '@/lib/client';
+import { lienGmail } from '@/lib/gmail';
 import { useToast } from '../ToastProvider';
 import ConfirmationModal from './ConfirmationModal';
 
@@ -75,7 +76,7 @@ export default function Candidatures({ candidatures, recharger }: { candidatures
             <Modal.Body>
               <dl className="fiche">
                 <dt>Reçue le</dt><dd>{dateHeureFr(sel.creeLe)}</dd>
-                <dt>E-mail</dt><dd><a href={`mailto:${sel.email}`}>{sel.email}</a></dd>
+                <dt>E-mail</dt><dd><a href={`mailto:${sel.email}`}>{sel.email}</a> · <a href={lienGmail(sel.email, 'CYGNOS : votre candidature', `Bonjour ${sel.nom},\n\n`)} target="_blank" rel="noopener noreferrer">Répondre dans Gmail</a></dd>
                 <dt>Téléphone</dt><dd><a href={`tel:${sel.telephone.replace(/[^\d+]/g, '')}`}>{sel.telephone}</a></dd>
                 <dt>Campus</dt><dd>{sel.campus}</dd>
                 <dt>Filière</dt><dd>{sel.filiere} ({sel.annee})</dd>

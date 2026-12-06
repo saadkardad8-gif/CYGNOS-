@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Button } from 'react-bootstrap';
 import type { MessageContact } from '@/lib/db';
 import { appel, dateHeureFr } from '@/lib/client';
+import { lienGmail } from '@/lib/gmail';
 import { useToast } from '../ToastProvider';
 import ConfirmationModal from './ConfirmationModal';
 
@@ -42,7 +43,8 @@ export default function MessagesAdmin({ messages, recharger }: { messages: Messa
             {ouvert === m.id && <p className="msg-texte">{m.message}</p>}
           </div>
           <div className="act flex-wrap">
-            <a className="btn btn-ligne btn-sm" href={`mailto:${encodeURIComponent(m.email).replace(/%40/g, '@')}?subject=${encodeURIComponent(`Re: ${m.sujet}`)}`}>Répondre</a>
+            <a className="btn btn-ligne btn-sm" href={lienGmail(m.email, `Re: ${m.sujet}`, `Bonjour ${m.nom},\n\n`)} target="_blank" rel="noopener noreferrer">Répondre dans Gmail</a>
+            <a className="btn btn-ligne btn-sm" href={`mailto:${encodeURIComponent(m.email).replace(/%40/g, '@')}?subject=${encodeURIComponent(`Re: ${m.sujet}`)}`}>Autre messagerie</a>
             <Button variant="ligne" size="sm" onClick={() => basculer(m)}>{m.lu ? 'Marquer non lu' : 'Marquer lu'}</Button>
             <Button variant="ligne" size="sm" onClick={() => setASupprimer(m)}>Supprimer</Button>
           </div>
