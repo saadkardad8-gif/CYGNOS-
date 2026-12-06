@@ -73,3 +73,10 @@ Les données personnelles des candidats sont dans `data/cygnos.db` : ce fichier 
 
 ## Auteur
 Projet du club CYGNOS – ISGA.
+
+## E-mails de confirmation (facultatif)
+
+Quand quelqu'un envoie une candidature ou un message de contact, le site peut lui envoyer un accusé de réception. Sans configuration, il n'envoie rien.
+Pour l'activer, créez un compte gratuit sur brevo.com, validez l'adresse d'expéditeur du club, créez une clé API (v3), puis ajoutez dans les variables de l'hébergeur :
+`BREVO_API_KEY`, `COURRIEL_EXPEDITEUR` (adresse validée) et `COURRIEL_REPONSE` (adresse du bureau qui reçoit les réponses).
+Plafonds : 100 e-mails par jour au total, 2 par jour vers une même adresse.

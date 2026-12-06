@@ -4,6 +4,7 @@ import { contactSchema, erreursParChamp } from '@/lib/validation';
 import { erreur, lireJson, origineOk, reponse } from '@/lib/api';
 import { cleDonneesOk } from '@/lib/chiffrement';
 import { ipDe, limiter } from '@/lib/limite';
+import { confirmerContact } from '@/lib/courriel';
 
 export const runtime = 'nodejs';
 
@@ -21,5 +22,6 @@ export async function POST(req: NextRequest) {
   if (!r.success) return reponse({ erreur: 'Le formulaire contient des erreurs.', erreurs: erreursParChamp(r.error) }, 400);
   if (r.data.site) return reponse({ ok: true }, 201); // robot : on fait semblant d’accepter
   ajouterMessage({ nom: r.data.nom, email: r.data.email, sujet: r.data.sujet, message: r.data.message });
+  void confirmerContact(r.data.nom, r.data.email, r.data.sujet); // e-mail de confirmation (facultatif, sans attendre)
   return reponse({ ok: true }, 201);
 }

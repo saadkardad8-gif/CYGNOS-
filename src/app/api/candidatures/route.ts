@@ -4,6 +4,7 @@ import { candidatureSchema, erreursParChamp } from '@/lib/validation';
 import { erreur, lireJson, origineOk, reponse } from '@/lib/api';
 import { cleDonneesOk } from '@/lib/chiffrement';
 import { ipDe, limiter } from '@/lib/limite';
+import { confirmerCandidature } from '@/lib/courriel';
 
 export const runtime = 'nodejs';
 
@@ -24,5 +25,6 @@ export async function POST(req: NextRequest) {
   void _c; void _s;
   const issue = ajouterCandidature(c);
   if (issue === 'doublon') return reponse({ erreur: 'Cette adresse e-mail a déjà été utilisée pour une candidature.', erreurs: { email: 'Une candidature avec cette adresse e-mail existe déjà.' } }, 409);
+  void confirmerCandidature(c.nom, c.email); // e-mail de confirmation (facultatif, sans attendre)
   return reponse({ ok: true }, 201);
 }
