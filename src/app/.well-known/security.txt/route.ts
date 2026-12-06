@@ -6,9 +6,7 @@ export const dynamic = 'force-dynamic';
 export function GET() {
   const expire = new Date(Date.now() + 365 * 24 * 3600 * 1000).toISOString();
   const corps = [
-    `Contact: ${SITE_URL}/securite`,
     `Contact: ${SITE_URL}/#contact`,
-    `Policy: ${SITE_URL}/securite`,
     `Expires: ${expire}`,
     'Preferred-Languages: fr, en',
     `Canonical: ${SITE_URL}/.well-known/security.txt`,
