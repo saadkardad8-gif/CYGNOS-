@@ -7,16 +7,6 @@ export default function PiedDePage() {
   return (
     <footer className="pied">
       <Container>
-        <div className="pied-appel">
-          <div>
-            <h2>Défendre commence ici.</h2>
-            <p>Rejoignez des étudiants qui s’entraînent, partagent et protègent. Aucun niveau minimum : on apprend ensemble.</p>
-          </div>
-          <div className="pied-appel-actions">
-            <a className="btn btn-primary btn-facette" href="#rejoindre">Rejoindre CYGNOS</a>
-            <a className="btn btn-ligne btn-facette" href="#contact">Nous écrire</a>
-          </div>
-        </div>
         <Newsletter />
         <Row className="gx-lg-5 gy-5">
           <Col lg={5}>

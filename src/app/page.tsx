@@ -5,7 +5,6 @@ import Domaines from '@/components/Domaines';
 import Actualites from '@/components/Actualites';
 import Evenements from '@/components/Evenements';
 import Faq from '@/components/Faq';
-import Rebours from '@/components/Rebours';
 import Arene from '@/components/Arene';
 import Ressources from '@/components/Ressources';
 import Contact from '@/components/Contact';
@@ -39,7 +38,6 @@ export default function Accueil() {
       <BarreNavigation />
       <main id="contenu">
         <Heros />
-        <Rebours />
         <APropos />
         <Domaines />
         <Actualites actualites={listerActualites(true, 6)} />
