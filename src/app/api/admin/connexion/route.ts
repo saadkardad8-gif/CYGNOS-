@@ -1,16 +1,12 @@
 import { NextRequest } from 'next/server';
-import { randomBytes } from 'node:crypto';
 import { adminConfigure, comptesIndividuelsActifs, COOKIE_SESSION, creerJeton, optionsCookie, verifierCompteAdmin } from '@/lib/auth';
 import { erreur, journaliser, lireJson, origineOk, reponse } from '@/lib/api';
-import { compterEchecsConnexion, effacerEchecsConnexion, lireCompteAdminParIdentifiant, noterAppareil, noterEchecConnexion } from '@/lib/db';
+import { compterEchecsConnexion, effacerEchecsConnexion, lireCompteAdminParIdentifiant, noterEchecConnexion } from '@/lib/db';
 import { empreinteCle } from '@/lib/chiffrement';
 import { verifierSecondFacteur } from '@/lib/secondfacteur';
 import { ipDe, limiter, reinitialiser } from '@/lib/limite';
 import { compteAdminAutorise } from '@/lib/acces';
 import { preparerComptesPrevus } from '@/lib/provision';
-import { alerterNouvelAppareil, decrireAppareil } from '@/lib/courriel';
-
-const COOKIE_APPAREIL = 'cygnos_appareil';
 
 export async function POST(req: NextRequest) {
   if (!origineOk(req)) return erreur('Requête refusée : origine non autorisée.', 403);
@@ -30,8 +26,6 @@ export async function POST(req: NextRequest) {
   let compteId: string | undefined;
   let versionSession = 0;
   let cleCompteAppareil = '';
-  let alerteAppareil: { email: string; nom: string } | null = null;
-  let idAppareil = '';
   if (individuel) {
     const identifiant = typeof corps?.identifiant === 'string' ? corps.identifiant.trim() : '';
     if (!identifiant || !saisi) return erreur('E-mail et mot de passe requis.', 401);
@@ -64,13 +58,6 @@ export async function POST(req: NextRequest) {
     reinitialiser(cleCompte);
     compteId = compte.id;
     versionSession = compte.versionSession;
-    // Appareil : un témoin aléatoire propre à ce navigateur. Un appareil jamais vu pour ce compte déclenche un e-mail d'alerte (le tout premier est enregistré sans alerte).
-    const recu = req.cookies.get(COOKIE_APPAREIL)?.value ?? '';
-    idAppareil = /^[0-9a-f]{32}$/.test(recu) ? recu : randomBytes(16).toString('hex');
-    if (noterAppareil(compte.id, empreinteCle('appareil', idAppareil)) === 'nouveau') {
-      journaliser(req, 'connexion_nouvel_appareil', compte.id, compte.id);
-      alerteAppareil = { email: compte.email || identifiant, nom: compte.nom };
-    }
   }
 
   reinitialiser(cle);
@@ -78,7 +65,5 @@ export async function POST(req: NextRequest) {
   journaliser(req, 'connexion_reussie', compteId ?? '', compteId ?? 'demarrage');
   const res = reponse({ ok: true });
   res.cookies.set(COOKIE_SESSION, creerJeton(compteId, !individuel, versionSession, souvenir), optionsCookie(souvenir));
-  if (idAppareil) res.cookies.set(COOKIE_APPAREIL, idAppareil, { ...optionsCookie(), maxAge: 365 * 24 * 3600 });
-  if (alerteAppareil) void alerterNouvelAppareil(alerteAppareil.email, alerteAppareil.nom, decrireAppareil(req.headers.get('user-agent') ?? ''), ipDe(req));
   return res;
 }

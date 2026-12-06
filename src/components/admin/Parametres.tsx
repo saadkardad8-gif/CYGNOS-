@@ -7,7 +7,7 @@ import ConfirmationModal from './ConfirmationModal';
 type Evt = { seq: number; creeLe: string; acteur: string; action: string };
 type Etat = { evenements: Evt[]; integrite: { ok: boolean; total: number; erreurAu?: number } };
 const ACTIONS: Record<string, string> = {
-  connexion_reussie: 'Connexion réussie', connexion_nouvel_appareil: 'Connexion depuis un nouvel appareil', connexion_echec: 'Connexion refusée', connexion_bloquee: 'Connexion bloquée (trop d’échecs)', deconnexion: 'Déconnexion',
+  connexion_reussie: 'Connexion réussie', connexion_echec: 'Connexion refusée', connexion_bloquee: 'Connexion bloquée (trop d’échecs)', deconnexion: 'Déconnexion',
   premier_compte_cree: 'Premier compte créé', initialisation_echec: 'Initialisation refusée', compte_cree: 'Compte créé', compte_supprime: 'Compte supprimé',
   membre_cree: 'Membre ajouté', membre_modifie: 'Membre modifié', membre_supprime: 'Membre supprimé', equipe_importee: 'Bureau importé',
   candidature_nouvelle: 'Statut : nouvelle', candidature_en_cours: 'Statut : en cours', candidature_acceptee: 'Statut : acceptée', candidature_refusee: 'Statut : refusée',
