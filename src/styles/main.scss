@@ -509,6 +509,7 @@ button.membre-clic { border: 0; width: 100%; text-align: left; color: inherit; f
     span { margin-top: 6px; font: 400 0.78rem var(--font-mono); color: $brume; } }
   .rebours-titre { margin: 0 0 4px; font: 700 1.25rem/1.15 var(--font-titre); text-transform: uppercase; letter-spacing: 0.06em; }
   .rebours-detail { margin: 0; color: $brume; font-size: 0.95rem; max-width: 36em; time { color: $os; } }
+  .rebours-agenda { margin: 8px 0 0; font-size: 0.88rem; color: $brume; a { font-weight: 600; } }
   .rebours-lien { font-size: 0.92rem; font-weight: 600; white-space: nowrap; } }
 @media (max-width: 620px) { .rebours-carte { grid-template-columns: auto minmax(0, 1fr); gap: 16px 20px; padding: 18px 18px; .rebours-lien { grid-column: 1 / -1; } .rebours-chiffre b { font-size: 2.3rem; } } }
 
