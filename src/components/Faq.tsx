@@ -1,32 +1,28 @@
 import { Col, Container, Row } from 'react-bootstrap';
-import { FAQ, faqStructuree } from '@/lib/faq';
+import type { QuestionFaq as Question } from '@/lib/db';
 import QuestionFaq from './QuestionFaq';
 import ReponseFaq from './ReponseFaq';
 
-export default function Faq({ questionClub }: { questionClub: string }) {
+/** FAQ : le club pose des questions, chaque visiteur écrit sa réponse dans un champ (aucune réponse toute faite). */
+export default function Faq({ questions }: { questions: Question[] }) {
   return (
     <section className="sec" id="faq" data-section="faq" aria-labelledby="t-faq">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqStructuree()) }} />
       <Container>
         <Row className="gx-lg-5 gy-5">
           <Col lg={4}>
             <div className="colonne-fixe">
               <h2 className="h2" id="t-faq">Questions fréquentes</h2>
-              <p className="chapo">Tout ce qu’il faut savoir avant de rejoindre CYGNOS.</p>
+              <p className="chapo">Ouvrez une question et écrivez votre réponse : le bureau les lit toutes.</p>
               <a className="btn btn-primary btn-facette mt-4" href="#rejoindre">Envoyer ma candidature</a>
             </div>
           </Col>
           <Col lg={8}>
-            {questionClub && <ReponseFaq question={questionClub} />}
             <QuestionFaq />
             <div className="faq">
-              {FAQ.map(({ id, q, r, lien }) => (
-                <details key={id} name="faq" id={`faq-${id}`}>
-                  <summary>{q}</summary>
-                  <div className="faq-reponse">
-                    <p>{r}</p>
-                    {lien && <a href={lien.href}>{lien.texte}</a>}
-                  </div>
+              {questions.map(q => (
+                <details key={q.id} name="faq" id={`faq-${q.id}`}>
+                  <summary>{q.question}</summary>
+                  <div className="faq-reponse"><ReponseFaq questionId={q.id} /></div>
                 </details>
               ))}
             </div>

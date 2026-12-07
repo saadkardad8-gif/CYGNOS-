@@ -2,6 +2,7 @@ import Database from 'better-sqlite3';
 import { chmodSync, existsSync, mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { randomUUID } from 'node:crypto';
+import { QUESTIONS_FAQ_DEFAUT, QUESTION_CLUB_DEFAUT } from './faq';
 import { DOMAINES, EQUIPE_DEFAUT, EVENEMENTS_DEFAUT, THEMES_SONDAGE_DEFAUT, type Difficulte, type Statut } from './data';
 import { ROLE_IDS, type RoleAcces } from './roles';
 
@@ -25,6 +26,8 @@ export type Evenement = { id: string; titre: string; type: string; date: string;
 export type EvenementListe = Evenement & { inscrits: number };
 export type Inscrit = { id: string; nom: string; email: string; creeLe: string };
 export type ReponseFaq = { id: string; creeLe: string; texte: string };
+export type QuestionFaq = { id: string; question: string };
+export type QuestionFaqAdmin = QuestionFaq & { reponses: ReponseFaq[] };
 export type OptionSondage = { id: string; libelle: string; actif: boolean; votes: number };
 export type Membre = { id: string; nom: string; role: string; prenom?: string; email?: string; presentation?: string };
 export type CompteAdmin = { id: string; membreId: string; nom: string; role: string; identifiant: string; email: string; creeLe: string; roleAcces: RoleAcces; totpActif: boolean };
@@ -206,7 +209,11 @@ const SCHEMA = `
   );
 
   /* Réponses anonymes des visiteurs à la question posée par le club dans la FAQ. Le texte est chiffré. */
-  CREATE TABLE IF NOT EXISTS faq_reponses (id TEXT PRIMARY KEY, cree_le TEXT NOT NULL, texte TEXT NOT NULL);
+  CREATE TABLE IF NOT EXISTS faq_questions (id TEXT PRIMARY KEY, question TEXT NOT NULL, ordre INTEGER NOT NULL DEFAULT 0);
+  CREATE TABLE IF NOT EXISTS faq_reponses (
+    id TEXT PRIMARY KEY, cree_le TEXT NOT NULL, texte TEXT NOT NULL,
+    question_id TEXT REFERENCES faq_questions(id) ON DELETE CASCADE
+  );
 
   CREATE TABLE IF NOT EXISTS meta (cle TEXT PRIMARY KEY, valeur TEXT NOT NULL);
 `;
@@ -222,6 +229,10 @@ function ajouterStatutLe(db: Database.Database) {
   })();
 }
 /** Nombre de places des événements (inscription en ligne) : colonne ajoutée aux bases existantes, 0 = pas d'inscription. */
+function ajouterQuestionIdFaq(db: Database.Database) {
+  const colonnes = (db.prepare('PRAGMA table_info(faq_reponses)').all() as { name: string }[]).map(c => c.name);
+  if (colonnes.length && !colonnes.includes('question_id')) db.exec('ALTER TABLE faq_reponses ADD COLUMN question_id TEXT REFERENCES faq_questions(id) ON DELETE CASCADE');
+}
 function ajouterPlaces(db: Database.Database) {
   const colonnes = (db.prepare('PRAGMA table_info(evenements)').all() as { name: string }[]).map(c => c.name);
   if (colonnes.length && !colonnes.includes('places')) db.exec('ALTER TABLE evenements ADD COLUMN places INTEGER NOT NULL DEFAULT 0');
@@ -307,6 +318,7 @@ function ouvrir(): Database.Database {
   ajouterColonnesComptes(db);
   ajouterColonnesEquipe(db);
   db.exec(SCHEMA);
+  ajouterQuestionIdFaq(db); // faq_reponses existe peut-être déjà (déploiement précédent) sans la colonne question_id
   ajouterPlaces(db);
   ajouterStatutLe(db); // après la création des tables : une base neuve a d'abord besoin de sa table candidatures
   const domaine = db.prepare('INSERT OR IGNORE INTO domaines (id, libelle, titre) VALUES (?,?,?)');
@@ -331,6 +343,19 @@ function ouvrir(): Database.Database {
       const maintenant = new Date().toISOString();
       THEMES_SONDAGE_DEFAUT.forEach((t, i) => io.run(randomUUID(), t, i, maintenant));
       db.prepare("INSERT INTO meta (cle, valeur) VALUES ('amorce_sondage_v1', '1')").run();
+    })();
+  }
+  // Questions de départ de la FAQ (sans réponse). L'ancienne « question du club » devient la première question et garde ses réponses.
+  if (!db.prepare("SELECT 1 FROM meta WHERE cle = 'amorce_faq_v2'").get()) {
+    db.transaction(() => {
+      const iq = db.prepare('INSERT INTO faq_questions (id, question, ordre) VALUES (?,?,?)');
+      const ancienne = ((db.prepare("SELECT valeur FROM meta WHERE cle = 'faq_question'").get() as { valeur: string } | undefined)?.valeur ?? '').trim();
+      const idClub = randomUUID();
+      const premiere = ancienne || QUESTION_CLUB_DEFAUT;
+      iq.run(idClub, premiere, 0);
+      db.prepare('UPDATE faq_reponses SET question_id = ? WHERE question_id IS NULL').run(idClub);
+      QUESTIONS_FAQ_DEFAUT.filter(q => q !== premiere && q !== QUESTION_CLUB_DEFAUT).forEach((q, i) => iq.run(randomUUID(), q, i + 1));
+      db.prepare("INSERT INTO meta (cle, valeur) VALUES ('amorce_faq_v2', '1')").run();
     })();
   }
   if (!db.prepare("SELECT 1 FROM meta WHERE cle = 'amorce_v3'").get()) {
@@ -873,19 +898,34 @@ export const modifierRessource = (id: string, r: Omit<Ressource, 'id'>) =>
   db().prepare('UPDATE ressources SET titre = ?, url = ?, categorie = ?, type = ?, niveau = ?, description = ? WHERE id = ?').run(r.titre, r.url, r.categorie, r.type, r.niveau, r.description, id).changes > 0;
 export const supprimerRessource = (id: string) => db().prepare('DELETE FROM ressources WHERE id = ?').run(id).changes > 0;
 
-/* ---------- Question du club dans la FAQ et réponses des visiteurs ---------- */
-export const QUESTION_FAQ_DEFAUT = 'Pourquoi voulez-vous rejoindre CYGNOS ?';
-/** La question est modifiable par le bureau ; vide = le bloc est caché sur le site. */
-export const lireQuestionFaq = () => lireMeta('faq_question') ?? QUESTION_FAQ_DEFAUT;
-export const ecrireQuestionFaq = (q: string) => ecrireMeta('faq_question', q);
-export function ajouterReponseFaq(texte: string) {
+/* ---------- FAQ : questions du club et réponses écrites par les visiteurs ---------- */
+export const listerQuestionsFaq = (): QuestionFaq[] => db().prepare('SELECT id, question FROM faq_questions ORDER BY ordre ASC, rowid ASC').all() as QuestionFaq[];
+export function creerQuestionFaq(question: string) {
   const id = randomUUID();
-  db().prepare('INSERT INTO faq_reponses (id, cree_le, texte) VALUES (?,?,?)').run(id, new Date().toISOString(), chiffrer(texte, `faq_reponses.texte.${id}`));
+  const ordre = (db().prepare('SELECT COALESCE(MAX(ordre), -1) + 1 AS o FROM faq_questions').get() as { o: number }).o;
+  db().prepare('INSERT INTO faq_questions (id, question, ordre) VALUES (?,?,?)').run(id, question, ordre);
   return id;
 }
-export const listerReponsesFaq = (): ReponseFaq[] =>
-  (db().prepare('SELECT id, cree_le, texte FROM faq_reponses ORDER BY cree_le DESC').all() as { id: string; cree_le: string; texte: string }[])
-    .map(r => ({ id: r.id, creeLe: r.cree_le, texte: dechiffrer(r.texte, `faq_reponses.texte.${r.id}`) }));
+export const modifierQuestionFaq = (id: string, question: string) => db().prepare('UPDATE faq_questions SET question = ? WHERE id = ?').run(question, id).changes > 0;
+/** Supprime la question et, avec elle, toutes les réponses reçues. */
+export const supprimerQuestionFaq = (id: string) => db().prepare('DELETE FROM faq_questions WHERE id = ?').run(id).changes > 0;
+/** Faux si la question n'existe plus. */
+export function ajouterReponseFaq(questionId: string, texte: string): boolean {
+  if (!db().prepare('SELECT 1 FROM faq_questions WHERE id = ?').get(questionId)) return false;
+  const id = randomUUID();
+  db().prepare('INSERT INTO faq_reponses (id, cree_le, texte, question_id) VALUES (?,?,?,?)').run(id, new Date().toISOString(), chiffrer(texte, `faq_reponses.texte.${id}`), questionId);
+  return true;
+}
+export function listerQuestionsFaqAdmin(): QuestionFaqAdmin[] {
+  const lignes = db().prepare('SELECT id, cree_le, texte, question_id FROM faq_reponses WHERE question_id IS NOT NULL ORDER BY cree_le DESC').all() as { id: string; cree_le: string; texte: string; question_id: string }[];
+  const parQuestion = new Map<string, ReponseFaq[]>();
+  for (const r of lignes) {
+    const l = parQuestion.get(r.question_id) ?? [];
+    l.push({ id: r.id, creeLe: r.cree_le, texte: dechiffrer(r.texte, `faq_reponses.texte.${r.id}`) });
+    parQuestion.set(r.question_id, l);
+  }
+  return listerQuestionsFaq().map(q => ({ ...q, reponses: parQuestion.get(q.id) ?? [] }));
+}
 export const supprimerReponseFaq = (id: string) => db().prepare('DELETE FROM faq_reponses WHERE id = ?').run(id).changes > 0;
 /** Efface les réponses de plus de `jours` jours : on ne garde pas de texte libre indéfiniment. */
 export const purgerReponsesFaq = (jours = 180) =>

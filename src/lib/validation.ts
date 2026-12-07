@@ -50,13 +50,14 @@ export const inscriptionEvenementSchema = z.object({
   site: z.string().optional() // champ piège anti-robots : doit rester vide
 });
 
-/** Réponse d'un visiteur à la question du club dans la FAQ (anonyme). */
+/** Réponse d'un visiteur à une question de la FAQ (anonyme). */
 export const reponseFaqSchema = z.object({
+  questionId: z.string({ error: 'Question introuvable.' }).uuid('Question introuvable.'),
   reponse: texte(5, 500, 'Votre réponse doit contenir au moins 5 caractères.', 'Votre réponse ne peut pas dépasser 500 caractères.'),
   site: z.string().optional() // champ piège anti-robots : doit rester vide
 });
 export const questionFaqSchema = z.object({
-  question: z.string({ error: 'Valeur invalide.' }).trim().max(200, 'La question ne peut pas dépasser 200 caractères.')
+  question: texte(5, 200, 'Saisissez une question d’au moins 5 caractères.', 'La question ne peut pas dépasser 200 caractères.')
 });
 
 /** Vote du sondage : jusqu'à 3 thèmes et une idée libre ; au moins l'un des deux. */
