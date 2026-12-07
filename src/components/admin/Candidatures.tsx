@@ -1,5 +1,5 @@
 'use client';
-import { useMemo, useState } from 'react';
+import { Fragment, useMemo, useState } from 'react';
 import { Button, Col, Form, Modal, Row, Table } from 'react-bootstrap';
 import { CAMPUS, STATUTS, nomDomaine, nomNiveau, type Statut } from '@/lib/data';
 import type { Candidature } from '@/lib/db';
@@ -84,6 +84,14 @@ export default function Candidatures({ candidatures, recharger }: { candidatures
                 <dt>Domaines</dt><dd>{sel.domaines.map(nomDomaine).join(', ') || '—'}</dd>
                 <dt>Motivation</dt><dd>{sel.motivation}</dd>
               </dl>
+              {sel.reponses.length > 0 && (
+                <>
+                  <h3 className="h6 mt-4">Réponses aux questions du club</h3>
+                  <dl className="fiche">
+                    {sel.reponses.map((r, i) => <Fragment key={i}><dt>{r.question}</dt><dd style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{r.texte}</dd></Fragment>)}
+                  </dl>
+                </>
+              )}
               <Form.Group className="mt-4" controlId="d-statut">
                 <Form.Label>Statut de la candidature</Form.Label>
                 <Form.Select value={sel.statut} onChange={e => changerStatut(sel, e.target.value)}>{Object.entries(STATUTS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Form.Select>

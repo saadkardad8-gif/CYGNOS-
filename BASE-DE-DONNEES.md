@@ -29,8 +29,8 @@ evenements          journal_audit              echecs_connexion         meta
 | `candidatures` | Demandes d'adhésion. Nom, e-mail, téléphone et motivation sont **chiffrés**. |
 | `newsletter` | Abonnés à la newsletter. L'e-mail est **chiffré**. Une inscription non confirmée est effacée au bout de 14 jours ; une désinscription supprime la ligne. |
 | `inscriptions_evenement` | Inscriptions « Je participe » (`evenements.places` > 0 ouvre les inscriptions). Nom et e-mail **chiffrés**, un seul inscrit par adresse et par événement, effacées avec l'événement et 60 jours après sa date. |
-| `faq_questions` | Questions de la FAQ du site (aucune réponse toute faite). |
-| `faq_reponses` | Réponses anonymes des visiteurs, une par question (`question_id`). Texte **chiffré**, effacé au bout de 180 jours. Plus d’onglet admin : elles ne sont lisibles que dans la sauvegarde JSON. |
+| `faq_questions` | Questions du club posées dans le formulaire de candidature (modifiables en base). |
+| `faq_reponses` | Réponses aux questions du club, liées à la candidature (`candidature_id`, supprimées avec elle) et lisibles dans Admin > Candidatures. Texte **chiffré**. Les anciennes réponses anonymes (sans candidature) sont effacées au bout de 180 jours. |
 | `sondage_options`, `sondage_bulletins`, `sondage_votes` | Sondage « Quel atelier voulez-vous ? ». Aucun nom ni e-mail : un bulletin par navigateur, identifié par une empreinte à clé du cookie `cygnos_votant` (jamais l'adresse IP). Résultats visibles uniquement dans l'administration. |
 | `domaines` | Les 8 domaines de la cybersécurité : hacking éthique, sécurité réseau, cryptographie, sécurité web, forensique, OSINT, rétro-ingénierie, gouvernance. |
 | `candidature_domaines` | Relie chaque candidature aux domaines qui l'intéressent (un candidat peut en choisir plusieurs). |

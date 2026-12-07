@@ -2,15 +2,19 @@
 import { useState } from 'react';
 import { Button, Col, Container, Form, Row } from 'react-bootstrap';
 import { ANNEES, CAMPUS, DOMAINES, NIVEAUX } from '@/lib/data';
+import type { QuestionFaq } from '@/lib/db';
+import { QUESTION_CLUB_DEFAUT } from '@/lib/faq';
 import { candidatureSchema, erreursParChamp, type Erreurs } from '@/lib/validation';
 import { useToast } from './ToastProvider';
 
-type Valeurs = { nom: string; email: string; telephone: string; campus: string; filiere: string; annee: string; niveau: string; motivation: string; question: string; newsletter: boolean; domaines: string[]; consent: boolean; site: string };
-const VIDE: Valeurs = { nom: '', email: '', telephone: '', campus: '', filiere: '', annee: '', niveau: '', motivation: '', question: '', newsletter: false, domaines: [], consent: false, site: '' };
+type Valeurs = { nom: string; email: string; telephone: string; campus: string; filiere: string; annee: string; niveau: string; motivation: string; question: string; reponses: Record<string, string>; newsletter: boolean; domaines: string[]; consent: boolean; site: string };
+const VIDE: Valeurs = { nom: '', email: '', telephone: '', campus: '', filiere: '', annee: '', niveau: '', motivation: '', question: '', reponses: {}, newsletter: false, domaines: [], consent: false, site: '' };
 const ORDRE = ['nom', 'email', 'telephone', 'campus', 'filiere', 'annee', 'niveau', 'motivation', 'domaines', 'question', 'consent'] as const;
 const IDS: Record<string, string> = { nom: 'f-nom', email: 'f-email', telephone: 'f-tel', campus: 'f-campus', filiere: 'f-filiere', annee: 'f-annee', niveau: 'f-niveau', motivation: 'f-motivation', domaines: 'f-domaines', question: 'f-question', consent: 'f-consent' };
 
-export default function Candidature() {
+export default function Candidature({ questions }: { questions: QuestionFaq[] }) {
+  // La question « Pourquoi voulez-vous rejoindre » existe déjà dans le formulaire (motivation) : on ne la pose pas deux fois.
+  const questionsClub = questions.filter(q => q.question !== QUESTION_CLUB_DEFAUT);
   const notifier = useToast();
   const [v, setV] = useState<Valeurs>(VIDE);
   const [err, setErr] = useState<Erreurs>({});
@@ -120,6 +124,23 @@ export default function Candidature() {
                         {err.domaines && <div className="erreur-champ" id="e-domaines" role="alert">{err.domaines}</div>}
                       </fieldset>
                     </Col>
+                    {questionsClub.length > 0 && (
+                      <Col xs={12}>
+                        <fieldset className="questions-club">
+                          <legend className="form-label fs-6 mb-1" style={{ fontWeight: 500 }}>Questions du club (facultatif)</legend>
+                          <p className="text-brume mb-3"><small>Répondez à celles qui vous parlent, avec vos mots : le bureau lira vos réponses avec votre candidature.</small></p>
+                          <div className="d-grid gap-3">
+                            {questionsClub.map(q => (
+                              <Form.Group controlId={`rep-${q.id}`} key={q.id}>
+                                <Form.Label>{q.question}</Form.Label>
+                                <Form.Control as="textarea" rows={2} maxLength={500} value={v.reponses[q.id] ?? ''}
+                                  onChange={e => changer('reponses', { ...v.reponses, [q.id]: e.target.value })} />
+                              </Form.Group>
+                            ))}
+                          </div>
+                        </fieldset>
+                      </Col>
+                    )}
                     <Col xs={12}>
                       {champ('question', 'Une question pour le bureau ? (facultatif)', { as: 'textarea', rows: 3, maxLength: 1000, placeholder: 'Écrivez-la ici : le bureau vous répondra par e-mail.' })}
                     </Col>

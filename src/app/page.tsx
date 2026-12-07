@@ -4,7 +4,6 @@ import APropos from '@/components/APropos';
 import Domaines from '@/components/Domaines';
 import Actualites from '@/components/Actualites';
 import Evenements from '@/components/Evenements';
-import Faq from '@/components/Faq';
 import Quiz from '@/components/Quiz';
 import Sondage from '@/components/Sondage';
 import Arene from '@/components/Arene';
@@ -55,8 +54,7 @@ export default async function Accueil() {
         <Ressources ressources={listerRessources()} />
         <CyberLab />
         <Equipe equipe={listerEquipe()} />
-        <Faq questions={listerQuestionsFaq()} />
-        <Candidature />
+        <Candidature questions={listerQuestionsFaq()} />
       </main>
       <PiedDePage />
       <Inclinaison />

@@ -20,7 +20,11 @@ import { chiffrer, dechiffrer, empreinteCle, indexEmail, signerJournal } from '.
 export type Candidature = {
   id: string; creeLe: string; statut: Statut; nom: string; email: string; telephone: string;
   campus: string; filiere: string; annee: string; niveau: string; motivation: string; domaines: string[];
+  /** Réponses écrites aux questions du club (formulaire de candidature). */
+  reponses: { question: string; texte: string }[];
 };
+/** Candidature à enregistrer : les réponses sont indexées par l'identifiant de la question. */
+export type NouvelleCandidature = Omit<Candidature, 'id' | 'creeLe' | 'statut' | 'reponses'> & { reponses?: Record<string, string> };
 /** `places` : nombre de places à l'inscription en ligne (0 = pas d'inscription). */
 export type Evenement = { id: string; titre: string; type: string; date: string; lieu: string; description: string; places: number };
 export type EvenementListe = Evenement & { inscrits: number };
@@ -212,7 +216,8 @@ const SCHEMA = `
   CREATE TABLE IF NOT EXISTS faq_questions (id TEXT PRIMARY KEY, question TEXT NOT NULL, ordre INTEGER NOT NULL DEFAULT 0);
   CREATE TABLE IF NOT EXISTS faq_reponses (
     id TEXT PRIMARY KEY, cree_le TEXT NOT NULL, texte TEXT NOT NULL,
-    question_id TEXT REFERENCES faq_questions(id) ON DELETE CASCADE
+    question_id TEXT REFERENCES faq_questions(id) ON DELETE CASCADE,
+    candidature_id TEXT REFERENCES candidatures(id) ON DELETE CASCADE
   );
 
   CREATE TABLE IF NOT EXISTS meta (cle TEXT PRIMARY KEY, valeur TEXT NOT NULL);
@@ -232,6 +237,7 @@ function ajouterStatutLe(db: Database.Database) {
 function ajouterQuestionIdFaq(db: Database.Database) {
   const colonnes = (db.prepare('PRAGMA table_info(faq_reponses)').all() as { name: string }[]).map(c => c.name);
   if (colonnes.length && !colonnes.includes('question_id')) db.exec('ALTER TABLE faq_reponses ADD COLUMN question_id TEXT REFERENCES faq_questions(id) ON DELETE CASCADE');
+  if (colonnes.length && !colonnes.includes('candidature_id')) db.exec('ALTER TABLE faq_reponses ADD COLUMN candidature_id TEXT REFERENCES candidatures(id) ON DELETE CASCADE');
 }
 function ajouterPlaces(db: Database.Database) {
   const colonnes = (db.prepare('PRAGMA table_info(evenements)').all() as { name: string }[]).map(c => c.name);
@@ -261,7 +267,7 @@ function ajouterColonnesComptes(db: Database.Database) {
 
 
 function inserer(db: Database.Database, id: string, creeLe: string, statut: string, consentementLe: string,
-  c: Omit<Candidature, 'id' | 'creeLe' | 'statut'>) {
+  c: NouvelleCandidature) {
   db.prepare(`INSERT INTO candidatures (id, cree_le, statut, nom, email, telephone, email_idx, campus, filiere, annee, niveau, motivation, consentement_le)
     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(
     id, creeLe, statut,
@@ -269,6 +275,13 @@ function inserer(db: Database.Database, id: string, creeLe: string, statut: stri
     indexEmail(c.email), c.campus, c.filiere, c.annee, c.niveau, chiffrer(c.motivation, `candidatures.motivation.${id}`), consentementLe);
   const lien = db.prepare('INSERT OR IGNORE INTO candidature_domaines (candidature_id, domaine_id) VALUES (?,?)');
   for (const d of c.domaines) lien.run(id, d);
+  const questionExiste = db.prepare('SELECT 1 FROM faq_questions WHERE id = ?');
+  const rep = db.prepare('INSERT INTO faq_reponses (id, cree_le, texte, question_id, candidature_id) VALUES (?,?,?,?,?)');
+  for (const [questionId, texte] of Object.entries(c.reponses ?? {})) {
+    if (!texte || !questionExiste.get(questionId)) continue;
+    const rid = randomUUID();
+    rep.run(rid, creeLe, chiffrer(texte, `faq_reponses.texte.${rid}`), questionId, id);
+  }
 }
 
 /** Reprend le contenu de l'ancienne base (data/cygnos.db, version 1) dans la nouvelle, avec chiffrement des candidatures. */
@@ -441,7 +454,14 @@ export function listerCandidatures(): Candidature[] {
   for (const l of db().prepare('SELECT candidature_id AS c, domaine_id AS d FROM candidature_domaines ORDER BY domaine_id').all() as { c: string; d: string }[]) {
     (domaines.get(l.c) ?? domaines.set(l.c, []).get(l.c)!).push(l.d);
   }
+  const reponses = new Map<string, { question: string; texte: string }[]>();
+  for (const r of db().prepare(`SELECT r.id, r.candidature_id AS c, q.question FROM faq_reponses r JOIN faq_questions q ON q.id = r.question_id
+    WHERE r.candidature_id IS NOT NULL ORDER BY q.ordre, q.rowid`).all() as { id: string; c: string; question: string }[]) {
+    const texte = dechiffrer((db().prepare('SELECT texte FROM faq_reponses WHERE id = ?').get(r.id) as { texte: string }).texte, `faq_reponses.texte.${r.id}`);
+    (reponses.get(r.c) ?? reponses.set(r.c, []).get(r.c)!).push({ question: r.question, texte });
+  }
   return lignes.map(l => ({
+    reponses: reponses.get(l.id) ?? [],
     id: l.id, creeLe: l.cree_le, statut: l.statut, campus: l.campus, filiere: l.filiere, annee: l.annee, niveau: l.niveau,
     nom: dechiffrer(l.nom, `candidatures.nom.${l.id}`), email: dechiffrer(l.email, `candidatures.email.${l.id}`),
     telephone: dechiffrer(l.telephone, `candidatures.telephone.${l.id}`), motivation: dechiffrer(l.motivation, `candidatures.motivation.${l.id}`),
@@ -449,7 +469,7 @@ export function listerCandidatures(): Candidature[] {
   }));
 }
 
-export function ajouterCandidature(c: Omit<Candidature, 'id' | 'creeLe' | 'statut'>): 'ok' | 'doublon' {
+export function ajouterCandidature(c: NouvelleCandidature): 'ok' | 'doublon' {
   try {
     const maintenant = new Date().toISOString();
     db().transaction(() => inserer(db(), randomUUID(), maintenant, 'nouvelle', maintenant, c))();
@@ -917,7 +937,7 @@ export function ajouterReponseFaq(questionId: string, texte: string): boolean {
   return true;
 }
 export function listerQuestionsFaqAdmin(): QuestionFaqAdmin[] {
-  const lignes = db().prepare('SELECT id, cree_le, texte, question_id FROM faq_reponses WHERE question_id IS NOT NULL ORDER BY cree_le DESC').all() as { id: string; cree_le: string; texte: string; question_id: string }[];
+  const lignes = db().prepare('SELECT id, cree_le, texte, question_id FROM faq_reponses WHERE question_id IS NOT NULL AND candidature_id IS NULL ORDER BY cree_le DESC').all() as { id: string; cree_le: string; texte: string; question_id: string }[];
   const parQuestion = new Map<string, ReponseFaq[]>();
   for (const r of lignes) {
     const l = parQuestion.get(r.question_id) ?? [];
@@ -929,4 +949,4 @@ export function listerQuestionsFaqAdmin(): QuestionFaqAdmin[] {
 export const supprimerReponseFaq = (id: string) => db().prepare('DELETE FROM faq_reponses WHERE id = ?').run(id).changes > 0;
 /** Efface les réponses de plus de `jours` jours : on ne garde pas de texte libre indéfiniment. */
 export const purgerReponsesFaq = (jours = 180) =>
-  db().prepare('DELETE FROM faq_reponses WHERE cree_le < ?').run(new Date(Date.now() - jours * 86400000).toISOString()).changes;
+  db().prepare('DELETE FROM faq_reponses WHERE candidature_id IS NULL AND cree_le < ?').run(new Date(Date.now() - jours * 86400000).toISOString()).changes;
