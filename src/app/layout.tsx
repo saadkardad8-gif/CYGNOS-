@@ -35,7 +35,11 @@ export const viewport: Viewport = { themeColor: '#070c18', width: 'device-width'
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="fr" data-bs-theme="dark" className={`${titre.variable} ${corps.variable} ${mono.variable}`}>
+    <html lang="fr" data-bs-theme="dark" suppressHydrationWarning className={`${titre.variable} ${corps.variable} ${mono.variable}`}>
+      <head>
+        {/* Applique le thème clair choisi avant l'affichage, pour éviter un flash sombre. */}
+        <script dangerouslySetInnerHTML={{ __html: "try{if(localStorage.getItem('cygnos-theme')==='light')document.documentElement.dataset.theme='light'}catch(e){}" }} />
+      </head>
       <body suppressHydrationWarning>
         <a className="passer-au-contenu" href="#contenu">Aller au contenu principal</a>
         <ToastProvider>

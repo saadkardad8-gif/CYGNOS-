@@ -1,4 +1,5 @@
 'use client';
+import BoutonTheme from '../BoutonTheme';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -123,6 +124,7 @@ export default function AdminApp({ moiInitial }: { moiInitial: Moi }) {
             </select>
           </label>
           {majLe && <small className="text-brume" role="status">Dernière mise à jour : {majLe.toLocaleTimeString('fr-FR')}</small>}
+          <BoutonTheme />
           <Link className="btn btn-ligne btn-sm" href="/">Voir le site</Link>
           <Button variant="ligne" size="sm" onClick={deconnecter}>Se déconnecter</Button>
         </div>

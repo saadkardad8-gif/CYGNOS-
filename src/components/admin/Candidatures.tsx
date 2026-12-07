@@ -19,8 +19,9 @@ export default function Candidatures({ candidatures, recharger }: { candidatures
   const liste = useMemo(() => {
     const t = q.trim().toLowerCase();
     return candidatures.filter(c => (!statut || c.statut === statut) && (!campus || c.campus === campus) &&
-      (!t || [c.nom, c.email, c.telephone, c.filiere].some(v => v.toLowerCase().includes(t))));
+      (!t || [c.nom, c.email, c.telephone, c.filiere, c.motivation, ...c.reponses.map(r => r.texte)].some(v => v.toLowerCase().includes(t))));
   }, [candidatures, q, statut, campus]);
+  const nb = (s: string) => candidatures.filter(c => c.statut === s).length;
   const sel = candidatures.find(c => c.id === ouverte) ?? null;
 
   const changerStatut = async (c: Candidature, s: string) => {
@@ -37,9 +38,16 @@ export default function Candidatures({ candidatures, recharger }: { candidatures
   return (
     <>
       <h2>Candidatures</h2>
+      <div className="stat-puces" role="group" aria-label="Candidatures par statut">
+        {([['', 'Toutes', candidatures.length], ['nouvelle', 'Nouvelles', nb('nouvelle')], ['en_cours', 'En cours', nb('en_cours')], ['acceptee', 'Acceptées', nb('acceptee')], ['refusee', 'Refusées', nb('refusee')]] as [string, string, number][]).map(([k, nom, n]) => (
+          <button key={k} type="button" className={`stat-puce${k ? ` sp-${k}` : ''}${statut === k ? ' actif' : ''}`} aria-pressed={statut === k} onClick={() => setStatut(k)}>
+            <b>{n}</b><span>{nom}</span>
+          </button>
+        ))}
+      </div>
       <p className="sous">{liste.length} candidature{liste.length > 1 ? 's' : ''} affichée{liste.length > 1 ? 's' : ''} sur {candidatures.length}</p>
       <Row className="g-3 mb-3 align-items-end">
-        <Col md={5}><Form.Label htmlFor="fq">Rechercher</Form.Label><Form.Control id="fq" type="search" placeholder="Nom, e-mail, téléphone ou filière" value={q} onChange={e => setQ(e.target.value)} /></Col>
+        <Col md={5}><Form.Label htmlFor="fq">Rechercher</Form.Label><Form.Control id="fq" type="search" placeholder="Nom, e-mail, filière, motivation ou réponses" value={q} onChange={e => setQ(e.target.value)} /></Col>
         <Col sm={6} md={3}><Form.Label htmlFor="fs">Statut</Form.Label>
           <Form.Select id="fs" value={statut} onChange={e => setStatut(e.target.value)}><option value="">Tous les statuts</option>{Object.entries(STATUTS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Form.Select></Col>
         <Col sm={6} md={2}><Form.Label htmlFor="fc">Campus</Form.Label>

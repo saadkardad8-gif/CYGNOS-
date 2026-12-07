@@ -2,6 +2,7 @@
 import Image from 'next/image';
 import { useEffect, useState } from 'react';
 import { Container, Nav, NavDropdown, Navbar } from 'react-bootstrap';
+import BoutonTheme from './BoutonTheme';
 
 const LIENS = [
   ['accueil', 'Accueil'], ['apropos', 'À propos'], ['domaines', 'Nos domaines'], ['evenements', 'Événements'], ['cyberlab', 'Cyber Lab'], ['equipe', 'Notre équipe']
@@ -26,7 +27,10 @@ export default function BarreNavigation() {
             <Image src="/images/cygnos-bouclier.png" alt="" width={300} height={292} priority /><span>CYGNOS</span>
           </a>
         </div>
-        <Navbar.Toggle aria-controls="menu-principal" aria-label={ouvert ? 'Fermer le menu' : 'Ouvrir le menu'} />
+        <div className="d-flex align-items-center gap-2 ms-auto order-xl-last d-xl-none">
+          <BoutonTheme />
+          <Navbar.Toggle aria-controls="menu-principal" aria-label={ouvert ? 'Fermer le menu' : 'Ouvrir le menu'} />
+        </div>
         <Navbar.Collapse id="menu-principal" className="justify-content-end">
           <Nav onClick={() => setOuvert(false)}>
             {LIENS.map(([id, nom]) => <Nav.Link key={id} href={`#${id}`} className={actif === id ? 'actif' : ''}>{nom}</Nav.Link>)}
@@ -35,6 +39,7 @@ export default function BarreNavigation() {
             </NavDropdown>
             <Nav.Item className="nav-cta"><Nav.Link href="#rejoindre" className={actif === 'rejoindre' ? 'actif' : ''}>Rejoindre CYGNOS</Nav.Link></Nav.Item>
           </Nav>
+          <BoutonTheme className="d-none d-xl-inline-flex" />
         </Navbar.Collapse>
       </Container>
     </Navbar>
