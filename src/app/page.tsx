@@ -5,7 +5,6 @@ import Domaines from '@/components/Domaines';
 import Actualites from '@/components/Actualites';
 import Evenements from '@/components/Evenements';
 import Quiz from '@/components/Quiz';
-import Sondage from '@/components/Sondage';
 import Arene from '@/components/Arene';
 import Ressources from '@/components/Ressources';
 import CyberLab from '@/components/CyberLab';
@@ -14,9 +13,7 @@ import Candidature from '@/components/JoinForm';
 import PiedDePage from '@/components/Footer';
 import Inclinaison from '@/components/Inclinaison';
 import { SITE_URL } from '@/lib/data';
-import { cookies } from 'next/headers';
-import { choixDuVotant, listerQuestionsFaq, listerActualites, listerEquipe, listerEvenements, listerOptionsSondage, listerRessources } from '@/lib/db';
-import { cleDonneesOk, empreinteCle } from '@/lib/chiffrement';
+import { listerQuestionsFaq, listerActualites, listerEquipe, listerEvenements, listerRessources } from '@/lib/db';
 
 export const dynamic = 'force-dynamic'; // événements, actualités, défis, ressources et équipe viennent de la base de données
 
@@ -33,11 +30,7 @@ const DONNEES_STRUCTUREES = {
   member: [{ '@type': 'Person', name: 'Saad Kardad', jobTitle: 'Designer, membre du bureau de CYGNOS', url: SITE_URL }]
 };
 
-export default async function Accueil() {
-  // Sondage : le public ne voit que les thèmes (jamais les résultats) et, s'il a déjà voté, ses propres choix.
-  const themes = listerOptionsSondage(true).map(({ id, libelle }) => ({ id, libelle }));
-  const jeton = (await cookies()).get('cygnos_votant')?.value ?? '';
-  const mesChoix = themes.length && /^[0-9a-f]{32}$/.test(jeton) && cleDonneesOk() ? choixDuVotant(empreinteCle('sondage', jeton)) : [];
+export default function Accueil() {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(DONNEES_STRUCTUREES) }} />
@@ -48,7 +41,6 @@ export default async function Accueil() {
         <Domaines />
         <Actualites actualites={listerActualites(true, 6)} />
         <Evenements evenements={listerEvenements()} />
-        <Sondage themes={themes} mesChoix={mesChoix} />
         <Arene />
         <Quiz />
         <Ressources ressources={listerRessources()} />
