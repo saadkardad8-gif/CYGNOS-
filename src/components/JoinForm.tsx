@@ -5,8 +5,8 @@ import { ANNEES, CAMPUS, DOMAINES, NIVEAUX } from '@/lib/data';
 import { candidatureSchema, erreursParChamp, type Erreurs } from '@/lib/validation';
 import { useToast } from './ToastProvider';
 
-type Valeurs = { nom: string; email: string; telephone: string; campus: string; filiere: string; annee: string; niveau: string; motivation: string; question: string; domaines: string[]; consent: boolean; site: string };
-const VIDE: Valeurs = { nom: '', email: '', telephone: '', campus: '', filiere: '', annee: '', niveau: '', motivation: '', question: '', domaines: [], consent: false, site: '' };
+type Valeurs = { nom: string; email: string; telephone: string; campus: string; filiere: string; annee: string; niveau: string; motivation: string; question: string; newsletter: boolean; domaines: string[]; consent: boolean; site: string };
+const VIDE: Valeurs = { nom: '', email: '', telephone: '', campus: '', filiere: '', annee: '', niveau: '', motivation: '', question: '', newsletter: false, domaines: [], consent: false, site: '' };
 const ORDRE = ['nom', 'email', 'telephone', 'campus', 'filiere', 'annee', 'niveau', 'motivation', 'domaines', 'question', 'consent'] as const;
 const IDS: Record<string, string> = { nom: 'f-nom', email: 'f-email', telephone: 'f-tel', campus: 'f-campus', filiere: 'f-filiere', annee: 'f-annee', niveau: 'f-niveau', motivation: 'f-motivation', domaines: 'f-domaines', question: 'f-question', consent: 'f-consent' };
 
@@ -122,6 +122,12 @@ export default function Candidature() {
                     </Col>
                     <Col xs={12}>
                       {champ('question', 'Une question pour le bureau ? (facultatif)', { as: 'textarea', rows: 3, maxLength: 1000, placeholder: 'Écrivez-la ici : le bureau vous répondra par e-mail.' })}
+                    </Col>
+                    <Col xs={12}>
+                      <label className="case">
+                        <input type="checkbox" id="f-newsletter" checked={v.newsletter} onChange={e => changer('newsletter', e.target.checked)} />
+                        <span>Je souhaite aussi recevoir par e-mail les nouvelles du club : prochaines activités et actualités (facultatif, désinscription à tout moment).</span>
+                      </label>
                     </Col>
                     <Col xs={12} className="consent">
                       <label className={`case${err.consent ? ' invalide' : ''}`}>

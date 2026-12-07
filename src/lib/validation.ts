@@ -25,6 +25,8 @@ export const candidatureSchema = z.object({
   /** Question facultative pour le bureau, envoyée avec la candidature (elle arrive dans les messages de l'administration). */
   question: z.string().trim().max(1000, 'Votre question ne peut pas dépasser 1000 caractères.')
     .refine(v => v === '' || v.length >= 10, 'Votre question doit contenir au moins 10 caractères, ou restez sur un champ vide.').default(''),
+  /** Case facultative : inscrit aussi l'adresse e-mail à la newsletter du club. */
+  newsletter: z.boolean().default(false),
   consent: z.literal(true, { error: 'Vous devez accepter le traitement de vos informations pour envoyer votre candidature.' }),
   site: z.string().optional() // champ piège anti-robots : doit rester vide
 });

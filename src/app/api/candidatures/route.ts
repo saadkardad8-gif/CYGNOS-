@@ -1,10 +1,11 @@
 import { NextRequest } from 'next/server';
-import { ajouterCandidature, ajouterMessage } from '@/lib/db';
+import { ajouterCandidature, ajouterMessage, inscrireNewsletter, purgerAbonnesEnAttente } from '@/lib/db';
 import { candidatureSchema, erreursParChamp } from '@/lib/validation';
 import { erreur, lireJson, origineOk, reponse } from '@/lib/api';
 import { cleDonneesOk } from '@/lib/chiffrement';
 import { ipDe, limiter } from '@/lib/limite';
-import { confirmerCandidature } from '@/lib/courriel';
+import { confirmerCandidature, confirmerNewsletter, courrielConfigure, dejaInscritNewsletter } from '@/lib/courriel';
+import { lienNewsletter } from '@/lib/newsletter';
 
 export const runtime = 'nodejs';
 
@@ -21,11 +22,22 @@ export async function POST(req: NextRequest) {
   if (!r.success) return reponse({ erreur: 'Le formulaire contient des erreurs.', erreurs: erreursParChamp(r.error) }, 400);
   if (r.data.site) return reponse({ ok: true }, 201); // robot : on fait semblant d’accepter
 
-  const { consent: _c, site: _s, question, ...c } = r.data;
+  const { consent: _c, site: _s, question, newsletter, ...c } = r.data;
   void _c; void _s;
   const issue = ajouterCandidature(c);
   if (issue === 'doublon') return reponse({ erreur: 'Cette adresse e-mail a déjà été utilisée pour une candidature.', erreurs: { email: 'Une candidature avec cette adresse e-mail existe déjà.' } }, 409);
   if (question) ajouterMessage({ nom: c.nom, email: c.email, sujet: 'Question jointe à une candidature', message: question });
+  if (newsletter) { // case facultative : même traitement que l'inscription directe à la newsletter ; un échec ici ne doit pas faire échouer la candidature
+    try {
+      const verification = courrielConfigure();
+      purgerAbonnesEnAttente();
+      const { id, etat } = inscrireNewsletter(c.email, verification);
+      if (verification) {
+        if (etat === 'deja_actif') void dejaInscritNewsletter(c.email, lienNewsletter('desinscrire', id));
+        else void confirmerNewsletter(c.email, lienNewsletter('confirmer', id), lienNewsletter('desinscrire', id));
+      }
+    } catch (e) { console.error('[newsletter depuis la candidature]', e); }
+  }
   void confirmerCandidature(c.nom, c.email); // e-mail de confirmation (facultatif, sans attendre)
   return reponse({ ok: true }, 201);
 }
