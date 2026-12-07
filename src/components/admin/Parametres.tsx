@@ -54,7 +54,7 @@ function JournalSecurite({ tick = 0 }: { tick?: number }) {
       <h3>Journal de sécurité</h3>
       <p className={integrite.ok ? 'mb-2' : 'mb-2 text-danger'}>
         {integrite.ok
-          ? `Intégrité vérifiée : ${integrite.total} événement${integrite.total > 1 ? 's' : ''}, aucune modification détectée.`
+          ? `Intégrité vérifiée : ${integrite.total} événement${integrite.total > 1 ? 's' : ''}.`
           : `Alerte : le journal a été modifié (anomalie à l’événement n° ${integrite.erreurAu}).`}
       </p>
       <ul className="list-unstyled text-brume mb-2" style={{ fontSize: '.9rem' }}>
