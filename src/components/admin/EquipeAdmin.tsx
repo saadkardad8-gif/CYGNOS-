@@ -90,7 +90,7 @@ export default function EquipeAdmin({ equipe, recharger }: { equipe: Membre[]; r
           </li>
         )) : <li><small>Aucun membre. Ajoutez le premier avec le formulaire ci-dessus.</small></li>}
       </ul>
-      <ConfirmationModal ouvert={!!aSupprimer} titre="Supprimer ce membre ?" libelle="Supprimer" message="Il disparaîtra aussi du site public."
+      <ConfirmationModal ouvert={!!aSupprimer} titre="Supprimer ce membre ?" libelle="Supprimer" message="Il disparaîtra du site public. Si cette personne a un compte d’administration, ce compte est supprimé aussi."
         onConfirmer={supprimer} onAnnuler={() => setASupprimer(null)} />
     </>
   );
