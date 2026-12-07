@@ -1,6 +1,5 @@
 import { Col, Container, Row } from 'react-bootstrap';
 import type { QuestionFaq as Question } from '@/lib/db';
-import QuestionFaq from './QuestionFaq';
 import ReponseFaq from './ReponseFaq';
 
 /** FAQ : le club pose des questions, chaque visiteur écrit sa réponse dans un champ (aucune réponse toute faite). */
@@ -13,11 +12,11 @@ export default function Faq({ questions }: { questions: Question[] }) {
             <div className="colonne-fixe">
               <h2 className="h2" id="t-faq">Questions fréquentes</h2>
               <p className="chapo">Ouvrez une question et écrivez votre réponse : le bureau les lit toutes.</p>
-              <a className="btn btn-primary btn-facette mt-4" href="#rejoindre">Envoyer ma candidature</a>
+              <p className="chapo">Une autre question ? Posez-la dans le formulaire de candidature.</p>
+              <a className="btn btn-primary btn-facette mt-4" href="#rejoindre">Candidature et questions</a>
             </div>
           </Col>
           <Col lg={8}>
-            <QuestionFaq />
             <div className="faq">
               {questions.map(q => (
                 <details key={q.id} name="faq" id={`faq-${q.id}`}>

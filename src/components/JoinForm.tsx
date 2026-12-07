@@ -5,10 +5,10 @@ import { ANNEES, CAMPUS, DOMAINES, NIVEAUX } from '@/lib/data';
 import { candidatureSchema, erreursParChamp, type Erreurs } from '@/lib/validation';
 import { useToast } from './ToastProvider';
 
-type Valeurs = { nom: string; email: string; telephone: string; campus: string; filiere: string; annee: string; niveau: string; motivation: string; domaines: string[]; consent: boolean; site: string };
-const VIDE: Valeurs = { nom: '', email: '', telephone: '', campus: '', filiere: '', annee: '', niveau: '', motivation: '', domaines: [], consent: false, site: '' };
-const ORDRE = ['nom', 'email', 'telephone', 'campus', 'filiere', 'annee', 'niveau', 'motivation', 'domaines', 'consent'] as const;
-const IDS: Record<string, string> = { nom: 'f-nom', email: 'f-email', telephone: 'f-tel', campus: 'f-campus', filiere: 'f-filiere', annee: 'f-annee', niveau: 'f-niveau', motivation: 'f-motivation', domaines: 'f-domaines', consent: 'f-consent' };
+type Valeurs = { nom: string; email: string; telephone: string; campus: string; filiere: string; annee: string; niveau: string; motivation: string; question: string; domaines: string[]; consent: boolean; site: string };
+const VIDE: Valeurs = { nom: '', email: '', telephone: '', campus: '', filiere: '', annee: '', niveau: '', motivation: '', question: '', domaines: [], consent: false, site: '' };
+const ORDRE = ['nom', 'email', 'telephone', 'campus', 'filiere', 'annee', 'niveau', 'motivation', 'domaines', 'question', 'consent'] as const;
+const IDS: Record<string, string> = { nom: 'f-nom', email: 'f-email', telephone: 'f-tel', campus: 'f-campus', filiere: 'f-filiere', annee: 'f-annee', niveau: 'f-niveau', motivation: 'f-motivation', domaines: 'f-domaines', question: 'f-question', consent: 'f-consent' };
 
 export default function Candidature() {
   const notifier = useToast();
@@ -75,10 +75,10 @@ export default function Candidature() {
         <Row className="gx-lg-5 gy-5 rejoindre-grille">
           <Col lg={4}>
             <div className="colonne-fixe">
-              <h2 className="h2" id="t-rejoindre">Prêt à rejoindre la communauté CYGNOS&nbsp;?</h2>
-              <p className="chapo">Aucun prérequis : il suffit d’être étudiant à l’ISGA et d’avoir envie d’apprendre.</p>
+              <h2 className="h2" id="t-rejoindre">Candidature et questions : un seul formulaire</h2>
+              <p className="chapo">Envoyez votre candidature et, si vous le souhaitez, vos questions au bureau. Aucun prérequis : il suffit d’être étudiant à l’ISGA et d’avoir envie d’apprendre.</p>
               <ol className="etapes">
-                <li><a href="#f-nom"><b>Envoyez votre candidature</b><span>Le formulaire prend moins de cinq minutes.</span></a></li>
+                <li><a href="#f-nom"><b>Envoyez votre candidature</b><span>Ajoutez votre question si vous en avez une.</span></a></li>
                 <li><a href="#equipe"><b>Le bureau l’examine</b><span>Nous revenons vers vous par e-mail.</span></a></li>
                 <li><a href="#evenements"><b>Vous rejoignez le club</b><span>Accès aux ateliers, au Cyber Lab et à la Cyber Arena.</span></a></li>
               </ol>
@@ -90,7 +90,7 @@ export default function Candidature() {
                 <div className="succes" role="status" tabIndex={-1} ref={el => el?.focus()}>
                   <div className="coche" aria-hidden="true"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg></div>
                   <h3>Votre candidature a bien été enregistrée.</h3>
-                  <p>Merci de votre intérêt pour CYGNOS. Le bureau du club examine votre dossier et vous contactera par e-mail.</p>
+                  <p>Merci de votre intérêt pour CYGNOS. Le bureau du club examine votre dossier, répond à votre question s’il y en a une, et vous contactera par e-mail.</p>
                   <Button variant="ligne" size="sm" onClick={() => setSucces(false)}>Envoyer une autre candidature</Button>
                 </div>
               ) : (
@@ -119,6 +119,9 @@ export default function Candidature() {
                         </div>
                         {err.domaines && <div className="erreur-champ" id="e-domaines" role="alert">{err.domaines}</div>}
                       </fieldset>
+                    </Col>
+                    <Col xs={12}>
+                      {champ('question', 'Une question pour le bureau ? (facultatif)', { as: 'textarea', rows: 3, maxLength: 1000, placeholder: 'Écrivez-la ici : le bureau vous répondra par e-mail.' })}
                     </Col>
                     <Col xs={12} className="consent">
                       <label className={`case${err.consent ? ' invalide' : ''}`}>

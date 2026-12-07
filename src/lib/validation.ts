@@ -22,6 +22,9 @@ export const candidatureSchema = z.object({
   motivation: texte(30, 1000, 'Expliquez votre motivation en au moins 30 caractères.', 'Votre motivation ne peut pas dépasser 1000 caractères.'),
   domaines: z.array(z.enum(DOMAINE_IDS, { error: 'Domaine inconnu.' }), { error: 'Sélectionnez au moins un domaine qui vous intéresse.' })
     .min(1, 'Sélectionnez au moins un domaine qui vous intéresse.').max(DOMAINE_IDS.length),
+  /** Question facultative pour le bureau, envoyée avec la candidature (elle arrive dans les messages de l'administration). */
+  question: z.string().trim().max(1000, 'Votre question ne peut pas dépasser 1000 caractères.')
+    .refine(v => v === '' || v.length >= 10, 'Votre question doit contenir au moins 10 caractères, ou restez sur un champ vide.').default(''),
   consent: z.literal(true, { error: 'Vous devez accepter le traitement de vos informations pour envoyer votre candidature.' }),
   site: z.string().optional() // champ piège anti-robots : doit rester vide
 });
