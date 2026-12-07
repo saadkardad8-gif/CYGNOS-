@@ -56,6 +56,11 @@ export const EVENEMENTS_DEFAUT = [
   { titre: 'Conférence : les métiers de la cybersécurité', type: 'Conférence', date: '', lieu: 'À préciser', description: 'Des professionnels présentent leur quotidien et répondent aux questions des étudiants.' },
   { titre: 'Compétition interne CYGNOS Arena', type: 'Compétition', date: '', lieu: 'Cyber Lab', description: 'Une journée de défis CTF en équipes, pour tous les niveaux.' }
 ];
+/** Thèmes proposés au départ dans le sondage « Quel atelier voulez-vous ? » (modifiables dans l'administration). */
+export const THEMES_SONDAGE_DEFAUT = [
+  'Linux et ligne de commande', 'Hacking éthique et tests d’intrusion', 'Sécurité des applications web', 'Sécurité des réseaux et Wireshark',
+  'Cryptographie', 'Forensique numérique', 'OSINT et renseignement', 'Rétro-ingénierie et analyse de malwares', 'Préparation aux compétitions CTF'
+];
 export const EQUIPE_DEFAUT = [
   { nom: 'Mehdi Boutaibi', role: 'Président' },
   { nom: 'Lahcen Aitibourek', role: 'Encadrant' },

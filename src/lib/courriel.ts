@@ -55,3 +55,9 @@ export function dejaInscritNewsletter(email: string, lienDesinscrire: string): P
   return envoyer(email, email, 'CYGNOS : vous êtes déjà inscrit(e) à la newsletter',
     `Bonjour,\n\nCette adresse est déjà inscrite à la newsletter du club CYGNOS : vous n’avez rien à faire.\nPour ne plus rien recevoir : ${lienDesinscrire}${SIGNATURE}`);
 }
+
+export function confirmerInscriptionEvenement(nom: string, email: string, titre: string, date: string, lieu: string): Promise<void> {
+  const quand = date ? new Date(date + 'T00:00:00Z').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }) : 'date à confirmer';
+  return envoyer(email, nom, 'CYGNOS : votre inscription est enregistrée',
+    `Bonjour ${propre(nom, 80)},\n\nVotre inscription à « ${propre(titre, 120)} » est enregistrée.\nQuand : ${quand}${lieu ? `\nOù : ${propre(lieu, 80)}` : ''}\n\nUn empêchement ? Écrivez-nous depuis le formulaire de contact du site pour libérer votre place.${SIGNATURE}`);
+}

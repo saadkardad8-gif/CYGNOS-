@@ -36,8 +36,38 @@ export const evenementSchema = z.object({
   type: choix(TYPES_EVT as unknown as [string, ...string[]], 'Type d’événement inconnu.'),
   date: z.string().trim().refine(v => v === '' || /^\d{4}-\d{2}-\d{2}$/.test(v), 'La date doit être au format AAAA-MM-JJ.').default(''),
   lieu: z.string().trim().max(80, 'Le lieu ne peut pas dépasser 80 caractères.').default(''),
-  description: z.string().trim().max(300, 'La description ne peut pas dépasser 300 caractères.').default('')
+  description: z.string().trim().max(300, 'La description ne peut pas dépasser 300 caractères.').default(''),
+  places: z.number({ error: 'Indiquez un nombre de places.' }).int('Indiquez un nombre entier.').min(0, 'Le nombre de places ne peut pas être négatif.').max(500, '500 places au maximum.').default(0)
 });
+
+const MSG_NOM = 'Veuillez saisir votre nom complet (au moins 3 caractères).';
+const MSG_EMAIL = 'Veuillez saisir une adresse e-mail valide, par exemple prenom.nom@exemple.com.';
+/** Inscription à un événement : nom, adresse e-mail et consentement explicite. */
+export const inscriptionEvenementSchema = z.object({
+  nom: texte(3, 80, MSG_NOM).refine(v => /\p{L}/u.test(v), MSG_NOM),
+  email: texte(5, 120, MSG_EMAIL).toLowerCase().refine(v => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v), MSG_EMAIL),
+  consent: z.literal(true, { error: 'Cochez la case pour confirmer votre inscription.' }),
+  site: z.string().optional() // champ piège anti-robots : doit rester vide
+});
+
+/** Vote du sondage : jusqu'à 3 thèmes et une idée libre ; au moins l'un des deux. */
+export const sondageSchema = z.object({
+  options: z.array(z.string().uuid('Choix invalide.'), { error: 'Choix invalide.' }).max(3, 'Choisissez 3 thèmes au maximum.').default([]),
+  suggestion: z.string().trim().max(80, 'Votre idée ne peut pas dépasser 80 caractères.').default('').transform(v => v.replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim()),
+  site: z.string().optional() // champ piège anti-robots : doit rester vide
+}).refine(v => v.options.length > 0 || v.suggestion !== '', { path: ['options'], message: 'Choisissez au moins un thème ou proposez une idée.' });
+
+/** Gestion du sondage par le bureau. */
+export const optionSondageSchema = z.object({
+  libelle: texte(3, 80, 'Veuillez saisir un thème d’au moins 3 caractères.'),
+  actif: z.boolean({ error: 'Valeur invalide.' }).default(true)
+});
+export const actionSondageSchema = z.discriminatedUnion('action', [
+  z.object({ action: z.literal('ajouter'), libelle: texte(3, 80, 'Veuillez saisir un thème d’au moins 3 caractères.') }),
+  z.object({ action: z.literal('adopter'), texte: texte(3, 80, 'Idée introuvable.') }),
+  z.object({ action: z.literal('ecarter'), texte: texte(3, 80, 'Idée introuvable.') }),
+  z.object({ action: z.literal('raz'), confirmer: z.literal(true, { error: 'Confirmation requise.' }) })
+]);
 
 /** Inscription à la newsletter : une adresse e-mail et le consentement explicite. */
 export const newsletterSchema = z.object({

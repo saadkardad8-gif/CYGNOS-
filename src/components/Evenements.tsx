@@ -2,15 +2,79 @@
 
 import { useState } from 'react';
 import { Container } from 'react-bootstrap';
-import type { Evenement } from '@/lib/db';
+import type { EvenementListe } from '@/lib/db';
+import { aujourdhuiMaroc } from '@/lib/dates';
+import { appel } from '@/lib/client';
 
 const dateFr = (iso: string) => {
   const d = new Date(iso + 'T00:00:00Z');
   return isNaN(d.getTime()) ? '' : d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 };
 
-export default function Evenements({ evenements }: { evenements: Evenement[] }) {
+/** « Je participe » : formulaire d'inscription déroulant sous l'événement. Les places restantes viennent du serveur ; le serveur recompte à l'envoi. */
+function Inscription({ e }: { e: EvenementListe }) {
+  const [ouvert, setOuvert] = useState(false);
+  const [nom, setNom] = useState('');
+  const [email, setEmail] = useState('');
+  const [consent, setConsent] = useState(false);
+  const [piege, setPiege] = useState('');
+  const [erreurs, setErreurs] = useState<Record<string, string>>({});
+  const [message, setMessage] = useState('');
+  const [envoi, setEnvoi] = useState(false);
+  const [fait, setFait] = useState(false);
+  const [complet, setComplet] = useState(false);
+
+  const restantes = Math.max(0, e.places - e.inscrits - (fait ? 1 : 0));
+  const plein = complet || restantes === 0;
+
+  const envoyer = async (ev: React.FormEvent) => {
+    ev.preventDefault();
+    setMessage(''); setErreurs({}); setEnvoi(true);
+    const r = await appel(`/api/evenements/${e.id}/inscription`, 'POST', { nom, email, consent, site: piege });
+    setEnvoi(false);
+    if (r.ok) { setFait(true); return; }
+    if (r.data.erreurs) { setErreurs(r.data.erreurs); document.getElementById(`ins-${e.id}-${r.data.erreurs.nom ? 'nom' : r.data.erreurs.email ? 'email' : 'consent'}`)?.focus(); return; }
+    if ((r.data as { complet?: boolean }).complet) setComplet(true);
+    setMessage(r.data.erreur ?? 'Une erreur est survenue. Réessayez dans un instant.');
+  };
+
+  if (fait) return <p className="evt-ins-ok" role="status">C’est noté, {nom.trim().split(/\s+/)[0]} : votre place est réservée. {e.date ? 'Rendez-vous le ' + dateFr(e.date) + '.' : 'La date vous sera communiquée.'} Un empêchement ? Écrivez-nous via le formulaire de contact.</p>;
+  return (
+    <div className="evt-ins">
+      <p className="evt-places">{plein ? 'Complet' : `${restantes} place${restantes > 1 ? 's' : ''} restante${restantes > 1 ? 's' : ''} sur ${e.places}`}</p>
+      {!plein && !ouvert && <button type="button" className="btn btn-primary btn-facette btn-sm" aria-expanded="false" aria-controls={`ins-${e.id}`} onClick={() => setOuvert(true)}>Je participe</button>}
+      {!plein && ouvert && (
+        <form id={`ins-${e.id}`} noValidate onSubmit={envoyer} className="evt-ins-form">
+          <div>
+            <label htmlFor={`ins-${e.id}-nom`}>Nom complet</label>
+            <input id={`ins-${e.id}-nom`} className={`form-control${erreurs.nom ? ' is-invalid' : ''}`} autoComplete="name" maxLength={80} value={nom} onChange={x => setNom(x.target.value)} aria-invalid={!!erreurs.nom} />
+            {erreurs.nom && <div className="evt-ins-err">{erreurs.nom}</div>}
+          </div>
+          <div>
+            <label htmlFor={`ins-${e.id}-email`}>Adresse e-mail</label>
+            <input id={`ins-${e.id}-email`} type="email" inputMode="email" className={`form-control${erreurs.email ? ' is-invalid' : ''}`} autoComplete="email" maxLength={120} value={email} onChange={x => setEmail(x.target.value)} aria-invalid={!!erreurs.email} />
+            {erreurs.email && <div className="evt-ins-err">{erreurs.email}</div>}
+          </div>
+          <label className={`case${erreurs.consent ? ' invalide' : ''}`}>
+            <input type="checkbox" id={`ins-${e.id}-consent`} checked={consent} onChange={x => setConsent(x.target.checked)} />
+            <span>J’accepte que le club CYGNOS garde mon nom et mon e-mail pour organiser cet événement. Ils sont effacés peu après.</span>
+          </label>
+          {erreurs.consent && <div className="evt-ins-err">{erreurs.consent}</div>}
+          <div className="piege" aria-hidden="true"><label htmlFor={`ins-${e.id}-site`}>Ne pas remplir ce champ</label><input id={`ins-${e.id}-site`} type="text" tabIndex={-1} autoComplete="off" value={piege} onChange={x => setPiege(x.target.value)} /></div>
+          {message && <div className="evt-ins-err" role="alert">{message}</div>}
+          <div className="d-flex gap-2 flex-wrap">
+            <button type="submit" className="btn btn-primary btn-facette btn-sm" disabled={envoi}>{envoi ? 'Envoi…' : 'Réserver ma place'}</button>
+            <button type="button" className="btn btn-ligne btn-sm" onClick={() => setOuvert(false)}>Annuler</button>
+          </div>
+        </form>
+      )}
+    </div>
+  );
+}
+
+export default function Evenements({ evenements }: { evenements: EvenementListe[] }) {
   const [filtre, setFiltre] = useState('Tous');
+  const aujourdhui = aujourdhuiMaroc();
   const types = Array.from(new Set(evenements.map(e => e.type)));
   const visibles = filtre === 'Tous' ? evenements : evenements.filter(e => e.type === filtre);
   return (
@@ -26,10 +90,11 @@ export default function Evenements({ evenements }: { evenements: Evenement[] }) 
         <ul className="evts" aria-live="polite">
           {visibles.length ? visibles.map(e => {
             const d = e.date ? dateFr(e.date) : '';
+            const inscriptionsOuvertes = e.places > 0 && !(e.date && e.date < aujourdhui);
             return (
               <li className="evt" key={e.id}>
                 <div className={`evt-date${d ? '' : ' tbd'}`}>{d || 'Date à confirmer'}{e.lieu && <small>{e.lieu}</small>}</div>
-                <div><h3>{e.titre}</h3>{e.description && <p>{e.description}</p>}</div>
+                <div><h3>{e.titre}</h3>{e.description && <p>{e.description}</p>}{inscriptionsOuvertes && <Inscription e={e} />}</div>
                 <span className="tag">{e.type}</span>
               </li>
             );

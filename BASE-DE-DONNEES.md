@@ -28,6 +28,8 @@ evenements          journal_audit              echecs_connexion         meta
 | `ressources` | Liens utiles (cours, outils, plateformes) classés par domaine. |
 | `candidatures` | Demandes d'adhésion. Nom, e-mail, téléphone et motivation sont **chiffrés**. |
 | `newsletter` | Abonnés à la newsletter. L'e-mail est **chiffré**. Une inscription non confirmée est effacée au bout de 14 jours ; une désinscription supprime la ligne. |
+| `inscriptions_evenement` | Inscriptions « Je participe » (`evenements.places` > 0 ouvre les inscriptions). Nom et e-mail **chiffrés**, un seul inscrit par adresse et par événement, effacées avec l'événement et 60 jours après sa date. |
+| `sondage_options`, `sondage_bulletins`, `sondage_votes` | Sondage « Quel atelier voulez-vous ? ». Aucun nom ni e-mail : un bulletin par navigateur, identifié par une empreinte à clé du cookie `cygnos_votant` (jamais l'adresse IP). Résultats visibles uniquement dans l'administration. |
 | `domaines` | Les 8 domaines de la cybersécurité : hacking éthique, sécurité réseau, cryptographie, sécurité web, forensique, OSINT, rétro-ingénierie, gouvernance. |
 | `candidature_domaines` | Relie chaque candidature aux domaines qui l'intéressent (un candidat peut en choisir plusieurs). |
 | `evenements` | Ateliers, conférences, compétitions affichés sur le site. |

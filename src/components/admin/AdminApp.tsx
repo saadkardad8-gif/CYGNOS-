@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import { Badge, Button, Nav } from 'react-bootstrap';
-import type { Actualite, Candidature, Defi, Evenement, MessageContact, Ressource } from '@/lib/db';
+import type { Actualite, Candidature, Defi, EvenementListe, MessageContact, Ressource } from '@/lib/db';
 import { appel } from '@/lib/client';
 import { peut, type Moi, type Permission } from '@/lib/roles';
 import { useToast } from '../ToastProvider';
@@ -18,11 +18,12 @@ import RessourcesAdmin from './RessourcesAdmin';
 import MessagesAdmin from './MessagesAdmin';
 import CtfAdmin from './CtfAdmin';
 import NewsletterAdmin from './NewsletterAdmin';
+import SondageAdmin from './SondageAdmin';
 
 // [identifiant, libellé, droit nécessaire]. Le serveur revérifie chaque droit : masquer un onglet n'est qu'un confort.
 const ONGLETS: readonly (readonly [string, string, Permission | null])[] = [
   ['tableau', 'Tableau de bord', null], ['candidatures', 'Candidatures', 'candidatures'], ['messages', 'Messages', 'messages'], ['newsletter', 'Newsletter', 'newsletter'],
-  ['evenements', 'Événements', 'evenements'], ['actualites', 'Actualités', 'actualites'], ['ctf', 'Défis CTF', 'ctf'], ['ressources', 'Ressources', 'ressources'],
+  ['evenements', 'Événements', 'evenements'], ['sondage', 'Sondage', 'evenements'], ['actualites', 'Actualités', 'actualites'], ['ctf', 'Défis CTF', 'ctf'], ['ressources', 'Ressources', 'ressources'],
   ['parametres', 'Paramètres', 'parametres'], ['compte', 'Mon compte', null]
 ];
 
@@ -32,7 +33,7 @@ export default function AdminApp({ moiInitial }: { moiInitial: Moi }) {
   const [onglet, setOnglet] = useState('tableau');
   const [moi, setMoi] = useState<Moi>(moiInitial);
   const [candidatures, setCandidatures] = useState<Candidature[]>([]);
-  const [evenements, setEvenements] = useState<Evenement[]>([]);
+  const [evenements, setEvenements] = useState<EvenementListe[]>([]);
   const [messages, setMessages] = useState<MessageContact[]>([]);
   const [actualites, setActualites] = useState<Actualite[]>([]);
   const [defis, setDefis] = useState<Defi[]>([]);
@@ -53,7 +54,7 @@ export default function AdminApp({ moiInitial }: { moiInitial: Moi }) {
     const vide = Promise.resolve(null);
     const [a, b, c, d, e, f, g] = await Promise.all([
       droit('candidatures') ? appel<{ candidatures: Candidature[] }>('/api/admin/candidatures') : vide,
-      droit('evenements') ? appel<{ evenements: Evenement[] }>('/api/admin/evenements') : vide,
+      droit('evenements') ? appel<{ evenements: EvenementListe[] }>('/api/admin/evenements') : vide,
       vide,
       droit('messages') ? appel<{ messages: MessageContact[] }>('/api/admin/messages') : vide,
       droit('actualites') ? appel<{ actualites: Actualite[] }>('/api/admin/actualites') : vide,
@@ -140,6 +141,7 @@ export default function AdminApp({ moiInitial }: { moiInitial: Moi }) {
               {onglet === 'messages' && <MessagesAdmin messages={messages} recharger={recharger} />}
               {onglet === 'newsletter' && <NewsletterAdmin />}
               {onglet === 'evenements' && <EvenementsAdmin evenements={evenements} recharger={recharger} />}
+              {onglet === 'sondage' && <SondageAdmin />}
               {onglet === 'actualites' && <ActualitesAdmin actualites={actualites} recharger={recharger} />}
               {onglet === 'ctf' && <CtfAdmin defis={defis} recharger={recharger} />}
               {onglet === 'ressources' && <RessourcesAdmin ressources={ressources} recharger={recharger} />}

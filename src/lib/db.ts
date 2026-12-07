@@ -2,7 +2,7 @@ import Database from 'better-sqlite3';
 import { chmodSync, existsSync, mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { randomUUID } from 'node:crypto';
-import { DOMAINES, EQUIPE_DEFAUT, EVENEMENTS_DEFAUT, type Difficulte, type Statut } from './data';
+import { DOMAINES, EQUIPE_DEFAUT, EVENEMENTS_DEFAUT, THEMES_SONDAGE_DEFAUT, type Difficulte, type Statut } from './data';
 import { ROLE_IDS, type RoleAcces } from './roles';
 
 const RESSOURCES_DEFAUT = [
@@ -20,7 +20,11 @@ export type Candidature = {
   id: string; creeLe: string; statut: Statut; nom: string; email: string; telephone: string;
   campus: string; filiere: string; annee: string; niveau: string; motivation: string; domaines: string[];
 };
-export type Evenement = { id: string; titre: string; type: string; date: string; lieu: string; description: string };
+/** `places` : nombre de places à l'inscription en ligne (0 = pas d'inscription). */
+export type Evenement = { id: string; titre: string; type: string; date: string; lieu: string; description: string; places: number };
+export type EvenementListe = Evenement & { inscrits: number };
+export type Inscrit = { id: string; nom: string; email: string; creeLe: string };
+export type OptionSondage = { id: string; libelle: string; actif: boolean; votes: number };
 export type Membre = { id: string; nom: string; role: string; prenom?: string; email?: string; presentation?: string };
 export type CompteAdmin = { id: string; membreId: string; nom: string; role: string; identifiant: string; email: string; creeLe: string; roleAcces: RoleAcces; totpActif: boolean };
 export type SecretCompteAdmin = CompteAdmin & { sel: string; empreinte: string; versionSession: number };
@@ -67,7 +71,29 @@ const SCHEMA = `
 
   CREATE TABLE IF NOT EXISTS evenements (
     id TEXT PRIMARY KEY, titre TEXT NOT NULL, type TEXT NOT NULL, date TEXT NOT NULL DEFAULT '',
-    lieu TEXT NOT NULL DEFAULT '', description TEXT NOT NULL DEFAULT ''
+    lieu TEXT NOT NULL DEFAULT '', description TEXT NOT NULL DEFAULT '', places INTEGER NOT NULL DEFAULT 0
+  );
+
+  /* Inscriptions en ligne aux événements. nom et email sont chiffrés ; email_idx évite les doublons par événement. */
+  CREATE TABLE IF NOT EXISTS inscriptions_evenement (
+    id TEXT PRIMARY KEY,
+    evenement_id TEXT NOT NULL REFERENCES evenements(id) ON DELETE CASCADE,
+    cree_le TEXT NOT NULL,
+    nom TEXT NOT NULL, email TEXT NOT NULL, email_idx TEXT NOT NULL,
+    consentement_le TEXT NOT NULL,
+    UNIQUE (evenement_id, email_idx)
+  );
+
+  /* Sondage « Quel atelier voulez-vous ? » : thèmes proposés, un bulletin par navigateur (empreinte à clé du cookie, jamais l'IP),
+     jusqu'à 3 thèmes cochés par bulletin et une idée libre facultative. */
+  CREATE TABLE IF NOT EXISTS sondage_options (
+    id TEXT PRIMARY KEY, libelle TEXT NOT NULL, ordre INTEGER NOT NULL DEFAULT 0, actif INTEGER NOT NULL DEFAULT 1, cree_le TEXT NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS sondage_bulletins (votant_idx TEXT PRIMARY KEY, cree_le TEXT NOT NULL, suggestion TEXT NOT NULL DEFAULT '');
+  CREATE TABLE IF NOT EXISTS sondage_votes (
+    votant_idx TEXT NOT NULL REFERENCES sondage_bulletins(votant_idx) ON DELETE CASCADE,
+    option_id TEXT NOT NULL REFERENCES sondage_options(id) ON DELETE CASCADE,
+    PRIMARY KEY (votant_idx, option_id)
   );
 
   /* Le bureau du club. */
@@ -191,6 +217,11 @@ function ajouterStatutLe(db: Database.Database) {
     db.prepare("UPDATE candidatures SET statut_le = ? WHERE statut = 'refusee'").run(new Date().toISOString()); // le délai de conservation démarre aujourd'hui pour les refus existants
   })();
 }
+/** Nombre de places des événements (inscription en ligne) : colonne ajoutée aux bases existantes, 0 = pas d'inscription. */
+function ajouterPlaces(db: Database.Database) {
+  const colonnes = (db.prepare('PRAGMA table_info(evenements)').all() as { name: string }[]).map(c => c.name);
+  if (colonnes.length && !colonnes.includes('places')) db.exec('ALTER TABLE evenements ADD COLUMN places INTEGER NOT NULL DEFAULT 0');
+}
 /** E-mail public et courte présentation d'un membre du bureau (facultatifs, saisis par le bureau). */
 function ajouterColonnesEquipe(db: Database.Database) {
   const colonnes = (db.prepare('PRAGMA table_info(equipe)').all() as { name: string }[]).map(c => c.name);
@@ -272,6 +303,7 @@ function ouvrir(): Database.Database {
   ajouterColonnesComptes(db);
   ajouterColonnesEquipe(db);
   db.exec(SCHEMA);
+  ajouterPlaces(db);
   ajouterStatutLe(db); // après la création des tables : une base neuve a d'abord besoin de sa table candidatures
   const domaine = db.prepare('INSERT OR IGNORE INTO domaines (id, libelle, titre) VALUES (?,?,?)');
   DOMAINES.forEach(d => domaine.run(d.id, d.court, d.titre));
@@ -286,6 +318,15 @@ function ouvrir(): Database.Database {
       const im = db.prepare('INSERT INTO equipe (id, nom, role, ordre) VALUES (?,?,?,?)');
       EQUIPE_DEFAUT.forEach((m, i) => im.run(randomUUID(), m.nom, m.role, i));
       db.prepare("INSERT INTO meta (cle, valeur) VALUES ('amorce', '1')").run();
+    })();
+  }
+  // Thèmes de départ du sondage : insérés une seule fois, le bureau les modifie ensuite.
+  if (!db.prepare("SELECT 1 FROM meta WHERE cle = 'amorce_sondage_v1'").get()) {
+    db.transaction(() => {
+      const io = db.prepare('INSERT INTO sondage_options (id, libelle, ordre, actif, cree_le) VALUES (?,?,?,1,?)');
+      const maintenant = new Date().toISOString();
+      THEMES_SONDAGE_DEFAUT.forEach((t, i) => io.run(randomUUID(), t, i, maintenant));
+      db.prepare("INSERT INTO meta (cle, valeur) VALUES ('amorce_sondage_v1', '1')").run();
     })();
   }
   if (!db.prepare("SELECT 1 FROM meta WHERE cle = 'amorce_v3'").get()) {
@@ -483,14 +524,82 @@ export function resumeConnexions(compteId: string, n = 5): { dernieres: string[]
 
 /* ---------- Événements ---------- */
 export const listerEvenements = () =>
-  db().prepare("SELECT * FROM evenements ORDER BY CASE WHEN date = '' THEN 1 ELSE 0 END, date ASC, titre ASC").all() as Evenement[];
+  db().prepare(`SELECT e.*, (SELECT COUNT(*) FROM inscriptions_evenement i WHERE i.evenement_id = e.id) AS inscrits FROM evenements e
+    ORDER BY CASE WHEN e.date = '' THEN 1 ELSE 0 END, e.date ASC, e.titre ASC`).all() as EvenementListe[];
 export function creerEvenement(e: Omit<Evenement, 'id'>) {
   const id = randomUUID();
-  db().prepare('INSERT INTO evenements (id, titre, type, date, lieu, description) VALUES (?,?,?,?,?,?)').run(id, e.titre, e.type, e.date, e.lieu, e.description);
+  db().prepare('INSERT INTO evenements (id, titre, type, date, lieu, description, places) VALUES (?,?,?,?,?,?,?)').run(id, e.titre, e.type, e.date, e.lieu, e.description, e.places);
   return id;
 }
 export const modifierEvenement = (id: string, e: Omit<Evenement, 'id'>) =>
-  db().prepare('UPDATE evenements SET titre=?, type=?, date=?, lieu=?, description=? WHERE id=?').run(e.titre, e.type, e.date, e.lieu, e.description, id).changes > 0;
+  db().prepare('UPDATE evenements SET titre=?, type=?, date=?, lieu=?, description=?, places=? WHERE id=?').run(e.titre, e.type, e.date, e.lieu, e.description, e.places, id).changes > 0;
+
+/* ---------- Inscriptions aux événements ---------- */
+export type ResultatInscription = 'ok' | 'deja' | 'complet' | 'ferme' | 'inconnu';
+/** Inscrit une personne. Tout se joue dans une transaction : deux demandes simultanées ne peuvent pas dépasser le nombre de places. */
+export function inscrireEvenement(evenementId: string, nom: string, email: string, aujourdhui: string): { etat: ResultatInscription; evenement?: Pick<Evenement, 'titre' | 'date' | 'lieu'> } {
+  const d = db();
+  return d.transaction(() => {
+    const e = d.prepare('SELECT id, titre, date, lieu, places FROM evenements WHERE id = ?').get(evenementId) as Pick<Evenement, 'id' | 'titre' | 'date' | 'lieu' | 'places'> | undefined;
+    if (!e) return { etat: 'inconnu' as const };
+    if (e.places <= 0 || (e.date && e.date < aujourdhui)) return { etat: 'ferme' as const };
+    const idx = indexEmail(email);
+    if (d.prepare('SELECT 1 FROM inscriptions_evenement WHERE evenement_id = ? AND email_idx = ?').get(e.id, idx)) return { etat: 'deja' as const, evenement: e };
+    const { n } = d.prepare('SELECT COUNT(*) AS n FROM inscriptions_evenement WHERE evenement_id = ?').get(e.id) as { n: number };
+    if (n >= e.places) return { etat: 'complet' as const };
+    const id = randomUUID(), maintenant = new Date().toISOString();
+    d.prepare('INSERT INTO inscriptions_evenement (id, evenement_id, cree_le, nom, email, email_idx, consentement_le) VALUES (?,?,?,?,?,?,?)')
+      .run(id, e.id, maintenant, chiffrer(nom, `inscriptions_evenement.nom.${id}`), chiffrer(email, `inscriptions_evenement.email.${id}`), idx, maintenant);
+    return { etat: 'ok' as const, evenement: e };
+  })();
+}
+export function listerInscrits(evenementId: string): Inscrit[] {
+  const l = db().prepare('SELECT id, cree_le, nom, email FROM inscriptions_evenement WHERE evenement_id = ? ORDER BY cree_le ASC').all(evenementId) as { id: string; cree_le: string; nom: string; email: string }[];
+  return l.map(i => ({ id: i.id, creeLe: i.cree_le, nom: dechiffrer(i.nom, `inscriptions_evenement.nom.${i.id}`), email: dechiffrer(i.email, `inscriptions_evenement.email.${i.id}`) }));
+}
+export const supprimerInscrit = (evenementId: string, id: string) =>
+  db().prepare('DELETE FROM inscriptions_evenement WHERE id = ? AND evenement_id = ?').run(id, evenementId).changes > 0;
+/** Efface les inscrits des événements terminés depuis plus de `jours` jours (on ne garde pas de données personnelles inutilement). */
+export const purgerInscriptionsAnciennes = (aujourdhui: string, jours = 60) => {
+  const limite = new Date(Date.parse(aujourdhui + 'T00:00:00Z') - jours * 86400000).toISOString().slice(0, 10);
+  return db().prepare("DELETE FROM inscriptions_evenement WHERE evenement_id IN (SELECT id FROM evenements WHERE date <> '' AND date < ?)").run(limite).changes;
+};
+
+/* ---------- Sondage « Quel atelier voulez-vous ? » ---------- */
+export function listerOptionsSondage(actifsSeulement = false): OptionSondage[] {
+  const l = db().prepare(`SELECT o.id, o.libelle, o.actif, COUNT(v.votant_idx) AS votes FROM sondage_options o
+    LEFT JOIN sondage_votes v ON v.option_id = o.id ${actifsSeulement ? 'WHERE o.actif = 1' : ''} GROUP BY o.id ORDER BY o.ordre ASC, o.rowid ASC`).all() as { id: string; libelle: string; actif: number; votes: number }[];
+  return l.map(o => ({ id: o.id, libelle: o.libelle, actif: o.actif === 1, votes: o.votes }));
+}
+export const choixDuVotant = (votantIdx: string) =>
+  (db().prepare('SELECT option_id FROM sondage_votes WHERE votant_idx = ?').all(votantIdx) as { option_id: string }[]).map(r => r.option_id);
+/** Enregistre (ou remplace) le bulletin d'un navigateur. Seuls les thèmes existants et actifs sont comptés, 3 au plus. */
+export function voterSondage(votantIdx: string, optionIds: string[], suggestion: string): number {
+  const d = db();
+  return d.transaction(() => {
+    const valides = Array.from(new Set(optionIds)).filter(id => d.prepare('SELECT 1 FROM sondage_options WHERE id = ? AND actif = 1').get(id)).slice(0, 3);
+    d.prepare('DELETE FROM sondage_bulletins WHERE votant_idx = ?').run(votantIdx); // les votes précédents partent avec (cascade)
+    d.prepare('INSERT INTO sondage_bulletins (votant_idx, cree_le, suggestion) VALUES (?,?,?)').run(votantIdx, new Date().toISOString(), suggestion);
+    const iv = d.prepare('INSERT INTO sondage_votes (votant_idx, option_id) VALUES (?,?)');
+    valides.forEach(id => iv.run(votantIdx, id));
+    return valides.length;
+  })();
+}
+export const compterBulletins = () => (db().prepare('SELECT COUNT(*) AS n FROM sondage_bulletins').get() as { n: number }).n;
+/** Idées libres, regroupées : texte, nombre de personnes qui l'ont proposée. */
+export const listerSuggestionsSondage = () =>
+  db().prepare("SELECT suggestion AS texte, COUNT(*) AS n FROM sondage_bulletins WHERE suggestion <> '' GROUP BY lower(suggestion) ORDER BY n DESC, texte ASC LIMIT 50").all() as { texte: string; n: number }[];
+export const ecarterSuggestion = (texte: string) => db().prepare("UPDATE sondage_bulletins SET suggestion = '' WHERE lower(suggestion) = lower(?)").run(texte).changes;
+export function creerOptionSondage(libelle: string) {
+  const id = randomUUID();
+  const ordre = (db().prepare('SELECT COALESCE(MAX(ordre), -1) + 1 AS o FROM sondage_options').get() as { o: number }).o;
+  db().prepare('INSERT INTO sondage_options (id, libelle, ordre, actif, cree_le) VALUES (?,?,?,1,?)').run(id, libelle, ordre, new Date().toISOString());
+  return id;
+}
+export const modifierOptionSondage = (id: string, libelle: string, actif: boolean) =>
+  db().prepare('UPDATE sondage_options SET libelle = ?, actif = ? WHERE id = ?').run(libelle, actif ? 1 : 0, id).changes > 0;
+export const supprimerOptionSondage = (id: string) => db().prepare('DELETE FROM sondage_options WHERE id = ?').run(id).changes > 0;
+export const remettreSondageAZero = () => db().prepare('DELETE FROM sondage_bulletins').run().changes;
 export const supprimerEvenement = (id: string) => db().prepare('DELETE FROM evenements WHERE id = ?').run(id).changes > 0;
 
 /* ---------- Équipe ---------- */
