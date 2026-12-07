@@ -1,8 +1,9 @@
 import { Col, Container, Row } from 'react-bootstrap';
 import { FAQ, faqStructuree } from '@/lib/faq';
 import QuestionFaq from './QuestionFaq';
+import ReponseFaq from './ReponseFaq';
 
-export default function Faq() {
+export default function Faq({ questionClub }: { questionClub: string }) {
   return (
     <section className="sec" id="faq" data-section="faq" aria-labelledby="t-faq">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqStructuree()) }} />
@@ -16,6 +17,7 @@ export default function Faq() {
             </div>
           </Col>
           <Col lg={8}>
+            {questionClub && <ReponseFaq question={questionClub} />}
             <QuestionFaq />
             <div className="faq">
               {FAQ.map(({ id, q, r, lien }) => (

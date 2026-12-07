@@ -17,7 +17,7 @@ import PiedDePage from '@/components/Footer';
 import Inclinaison from '@/components/Inclinaison';
 import { SITE_URL } from '@/lib/data';
 import { cookies } from 'next/headers';
-import { choixDuVotant, listerActualites, listerEquipe, listerEvenements, listerOptionsSondage, listerRessources } from '@/lib/db';
+import { choixDuVotant, lireQuestionFaq, listerActualites, listerEquipe, listerEvenements, listerOptionsSondage, listerRessources } from '@/lib/db';
 import { cleDonneesOk, empreinteCle } from '@/lib/chiffrement';
 
 export const dynamic = 'force-dynamic'; // événements, actualités, défis, ressources et équipe viennent de la base de données
@@ -56,7 +56,7 @@ export default async function Accueil() {
         <Ressources ressources={listerRessources()} />
         <CyberLab />
         <Equipe equipe={listerEquipe()} />
-        <Faq />
+        <Faq questionClub={lireQuestionFaq()} />
         <Candidature />
         <Contact />
       </main>

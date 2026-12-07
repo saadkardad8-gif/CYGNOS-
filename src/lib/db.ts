@@ -24,6 +24,7 @@ export type Candidature = {
 export type Evenement = { id: string; titre: string; type: string; date: string; lieu: string; description: string; places: number };
 export type EvenementListe = Evenement & { inscrits: number };
 export type Inscrit = { id: string; nom: string; email: string; creeLe: string };
+export type ReponseFaq = { id: string; creeLe: string; texte: string };
 export type OptionSondage = { id: string; libelle: string; actif: boolean; votes: number };
 export type Membre = { id: string; nom: string; role: string; prenom?: string; email?: string; presentation?: string };
 export type CompteAdmin = { id: string; membreId: string; nom: string; role: string; identifiant: string; email: string; creeLe: string; roleAcces: RoleAcces; totpActif: boolean };
@@ -203,6 +204,9 @@ const SCHEMA = `
     id TEXT PRIMARY KEY, titre TEXT NOT NULL, url TEXT NOT NULL, categorie TEXT NOT NULL REFERENCES domaines(id),
     type TEXT NOT NULL, niveau TEXT NOT NULL, description TEXT NOT NULL DEFAULT '', cree_le TEXT NOT NULL
   );
+
+  /* Réponses anonymes des visiteurs à la question posée par le club dans la FAQ. Le texte est chiffré. */
+  CREATE TABLE IF NOT EXISTS faq_reponses (id TEXT PRIMARY KEY, cree_le TEXT NOT NULL, texte TEXT NOT NULL);
 
   CREATE TABLE IF NOT EXISTS meta (cle TEXT PRIMARY KEY, valeur TEXT NOT NULL);
 `;
@@ -868,3 +872,21 @@ export function creerRessource(r: Omit<Ressource, 'id'>) {
 export const modifierRessource = (id: string, r: Omit<Ressource, 'id'>) =>
   db().prepare('UPDATE ressources SET titre = ?, url = ?, categorie = ?, type = ?, niveau = ?, description = ? WHERE id = ?').run(r.titre, r.url, r.categorie, r.type, r.niveau, r.description, id).changes > 0;
 export const supprimerRessource = (id: string) => db().prepare('DELETE FROM ressources WHERE id = ?').run(id).changes > 0;
+
+/* ---------- Question du club dans la FAQ et réponses des visiteurs ---------- */
+export const QUESTION_FAQ_DEFAUT = 'Pourquoi voulez-vous rejoindre CYGNOS ?';
+/** La question est modifiable par le bureau ; vide = le bloc est caché sur le site. */
+export const lireQuestionFaq = () => lireMeta('faq_question') ?? QUESTION_FAQ_DEFAUT;
+export const ecrireQuestionFaq = (q: string) => ecrireMeta('faq_question', q);
+export function ajouterReponseFaq(texte: string) {
+  const id = randomUUID();
+  db().prepare('INSERT INTO faq_reponses (id, cree_le, texte) VALUES (?,?,?)').run(id, new Date().toISOString(), chiffrer(texte, `faq_reponses.texte.${id}`));
+  return id;
+}
+export const listerReponsesFaq = (): ReponseFaq[] =>
+  (db().prepare('SELECT id, cree_le, texte FROM faq_reponses ORDER BY cree_le DESC').all() as { id: string; cree_le: string; texte: string }[])
+    .map(r => ({ id: r.id, creeLe: r.cree_le, texte: dechiffrer(r.texte, `faq_reponses.texte.${r.id}`) }));
+export const supprimerReponseFaq = (id: string) => db().prepare('DELETE FROM faq_reponses WHERE id = ?').run(id).changes > 0;
+/** Efface les réponses de plus de `jours` jours : on ne garde pas de texte libre indéfiniment. */
+export const purgerReponsesFaq = (jours = 180) =>
+  db().prepare('DELETE FROM faq_reponses WHERE cree_le < ?').run(new Date(Date.now() - jours * 86400000).toISOString()).changes;

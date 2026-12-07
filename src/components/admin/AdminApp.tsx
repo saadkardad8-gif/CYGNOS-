@@ -20,10 +20,11 @@ import CtfAdmin from './CtfAdmin';
 import NewsletterAdmin from './NewsletterAdmin';
 import SondageAdmin from './SondageAdmin';
 import EquipeAdmin from './EquipeAdmin';
+import FaqAdmin from './FaqAdmin';
 
 // [identifiant, libellé, droit nécessaire]. Le serveur revérifie chaque droit : masquer un onglet n'est qu'un confort.
 const ONGLETS: readonly (readonly [string, string, Permission | null])[] = [
-  ['tableau', 'Tableau de bord', null], ['candidatures', 'Candidatures', 'candidatures'], ['messages', 'Messages', 'messages'], ['newsletter', 'Newsletter', 'newsletter'],
+  ['tableau', 'Tableau de bord', null], ['candidatures', 'Candidatures', 'candidatures'], ['messages', 'Messages', 'messages'], ['faq', 'Question FAQ', 'messages'], ['newsletter', 'Newsletter', 'newsletter'],
   ['evenements', 'Événements', 'evenements'], ['sondage', 'Sondage', 'evenements'], ['equipe', 'Équipe', 'equipe'], ['actualites', 'Actualités', 'actualites'], ['ctf', 'Défis CTF', 'ctf'], ['ressources', 'Ressources', 'ressources'],
   ['parametres', 'Paramètres', 'parametres'], ['compte', 'Mon compte', null]
 ];
@@ -142,6 +143,7 @@ export default function AdminApp({ moiInitial }: { moiInitial: Moi }) {
               {onglet === 'tableau' && (peut(moi.roleAcces, 'candidatures') ? <Tableau candidatures={candidatures} /> : <Accueil moi={moi} aller={setOnglet} />)}
               {onglet === 'candidatures' && <Candidatures candidatures={candidatures} recharger={recharger} />}
               {onglet === 'messages' && <MessagesAdmin messages={messages} recharger={recharger} />}
+              {onglet === 'faq' && <FaqAdmin />}
               {onglet === 'newsletter' && <NewsletterAdmin />}
               {onglet === 'evenements' && <EvenementsAdmin evenements={evenements} recharger={recharger} />}
               {onglet === 'equipe' && <EquipeAdmin equipe={equipe} recharger={recharger} />}
