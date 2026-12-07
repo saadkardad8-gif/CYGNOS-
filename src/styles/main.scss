@@ -568,7 +568,7 @@ button.membre-clic { border: 0; width: 100%; text-align: left; color: inherit; f
 @media (max-width: 560px) { .quiz-carte { padding: 20px 16px; } .quiz-q { font-size: 1.1rem; } .sondage-classement li { grid-template-columns: minmax(0, 1fr) 2.2em; } .sondage-classement .sondage-barre { display: none; } }
 
 // FAQ : formulaire « Posez votre question »
-.faq-question { margin-top: 40px; padding: 26px; background: $acier; border: 1px solid var(--cy-trait-2);
+.faq-question { margin: 0 0 32px; padding: 26px; background: $acier; border: 1px solid var(--cy-trait-2);
   h3 { font: 700 1.2rem var(--font-titre); text-transform: uppercase; letter-spacing: 0.05em; margin: 0 0 18px; }
   form { display: flex; flex-direction: column; gap: 14px; } label:not(.case) { display: block; margin-bottom: 5px; font-size: 0.92rem; }
   .btn { align-self: flex-start; }

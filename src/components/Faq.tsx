@@ -14,9 +14,9 @@ export default function Faq() {
               <p className="chapo">Tout ce qu’il faut savoir avant de rejoindre CYGNOS.</p>
               <a className="btn btn-primary btn-facette mt-4" href="#rejoindre">Envoyer ma candidature</a>
             </div>
-            <QuestionFaq />
           </Col>
           <Col lg={8}>
+            <QuestionFaq />
             <div className="faq">
               {FAQ.map(({ id, q, r, lien }) => (
                 <details key={id} name="faq" id={`faq-${id}`}>

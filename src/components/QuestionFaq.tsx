@@ -13,6 +13,7 @@ export default function QuestionFaq() {
   const [message, setMessage] = useState('');
   const [envoi, setEnvoi] = useState(false);
   const [fait, setFait] = useState(false);
+  const [ouvert, setOuvert] = useState(false); // nom, e-mail et envoi n'apparaissent qu'une fois la personne commence à écrire
 
   const envoyer = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -29,11 +30,18 @@ export default function QuestionFaq() {
 
   return (
     <div className="faq-question" id="faq-question">
-      <h3>Votre question n’est pas dans la liste ?</h3>
+      <h3>Une question ? Posez-la au bureau</h3>
       {fait ? (
         <p className="faq-question-ok" role="status" tabIndex={-1} ref={el => el?.focus()}>Merci, votre question est envoyée. Le bureau vous répondra par e-mail.</p>
       ) : (
         <form noValidate onSubmit={envoyer}>
+          <div>
+            <label htmlFor="fq-question">Votre question</label>
+            <textarea id="fq-question" placeholder="Écrivez votre question ici…" onFocus={() => setOuvert(true)} className={`form-control${erreurs.question ? ' is-invalid' : ''}`} rows={4} maxLength={2000} value={question} onChange={e => setQuestion(e.target.value)} aria-invalid={!!erreurs.question} aria-describedby="fq-aide" />
+            <div id="fq-aide" className="faq-question-aide">20 caractères au minimum.</div>
+            {erreurs.question && <div className="erreur-champ">{erreurs.question}</div>}
+          </div>
+          {(ouvert || question.length > 0) && <>
           <div className="faq-question-grille">
             <div>
               <label htmlFor="fq-nom">Votre nom</label>
@@ -46,12 +54,6 @@ export default function QuestionFaq() {
               {erreurs.email && <div className="erreur-champ">{erreurs.email}</div>}
             </div>
           </div>
-          <div>
-            <label htmlFor="fq-question">Votre question</label>
-            <textarea id="fq-question" className={`form-control${erreurs.question ? ' is-invalid' : ''}`} rows={4} maxLength={2000} value={question} onChange={e => setQuestion(e.target.value)} aria-invalid={!!erreurs.question} aria-describedby="fq-aide" />
-            <div id="fq-aide" className="faq-question-aide">20 caractères au minimum.</div>
-            {erreurs.question && <div className="erreur-champ">{erreurs.question}</div>}
-          </div>
           <label className={`case${erreurs.consent ? ' invalide' : ''}`}>
             <input type="checkbox" id="fq-consent" checked={consent} onChange={e => setConsent(e.target.checked)} />
             <span>J’accepte que le club utilise ces informations pour me répondre.</span>
@@ -60,6 +62,7 @@ export default function QuestionFaq() {
           <div className="piege" aria-hidden="true"><label htmlFor="fq-site">Ne pas remplir ce champ</label><input id="fq-site" type="text" tabIndex={-1} autoComplete="off" value={piege} onChange={e => setPiege(e.target.value)} /></div>
           {message && <div className="erreur-champ" role="alert">{message}</div>}
           <button type="submit" className="btn btn-primary btn-facette" disabled={envoi}>{envoi ? 'Envoi…' : 'Envoyer ma question'}</button>
+          </>}
         </form>
       )}
     </div>
