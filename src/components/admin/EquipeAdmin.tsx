@@ -4,6 +4,7 @@ import { Button, Col, Form, Row } from 'react-bootstrap';
 import type { Membre } from '@/lib/db';
 import { appel } from '@/lib/client';
 import { separerNom } from '@/lib/membre';
+import { estEncadrant } from '@/lib/data';
 import { useToast } from '../ToastProvider';
 import ConfirmationModal from './ConfirmationModal';
 
@@ -52,10 +53,19 @@ export default function EquipeAdmin({ equipe, recharger }: { equipe: Membre[]; r
       notifier('Impossible de joindre le serveur pour importer le CSV.', 'erreur');
     } finally { setImportEnCours(false); }
   };
+  // L'encadrant est listé à part : il n'est pas membre du bureau (comme sur le site public).
+  const encadrement = equipe.filter(m => estEncadrant(m.role));
+  const bureau = equipe.filter(m => !estEncadrant(m.role));
+  const ligne = (x: Membre) => (
+    <li key={x.id}>
+      <div><b>{x.nom.trim() || 'Nom à renseigner'}</b><small>{x.role}{x.email ? ` · ${x.email}` : ''}</small></div>
+      <div className="act"><Button variant="ligne" size="sm" onClick={() => modifier(x)}>Modifier</Button><Button variant="ligne" size="sm" onClick={() => setASupprimer(x)}>Supprimer</Button></div>
+    </li>
+  );
   return (
     <>
       <h2>Équipe</h2>
-      <p className="sous">Les membres du bureau affichés dans la section « Notre équipe ».</p>
+      <p className="sous">Les membres du bureau et l’encadrant, affichés dans la section « Le bureau du club » du site.</p>
       <Form onSubmit={enregistrer} noValidate style={{ maxWidth: 760 }}>
         <Row className="g-3">
           <Col sm={6}><Form.Label htmlFor="m-prenom">Prénom</Form.Label><Form.Control id="m-prenom" value={form.prenom} maxLength={40} isInvalid={!!err.prenom} onChange={e => setForm(f => ({ ...f, prenom: e.target.value }))} /><Form.Control.Feedback type="invalid">{err.prenom}</Form.Control.Feedback></Col>
@@ -82,14 +92,14 @@ export default function EquipeAdmin({ equipe, recharger }: { equipe: Membre[]; r
         </div>
         {erreursCsv.length > 0 && <ul className="text-danger mt-3 mb-0" role="alert">{erreursCsv.map((e, i) => <li key={i}>{e}</li>)}</ul>}
       </div>
-      <ul className="liste-gest">
-        {equipe.length ? equipe.map(x => (
-          <li key={x.id}>
-            <div><b>{x.nom.trim() || 'Nom à renseigner'}</b><small>{x.role}{x.email ? ` · ${x.email}` : ''}</small></div>
-            <div className="act"><Button variant="ligne" size="sm" onClick={() => modifier(x)}>Modifier</Button><Button variant="ligne" size="sm" onClick={() => setASupprimer(x)}>Supprimer</Button></div>
-          </li>
-        )) : <li><small>Aucun membre. Ajoutez le premier avec le formulaire ci-dessus.</small></li>}
+      <h3 className="mt-4">Bureau du club</h3>
+      <ul className="liste-gest mt-2">
+        {bureau.length ? bureau.map(ligne) : <li><small>Aucun membre. Ajoutez le premier avec le formulaire ci-dessus.</small></li>}
       </ul>
+      {encadrement.length > 0 && <>
+        <h3 className="mt-4">Encadrement</h3>
+        <ul className="liste-gest mt-2">{encadrement.map(ligne)}</ul>
+      </>}
       <ConfirmationModal ouvert={!!aSupprimer} titre="Supprimer ce membre ?" libelle="Supprimer" message="Il disparaîtra du site public. Si cette personne a un compte d’administration, ce compte est supprimé aussi."
         onConfirmer={supprimer} onAnnuler={() => setASupprimer(null)} />
     </>
