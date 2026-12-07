@@ -37,7 +37,7 @@ export default function PiedDePage() {
               <li><a href="#arene">Cyber Arena</a></li>
               <li><a href="#ressources">Ressources pour apprendre</a></li>
               <li><a href="#faq">Questions fréquentes</a></li>
-              <li><a href="#contact">Nous contacter</a></li>
+              <li><a href="#rejoindre">Nous contacter</a></li>
               <li><a href="#cyberlab">Laboratoire de cybersécurité</a></li>
               <li><a href="#rejoindre">Envoyer ma candidature</a></li>
               <li><a href="/admin">Administration</a></li>

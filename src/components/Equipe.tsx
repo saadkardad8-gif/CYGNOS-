@@ -50,7 +50,7 @@ export default function Equipe({ equipe }: { equipe: Membre[] }) {
               <dt>Fonction</dt><dd>{choisi.role}</dd>
               {choisi.presentation && <><dt>Présentation</dt><dd>{choisi.presentation}</dd></>}
               <dt>E-mail</dt>
-              <dd>{choisi.email ? <a href={`mailto:${choisi.email}`}>{choisi.email}</a> : <>Non renseigné. Utilisez le <a href="#contact" onClick={() => setChoisi(null)}>formulaire de contact</a>.</>}</dd>
+              <dd>{choisi.email ? <a href={`mailto:${choisi.email}`}>{choisi.email}</a> : <>Non renseigné. Utilisez le <a href="#rejoindre" onClick={() => setChoisi(null)}>formulaire</a>.</>}</dd>
             </dl>
             <div className="text-end"><Button variant="ligne" size="sm" onClick={() => setChoisi(null)}>Fermer</Button></div>
           </Modal.Body>

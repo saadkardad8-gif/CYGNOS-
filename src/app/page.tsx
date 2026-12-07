@@ -9,7 +9,6 @@ import Quiz from '@/components/Quiz';
 import Sondage from '@/components/Sondage';
 import Arene from '@/components/Arene';
 import Ressources from '@/components/Ressources';
-import Contact from '@/components/Contact';
 import CyberLab from '@/components/CyberLab';
 import Equipe from '@/components/Equipe';
 import Candidature from '@/components/JoinForm';
@@ -58,7 +57,6 @@ export default async function Accueil() {
         <Equipe equipe={listerEquipe()} />
         <Faq questions={listerQuestionsFaq()} />
         <Candidature />
-        <Contact />
       </main>
       <PiedDePage />
       <Inclinaison />
