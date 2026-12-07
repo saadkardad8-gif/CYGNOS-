@@ -28,7 +28,7 @@ export const metadata: Metadata = {
     type: 'website', locale: 'fr_FR', siteName: 'CYGNOS', url: '/',
     title: 'CYGNOS – Club de cybersécurité de l’ISGA',
     description: 'Le club de cybersécurité de l’ISGA : ateliers, défis CTF, ressources et équipe du bureau.',
-    images: [{ url: '/images/cygnos-bouclier.png', width: 300, height: 292, alt: 'Logo CYGNOS' }]
+    images: [{ url: '/images/cygnos-bouclier.png', width: 1200, height: 1168, alt: 'Logo CYGNOS' }]
   }
 };
 export const viewport: Viewport = { themeColor: '#070c18', width: 'device-width', initialScale: 1 };
