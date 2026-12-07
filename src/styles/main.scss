@@ -566,3 +566,14 @@ button.membre-clic { border: 0; width: 100%; text-align: left; color: inherit; f
 .quiz-score { font: 700 4rem/1 var(--font-titre); margin-bottom: 8px; b { color: $lime-vif; } }
 .quiz-partage { margin: 14px 0 0; font-size: 0.9rem; color: $brume !important; overflow-wrap: anywhere; }
 @media (max-width: 560px) { .quiz-carte { padding: 20px 16px; } .quiz-q { font-size: 1.1rem; } .sondage-classement li { grid-template-columns: minmax(0, 1fr) 2.2em; } .sondage-classement .sondage-barre { display: none; } }
+
+// FAQ : formulaire « Posez votre question »
+.faq-question { margin-top: 40px; padding: 26px; background: $acier; border: 1px solid var(--cy-trait-2);
+  h3 { font: 700 1.2rem var(--font-titre); text-transform: uppercase; letter-spacing: 0.05em; margin: 0 0 18px; }
+  form { display: flex; flex-direction: column; gap: 14px; } label:not(.case) { display: block; margin-bottom: 5px; font-size: 0.92rem; }
+  .btn { align-self: flex-start; }
+  .piege { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; } }
+.faq-question-grille { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.faq-question-aide { margin-top: 4px; font-size: 0.82rem; color: $brume; }
+.faq-question-ok { margin: 0; padding-left: 16px; border-left: 3px solid $lime; color: $os; }
+@media (max-width: 560px) { .faq-question { padding: 20px 16px; } .faq-question-grille { grid-template-columns: 1fr; } }

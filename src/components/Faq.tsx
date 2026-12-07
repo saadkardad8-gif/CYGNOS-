@@ -1,5 +1,6 @@
 import { Col, Container, Row } from 'react-bootstrap';
 import { FAQ, faqStructuree } from '@/lib/faq';
+import QuestionFaq from './QuestionFaq';
 
 export default function Faq() {
   return (
@@ -13,6 +14,7 @@ export default function Faq() {
               <p className="chapo">Tout ce qu’il faut savoir avant de rejoindre CYGNOS.</p>
               <a className="btn btn-primary btn-facette mt-4" href="#rejoindre">Envoyer ma candidature</a>
             </div>
+            <QuestionFaq />
           </Col>
           <Col lg={8}>
             <div className="faq">
