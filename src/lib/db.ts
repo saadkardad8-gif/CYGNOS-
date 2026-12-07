@@ -2,7 +2,7 @@ import Database from 'better-sqlite3';
 import { chmodSync, existsSync, mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { randomUUID } from 'node:crypto';
-import { QUESTIONS_FAQ_DEFAUT, QUESTION_CLUB_DEFAUT } from './faq';
+import { QUESTIONS_FAQ_DEFAUT, QUESTIONS_FAQ_RETIREES, QUESTION_CLUB_DEFAUT } from './faq';
 import { DOMAINES, EQUIPE_DEFAUT, EVENEMENTS_DEFAUT, THEMES_SONDAGE_DEFAUT, type Difficulte, type Statut } from './data';
 import { ROLE_IDS, type RoleAcces } from './roles';
 
@@ -369,6 +369,14 @@ function ouvrir(): Database.Database {
       db.prepare('UPDATE faq_reponses SET question_id = ? WHERE question_id IS NULL').run(idClub);
       QUESTIONS_FAQ_DEFAUT.filter(q => q !== premiere && q !== QUESTION_CLUB_DEFAUT).forEach((q, i) => iq.run(randomUUID(), q, i + 1));
       db.prepare("INSERT INTO meta (cle, valeur) VALUES ('amorce_faq_v2', '1')").run();
+    })();
+  }
+  // Formulaire allégé : retire une fois les questions en trop. Une question à laquelle un candidat a déjà répondu est conservée.
+  if (!db.prepare("SELECT 1 FROM meta WHERE cle = 'faq_allegee_v1'").get()) {
+    db.transaction(() => {
+      const retirer = db.prepare('DELETE FROM faq_questions WHERE question = ? AND id NOT IN (SELECT question_id FROM faq_reponses WHERE candidature_id IS NOT NULL AND question_id IS NOT NULL)');
+      for (const q of QUESTIONS_FAQ_RETIREES) retirer.run(q);
+      db.prepare("INSERT INTO meta (cle, valeur) VALUES ('faq_allegee_v1', '1')").run();
     })();
   }
   if (!db.prepare("SELECT 1 FROM meta WHERE cle = 'amorce_v3'").get()) {
