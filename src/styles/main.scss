@@ -293,8 +293,10 @@ h1, h2, h3, h4, h5 { text-transform: uppercase; }
 .note-sim { margin-top: 12px; font-size: 0.84rem; color: $brume; }
 
 // Équipe
-.equipe-grille { border: 1px solid var(--cy-trait-2); background: var(--cy-trait-2); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; }
-.membre { background: $nuit; padding: 30px 28px; display: flex; gap: 20px; align-items: center;
+.equipe-grille { padding: 1px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; } // les traits sont tracés par les cartes : une dernière ligne incomplète n'affiche pas de case grise
+.equipe-encadrement { grid-template-columns: minmax(0, 1fr); max-width: 420px; }
+.equipe-sous-titre { margin: 44px 0 16px; font: 700 1.2rem var(--font-titre); text-transform: uppercase; letter-spacing: 0.05em; color: $brume; }
+.membre { background: $nuit; outline: 1px solid var(--cy-trait-2); padding: 30px 28px; display: flex; gap: 20px; align-items: center;
   .avatar { flex: 0 0 72px; height: 72px; display: grid; place-items: center; background: $acier; color: $lime; font: 800 1.7rem var(--font-titre); letter-spacing: 0.04em; clip-path: polygon(50% 0, 100% 22%, 100% 78%, 50% 100%, 0 78%, 0 22%); }
   h3 { font: 700 1.35rem/1.1 var(--font-titre); text-transform: uppercase; letter-spacing: 0.03em; margin: 0; &.nom-vide { color: $ambre; } }
   p { color: $brume; font-size: 0.85rem; letter-spacing: 0.08em; text-transform: uppercase; margin: 3px 0 0; } }
