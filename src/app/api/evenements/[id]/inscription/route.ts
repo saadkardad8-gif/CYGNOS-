@@ -6,13 +6,17 @@ import { cleDonneesOk } from '@/lib/chiffrement';
 import { ipDe, limiter } from '@/lib/limite';
 import { confirmerInscriptionEvenement } from '@/lib/courriel';
 import { aujourdhuiMaroc } from '@/lib/dates';
+import { avecCors, origineVitrine, prevol } from '@/lib/vitrine';
 
 export const runtime = 'nodejs';
 
 /** Inscription publique à un événement : limitée par IP, champ piège, données chiffrées, places comptées dans une transaction.
  *  Une adresse déjà inscrite reçoit la même réponse qu'une nouvelle : on ne révèle pas qui participe. */
-export async function POST(req: NextRequest, { params }: Contexte) {
-  if (!origineOk(req)) return erreur('Requête refusée : origine non autorisée.', 403);
+export const OPTIONS = (req: NextRequest) => prevol(req);
+export const POST = async (req: NextRequest, contexte: Contexte) => avecCors(req, await inscrire(req, contexte));
+
+async function inscrire(req: NextRequest, { params }: Contexte) {
+  if (!origineOk(req) && !origineVitrine(req)) return erreur('Requête refusée : origine non autorisée.', 403);
   if (!cleDonneesOk()) return erreur('Le site n’est pas encore configuré pour les inscriptions. Réessayez plus tard.', 503);
   if (!limiter('inscription:' + ipDe(req), 10, 60 * 60 * 1000).ok) return erreur('Trop d’inscriptions depuis cette connexion. Réessayez plus tard.', 429);
   if (!limiter('inscription:global', 300, 60 * 60 * 1000).ok) return erreur('Le site reçoit beaucoup de demandes en ce moment. Réessayez dans un moment.', 429);
