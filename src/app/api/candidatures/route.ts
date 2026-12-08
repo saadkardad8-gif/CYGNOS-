@@ -6,11 +6,15 @@ import { cleDonneesOk } from '@/lib/chiffrement';
 import { ipDe, limiter } from '@/lib/limite';
 import { confirmerCandidature, confirmerNewsletter, courrielConfigure, dejaInscritNewsletter } from '@/lib/courriel';
 import { lienNewsletter } from '@/lib/newsletter';
+import { avecCors, origineVitrine, prevol } from '@/lib/vitrine';
 
 export const runtime = 'nodejs';
 
-export async function POST(req: NextRequest) {
-  if (!origineOk(req)) return erreur('Requête refusée : origine non autorisée.', 403);
+export const OPTIONS = (req: NextRequest) => prevol(req);
+export const POST = async (req: NextRequest) => avecCors(req, await recevoir(req));
+
+async function recevoir(req: NextRequest) {
+  if (!origineOk(req) && !origineVitrine(req)) return erreur('Requête refusée : origine non autorisée.', 403);
   if (!cleDonneesOk()) return erreur('Le site n’est pas encore configuré pour recevoir des candidatures. Réessayez plus tard.', 503);
   const lim = limiter('cand:' + ipDe(req), 5, 60 * 60 * 1000);
   if (!lim.ok) return erreur('Trop de candidatures envoyées depuis cette connexion. Réessayez plus tard.', 429);
