@@ -3,7 +3,7 @@
 // enregistrée dans une variable d'environnement de l'hébergement. Le mot de passe lui-même n'est jamais communiqué ni stocké.
 // Ce fichier n'est importé que par le serveur.
 import { createHash } from 'node:crypto';
-import { creerCompteAdmin, definirMotDePasse, ecrireMeta, emailCompteUtilise, lireCompteAdminParIdentifiant, lireMeta, listerMembresSansCompte, ajouterAudit } from './db';
+import { creerCompteAdmin, creerMembre, definirMotDePasse, ecrireMeta, emailCompteUtilise, lireCompteAdminParIdentifiant, lireMeta, listerMembresSansCompte, ajouterAudit } from './db';
 import { EMAILS_ATTENDUS, roleAccesPourMembre } from './acces';
 
 const VARIABLES = { president: 'ADMIN_EMPREINTE_PRESIDENT', webmaster: 'ADMIN_EMPREINTE_WEBMASTER' } as const;
@@ -52,8 +52,10 @@ export function appliquerNouvellesEmpreintes(): void {
         definirMotDePasse(compte.id, m[1], m[2]);
         ajouterAudit(compte.id, 'mot_de_passe_remplace', compte.id, '');
       } else {
-        const membre = listerMembresSansCompte().find(x => roleAccesPourMembre(x.nom, x.role) === role);
-        if (!membre) continue;
+        let membre = listerMembresSansCompte().find(x => roleAccesPourMembre(x.nom, x.role) === role);
+        // Un compte est rattaché à un membre de l'équipe : si Ismail n'a pas encore été ajouté dans l'onglet Équipe, on l'ajoute.
+        if (!membre && role === 'membre') { const nom = 'Ismail El Karmani'; membre = { id: creerMembre({ nom, role: 'Membre' }), nom, role: 'Membre' }; }
+        if (!membre) { console.error(`[comptes] aucun membre de l'équipe ne correspond au rôle « ${role} » : compte non créé.`); continue; }
         const id = creerCompteAdmin(membre.id, membre.nom.trim(), email, m[1], m[2], role);
         ajouterAudit(id, 'compte_active', id, '');
       }
