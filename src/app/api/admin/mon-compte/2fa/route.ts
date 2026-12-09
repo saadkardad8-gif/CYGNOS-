@@ -30,8 +30,11 @@ export async function POST(req: NextRequest) {
 
   if (r.data.action === 'preparer') {
     if (compte.totpActif) return erreur('La double authentification est déjà activée.', 409);
-    const secret = genererSecretTotp();
-    preparerTotp(compte.id, secret);
+    // Un secret déjà préparé mais pas encore confirmé est réutilisé : retoucher le bouton ou recharger la page ne doit pas
+    // invalider le QR code déjà scanné (le code de l'application ne correspondrait plus).
+    const enAttente = lireSecretTotp(compte.id);
+    const secret = enAttente && !enAttente.actif ? enAttente.secret : genererSecretTotp();
+    if (!enAttente || enAttente.actif) preparerTotp(compte.id, secret);
     const uri = urlOtpauth(compte.identifiant, secret);
     const qr = await QRCode.toDataURL(uri, { margin: 1, width: 220, color: { dark: '#07130a', light: '#ffffff' } });
     return reponse({ secret: secret.match(/.{1,4}/g)!.join(' '), qr });
