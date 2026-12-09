@@ -11,6 +11,12 @@ export const metadata: Metadata = { title: 'Espace administration – CYGNOS', r
 
 export default async function PageAdmin() {
   const session = await sessionAdmin();
-  if (!session) return <ConnexionAdmin configure={adminConfigure()} individuel={comptesIndividuelsActifs()} equipe={listerEquipe().filter(m => roleAccesPourMembre(m.nom, m.role))} />;
+  if (!session) {
+    // Page de connexion publique : on n'envoie la liste de l'équipe que pour la toute première configuration (aucun compte créé).
+    // Dès que les comptes existent, aucun nom ni identifiant de membre n'est inclus dans la page.
+    const individuel = comptesIndividuelsActifs();
+    const equipe = individuel ? [] : listerEquipe().filter(m => roleAccesPourMembre(m.nom, m.role));
+    return <ConnexionAdmin configure={adminConfigure()} individuel={individuel} equipe={equipe} />;
+  }
   return <AdminApp moiInitial={construireMoi(session)} />;
 }
