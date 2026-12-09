@@ -20,10 +20,10 @@ export const PERMISSIONS: Record<Permission, RoleAcces[]> = {
   comptes: [],
   equipe: ['encadrant', 'president', 'webmaster'],
   parametres: ['encadrant', 'president', 'webmaster'],
-  evenements: ['encadrant', 'president', 'webmaster'],
-  actualites: ['encadrant', 'president', 'webmaster'],
+  evenements: ['encadrant', 'president', 'webmaster', 'chef_ctf'],
+  actualites: ['encadrant', 'president', 'webmaster', 'chef_ctf'],
   ctf: ['encadrant', 'president', 'webmaster', 'chef_ctf'],
-  ressources: ['encadrant', 'president', 'webmaster'],
+  ressources: ['encadrant', 'president', 'webmaster', 'chef_ctf'],
   newsletter: ['encadrant', 'president', 'webmaster']
 };
 
