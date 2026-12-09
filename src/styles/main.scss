@@ -669,3 +669,14 @@ button.membre-clic { border: 0; width: 100%; text-align: left; color: inherit; f
 .app-mobile-actions:empty { display: none; }
 .app-mobile-aide { margin: 0; font-size: .875rem; opacity: .8; max-width: 38rem; }
 .app-mobile-etapes { padding-left: 1.25rem; display: grid; gap: .5rem; }
+
+/* Robot du formulaire de candidature */
+.robot-bureau { margin-top: .75rem; max-width: 34rem; }
+.robot-nom { display: block; font: 500 0.78rem var(--font-mono); color: var(--cy-vert-t, var(--cy-lime)); margin-bottom: .25rem; }
+.robot-bulle { margin: 0; padding: .6rem .85rem; border: 1px solid var(--cy-trait, rgba(148, 224, 76, .35)); border-left: 3px solid var(--cy-lime); border-radius: .25rem; background: var(--cy-survol, rgba(148, 224, 76, .08)); font-size: .95rem; min-height: 2.6rem; }
+.robot-points { display: inline-flex; gap: .3rem; align-items: center; height: 1.2rem; }
+.robot-points i { width: .4rem; height: .4rem; border-radius: 50%; background: var(--cy-lime); animation: robot-point 1s infinite ease-in-out; }
+.robot-points i:nth-child(2) { animation-delay: .15s; }
+.robot-points i:nth-child(3) { animation-delay: .3s; }
+@keyframes robot-point { 0%, 80%, 100% { opacity: .25; } 40% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .robot-points i { animation: none; opacity: .7; } }

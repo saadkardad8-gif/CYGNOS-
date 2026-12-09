@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Button, Col, Container, Form, Row } from 'react-bootstrap';
 import { ANNEES, CAMPUS, DOMAINES, NIVEAUX } from '@/lib/data';
 import type { QuestionFaq } from '@/lib/db';
@@ -11,6 +11,27 @@ type Valeurs = { nom: string; email: string; telephone: string; campus: string; 
 const VIDE: Valeurs = { nom: '', email: '', telephone: '', campus: '', filiere: '', annee: '', niveau: '', motivation: '', question: '', reponses: {}, newsletter: false, domaines: [], consent: false, site: '' };
 const ORDRE = ['nom', 'email', 'telephone', 'campus', 'filiere', 'annee', 'niveau', 'motivation', 'domaines', 'question', 'consent'] as const;
 const IDS: Record<string, string> = { nom: 'f-nom', email: 'f-email', telephone: 'f-tel', campus: 'f-campus', filiere: 'f-filiere', annee: 'f-annee', niveau: 'f-niveau', motivation: 'f-motivation', domaines: 'f-domaines', question: 'f-question', consent: 'f-consent' };
+
+/** Petit robot : dès que le visiteur écrit sa question, il répond que le bureau le recontactera. Réponse purement informative, rien n'est envoyé. */
+function RobotBureau({ actif }: { actif: boolean }) {
+  const [pret, setPret] = useState(false);
+  useEffect(() => {
+    if (!actif) { setPret(false); return; }
+    const t = setTimeout(() => setPret(true), 900);
+    return () => clearTimeout(t);
+  }, [actif]);
+  if (!actif) return null;
+  return (
+    <div className="robot-bureau" role="status" aria-live="polite">
+      <span className="robot-nom">Robot CYGNOS</span>
+      <p className="robot-bulle">
+        {pret
+          ? 'Merci d’envoyer la candidature : le bureau vous répondra par e-mail.'
+          : <span className="robot-points" aria-label="Le robot écrit"><i /><i /><i /></span>}
+      </p>
+    </div>
+  );
+}
 
 export default function Candidature({ questions }: { questions: QuestionFaq[] }) {
   // La question « Pourquoi voulez-vous rejoindre » existe déjà dans le formulaire (motivation) : on ne la pose pas deux fois.
@@ -143,6 +164,7 @@ export default function Candidature({ questions }: { questions: QuestionFaq[] })
                     )}
                     <Col xs={12}>
                       {champ('question', 'Une question pour le bureau ? (facultatif)', { as: 'textarea', rows: 3, maxLength: 1000, placeholder: 'Écrivez-la ici : le bureau vous répondra par e-mail.' })}
+                      <RobotBureau actif={v.question.trim().length >= 3} />
                     </Col>
                     <Col xs={12}>
                       <label className="case">
