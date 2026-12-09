@@ -1,7 +1,11 @@
 'use client';
-import { Col, Row } from 'react-bootstrap';
+import { useState } from 'react';
+import { Button, Col, Row } from 'react-bootstrap';
 import { STATUTS, nomDomaine, nomNiveau } from '@/lib/data';
 import type { Candidature, PointJour, StatistiquesJour } from '@/lib/db';
+import { appel } from '@/lib/client';
+import { useToast } from '../ToastProvider';
+import ConfirmationModal from './ConfirmationModal';
 
 function compter(liste: Candidature[], cle: 'campus' | 'niveau' | 'domaines' | 'statut') {
   const m: Record<string, number> = {};
@@ -37,7 +41,14 @@ function Colonnes({ points, unite }: { points: PointJour[]; unite: string }) {
   );
 }
 
-export default function Tableau({ candidatures: c, stats }: { candidatures: Candidature[]; stats: StatistiquesJour | null }) {
+export default function Tableau({ candidatures: c, stats, peutRemettreAZero, recharger }: { candidatures: Candidature[]; stats: StatistiquesJour | null; peutRemettreAZero: boolean; recharger: () => Promise<void> }) {
+  const notifier = useToast();
+  const [confirmer, setConfirmer] = useState(false);
+  const remettreAZero = async () => {
+    setConfirmer(false);
+    const r = await appel('/api/admin/statistiques', 'DELETE');
+    if (r.ok) { notifier('Compteur de visites remis à zéro.'); await recharger(); } else notifier(r.data.erreur ?? 'Remise à zéro impossible.', 'erreur');
+  };
   const n = (s: string) => c.filter(x => x.statut === s).length;
   const aujourdhui = stats?.visites.at(-1)?.nb ?? 0;
   return (
@@ -52,7 +63,7 @@ export default function Tableau({ candidatures: c, stats }: { candidatures: Cand
           <Col xs={6} lg={3}><div className="kpi ac"><b>{somme(stats.inscriptions)}</b><span>Inscriptions aux événements (14 jours)</span></div></Col>
         </Row>
         <Row className="g-3 mb-4">
-          <Col lg={6}><div className="bloc"><h3>Visites par jour</h3><Colonnes points={stats.visites} unite="visites" /><small className="text-brume">Un visiteur compte une fois par jour (14 derniers jours, heure du Maroc).</small></div></Col>
+          <Col lg={6}><div className="bloc"><h3>Visites par jour</h3><Colonnes points={stats.visites} unite="visites" /><small className="text-brume">Un visiteur compte une fois par jour (14 derniers jours, heure du Maroc).</small>{peutRemettreAZero && <div className="mt-2"><Button variant="ligne" size="sm" onClick={() => setConfirmer(true)}>Remettre le compteur à zéro</Button></div>}</div></Col>
           <Col lg={6}><div className="bloc"><h3>Inscriptions par jour</h3><Colonnes points={stats.inscriptions} unite="inscriptions" /><small className="text-brume">Inscriptions aux événements, liste d’attente comprise.</small></div></Col>
           <Col lg={12}><div className="bloc"><h3>Candidatures par jour</h3><Colonnes points={stats.candidatures} unite="candidatures" /></div></Col>
         </Row>
@@ -69,6 +80,8 @@ export default function Tableau({ candidatures: c, stats }: { candidatures: Cand
         <Col lg={6}><div className="bloc"><h3>Domaines les plus demandés</h3><Barres donnees={compter(c, 'domaines')} nom={nomDomaine} /></div></Col>
         <Col lg={6}><div className="bloc"><h3>Par statut</h3><Barres donnees={compter(c, 'statut')} nom={k => STATUTS[k as keyof typeof STATUTS] ?? k} /></div></Col>
       </Row>
+      <ConfirmationModal ouvert={confirmer} titre="Remettre le compteur de visites à zéro ?" libelle="Remettre à zéro" message="Les visites comptées jusqu’ici sont effacées (totaux et graphique). Les candidatures et les inscriptions ne sont pas touchées. Cette action est inscrite au journal de sécurité."
+        onConfirmer={remettreAZero} onAnnuler={() => setConfirmer(false)} />
     </>
   );
 }

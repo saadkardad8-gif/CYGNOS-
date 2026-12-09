@@ -144,7 +144,7 @@ export default function AdminApp({ moiInitial }: { moiInitial: Moi }) {
         <main id="contenu" className="bo-main">
           {chargement ? <p className="text-brume" role="status">Chargement des données…</p> : (
             <>
-              {onglet === 'tableau' && (peut(moi.roleAcces, 'candidatures') ? <Tableau candidatures={candidatures} stats={stats} /> : <Accueil moi={moi} aller={setOnglet} />)}
+              {onglet === 'tableau' && (peut(moi.roleAcces, 'candidatures') ? <Tableau candidatures={candidatures} stats={stats} peutRemettreAZero={peut(moi.roleAcces, 'parametres')} recharger={() => recharger(true)} /> : <Accueil moi={moi} aller={setOnglet} />)}
               {onglet === 'candidatures' && <Candidatures candidatures={candidatures} recharger={recharger} />}
               {onglet === 'messages' && <MessagesAdmin messages={messages} recharger={recharger} />}
               {onglet === 'newsletter' && <NewsletterAdmin />}

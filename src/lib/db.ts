@@ -664,6 +664,8 @@ function promouvoirAttente(d: Database.Database, evenementId: string): Promu[] {
 /* ---------- Visites et statistiques par jour ---------- */
 export const compterVisite = (jour = aujourdhuiMaroc()) =>
   db().prepare('INSERT INTO visites (jour, nb) VALUES (?, 1) ON CONFLICT(jour) DO UPDATE SET nb = nb + 1').run(jour);
+/** Remet le compteur de visites à zéro (efface les totaux par jour ; aucune donnée personnelle n'est concernée). */
+export const reinitialiserVisites = () => db().prepare('DELETE FROM visites').run().changes;
 /** Les `jours` derniers jours (heure du Maroc), du plus ancien au plus récent, jours sans activité compris. */
 export function statistiquesParJour(jours = 14): StatistiquesJour {
   const base = new Date(`${aujourdhuiMaroc()}T00:00:00Z`);
