@@ -36,7 +36,23 @@ const nextConfig = {
         { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
         { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
         { key: 'X-Permitted-Cross-Domain-Policies', value: 'none' },
-        ...(process.env.NODE_ENV === 'production' ? [{ key: 'Strict-Transport-Security', value: 'max-age=31536000' }] : [])
+        { key: 'Cross-Origin-Opener-Policy', value: 'same-origin' },
+        ...(process.env.NODE_ENV === 'production' ? [{ key: 'Strict-Transport-Security', value: 'max-age=31536000; includeSubDomains' }] : [])
+      ]
+    }, {
+      // Espace d'administration : jamais mis en cache, jamais indexé, jamais lisible depuis un autre site.
+      source: '/admin',
+      headers: [
+        { key: 'Cache-Control', value: 'no-store, max-age=0' },
+        { key: 'X-Robots-Tag', value: 'noindex, nofollow, noarchive' },
+        { key: 'Cross-Origin-Resource-Policy', value: 'same-origin' }
+      ]
+    }, {
+      source: '/api/admin/:path*',
+      headers: [
+        { key: 'Cache-Control', value: 'no-store, max-age=0' },
+        { key: 'X-Robots-Tag', value: 'noindex, nofollow, noarchive' },
+        { key: 'Cross-Origin-Resource-Policy', value: 'same-origin' }
       ]
     }, {
       // Le service worker de la page hors ligne ne doit jamais être mis en cache : une mise à jour doit être prise en compte tout de suite.

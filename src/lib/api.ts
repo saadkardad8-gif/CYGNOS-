@@ -11,6 +11,9 @@ export const erreur = (message: string, status = 400, extra: Record<string, unkn
 /** Refuse les requêtes d’écriture venant d’un autre site (protection CSRF en plus du cookie SameSite). */
 export function origineOk(req: NextRequest): boolean {
   if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return true;
+  // Le navigateur indique lui-même d’où part la requête : tout ce qui ne vient pas de notre propre site est refusé.
+  const site = req.headers.get('sec-fetch-site');
+  if (site && site !== 'same-origin' && site !== 'none') return false;
   const origine = req.headers.get('origin');
   if (!origine) return true;
   try { return new URL(origine).host === req.headers.get('host'); } catch { return false; }

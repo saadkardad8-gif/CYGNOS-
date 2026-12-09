@@ -61,18 +61,3 @@ export function appliquerNouvellesEmpreintes(): void {
     } catch (e) { console.error('[comptes] application impossible', e); }
   }
 }
-
-/** DIAGNOSTIC TEMPORAIRE : état (oui/non, jamais de valeur) de chaque variable de remplacement de mot de passe. */
-export function etatRotation() {
-  return (Object.keys(NOUVELLES) as (keyof typeof NOUVELLES)[]).map(role => {
-    const brut = process.env[NOUVELLES[role]];
-    const valeur = brut?.replace(/[\s"'`]/g, '');
-    const email = EMAILS_ATTENDUS[role] ?? '';
-    const compte = email ? lireCompteAdminParIdentifiant(email) : undefined;
-    return {
-      role, variablePresente: !!brut, longueurBrute: brut?.length ?? 0, formatValide: !!valeur && FORMAT.test(valeur),
-      appliquee: !!valeur && lireMeta(`empreinte_appliquee_${role}`) === createHash('sha256').update(valeur).digest('hex'),
-      compteExiste: !!compte, roleDuCompte: compte?.roleAcces ?? null
-    };
-  });
-}
