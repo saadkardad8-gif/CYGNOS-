@@ -52,7 +52,10 @@ export default function Candidatures({ candidatures, recharger }: { candidatures
           <Form.Select id="fs" value={statut} onChange={e => setStatut(e.target.value)}><option value="">Tous les statuts</option>{Object.entries(STATUTS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Form.Select></Col>
         <Col sm={6} md={2}><Form.Label htmlFor="fc">Campus</Form.Label>
           <Form.Select id="fc" value={campus} onChange={e => setCampus(e.target.value)}><option value="">Tous</option>{CAMPUS.map(c => <option key={c}>{c}</option>)}</Form.Select></Col>
-        <Col md={2}><a className="btn btn-primary btn-sm btn-facette w-100" href="/api/admin/candidatures/export" download>Exporter en CSV</a></Col>
+        <Col md={2} className="d-grid gap-2">
+          <a className="btn btn-primary btn-sm btn-facette w-100" href="/api/admin/candidatures/fichier" download>Télécharger le fichier TXT</a>
+          <a className="btn btn-ligne btn-sm w-100" href="/api/admin/candidatures/export" download>Exporter en CSV</a>
+        </Col>
       </Row>
       <div className="table-cy">
         <Table responsive hover className="mb-0 align-middle" style={{ minWidth: 760 }}>
@@ -71,7 +74,7 @@ export default function Candidatures({ candidatures, recharger }: { candidatures
             )) : (
               <tr><td colSpan={7} className="text-brume p-4">{candidatures.length
                 ? 'Aucune candidature ne correspond à ces filtres. Modifiez la recherche ou changez les filtres.'
-                : 'Les candidatures ne sont plus gardées dans la base : le formulaire les écrit dans le fichier texte candidatures.txt du serveur.'}</td></tr>
+                : 'Les candidatures ne sont plus gardées dans la base : le formulaire les écrit dans un fichier texte. Utilisez « Télécharger le fichier TXT » pour les lire.'}</td></tr>
             )}
           </tbody>
         </Table>

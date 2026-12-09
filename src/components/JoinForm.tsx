@@ -19,7 +19,6 @@ export default function Candidature({ questions }: { questions: QuestionFaq[] })
   const [v, setV] = useState<Valeurs>(VIDE);
   const [err, setErr] = useState<Erreurs>({});
   const [envoi, setEnvoi] = useState(false);
-  const [succes, setSucces] = useState(false);
 
   const valider = (valeurs: Valeurs): Erreurs => { const r = candidatureSchema.safeParse(valeurs); return r.success ? {} : erreursParChamp(r.error); };
   // Revalide un seul champ (au départ du champ, ou à chaque frappe si une erreur est déjà affichée).
@@ -28,7 +27,6 @@ export default function Candidature({ questions }: { questions: QuestionFaq[] })
     setErr(e => { const n = { ...e }; if (m) n[champ] = m; else delete n[champ]; return n; });
   };
   const changer = <K extends keyof Valeurs>(champ: K, valeur: Valeurs[K]) => {
-    setSucces(false);
     const n = { ...v, [champ]: valeur }; setV(n);
     if (err[champ]) verifier(champ, n);
   };
@@ -48,7 +46,7 @@ export default function Candidature({ questions }: { questions: QuestionFaq[] })
     try {
       const r = await fetch('/api/candidatures', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(v) });
       const data = await r.json().catch(() => ({}));
-      if (r.ok) { setV(VIDE); setErr({}); setSucces(true); notifier('Votre candidature a bien été enregistrée dans le fichier du club.'); }
+      if (r.ok) { setV(VIDE); setErr({}); notifier('Merci ! Votre candidature a bien été enregistrée : le bureau vous répondra par e-mail.'); }
       else if (data.erreurs) { setErr(data.erreurs); notifier(data.erreur ?? 'Le formulaire contient des erreurs.', r.status === 409 ? 'alerte' : 'erreur'); }
       else notifier(data.erreur ?? 'Une erreur est survenue. Réessayez dans un instant.', 'erreur');
     } catch { notifier('Impossible de joindre le serveur. Vérifiez votre connexion et réessayez.', 'erreur'); }
@@ -157,12 +155,6 @@ export default function Candidature({ questions }: { questions: QuestionFaq[] })
                     </Col>
                   </Row>
                 </Form>
-              {succes && (
-                <div className="robot-bureau" role="status" tabIndex={-1} ref={el => el?.focus()}>
-                  <span className="robot-nom">Robot CYGNOS</span>
-                  <p className="robot-bulle">Merci d’envoyer la candidature : le bureau vous répondra par e-mail.</p>
-                </div>
-              )}
             </div>
           </Col>
         </Row>

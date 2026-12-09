@@ -1,6 +1,6 @@
 // Réception des candidatures dans un simple fichier texte. Aucune base de données, aucun lien avec l'administration :
 // le formulaire public ne peut ni lire ni modifier quoi que ce soit d'autre sur le site. Ce fichier n'est importé que par le serveur.
-import { appendFileSync, chmodSync, existsSync, mkdirSync, statSync } from 'node:fs';
+import { appendFileSync, chmodSync, existsSync, mkdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 
 const TAILLE_MAX = 5 * 1024 * 1024; // au-delà, on refuse de nouvelles candidatures plutôt que de remplir le disque
@@ -61,3 +61,6 @@ export function enregistrerCandidature(c: CandidatureTexte): 'ok' | 'plein' {
 
 /** Taille actuelle du fichier, en octets (0 s'il n'existe pas encore) : sert à vérifier dans les journaux qu'une candidature a bien été écrite. */
 export const tailleFichier = () => { try { return statSync(cheminFichier()).size; } catch { return 0; } };
+
+/** Contenu du fichier pour le téléchargement par l'administration (chemin fixe, aucune entrée utilisateur) ; null s'il n'existe pas encore. */
+export const lireFichier = (): string | null => { try { return readFileSync(cheminFichier(), 'utf8'); } catch { return null; } };
