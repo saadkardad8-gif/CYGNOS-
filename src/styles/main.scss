@@ -663,6 +663,8 @@ button.membre-clic { border: 0; width: 100%; text-align: left; color: inherit; f
     &:hover i { opacity: 1; background: $lime-vif; } } }
 
 /* Installer l'application / notifications */
-.app-mobile { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-top: 1rem; }
-.app-mobile:empty { display: none; }
+.app-mobile { display: flex; flex-direction: column; gap: .5rem; margin-top: 1.25rem; padding: .875rem 1rem; border: 1px solid rgba(127, 150, 190, .35); border-radius: .5rem; max-width: 42rem; }
+.app-mobile-titre { margin: 0; font-size: .95rem; }
+.app-mobile-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.app-mobile-actions:empty { display: none; }
 .app-mobile-aide { margin: 0; font-size: .875rem; opacity: .8; max-width: 38rem; }

@@ -21,17 +21,23 @@ export default function AppMobile() {
   const [pushOk, setPushOk] = useState(false);
   const [abonne, setAbonne] = useState(false);
   const [occupe, setOccupe] = useState(false);
+  const [pret, setPret] = useState(false);
+  const [android, setAndroid] = useState(false);
+  const [refuse, setRefuse] = useState(false);
 
   useEffect(() => {
     const standalone = window.matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
     setInstallee(standalone);
     setIos(/iphone|ipad|ipod/i.test(navigator.userAgent));
+    setAndroid(/android/i.test(navigator.userAgent));
+    setPret(true);
     const avantInstall = (e: Event) => { e.preventDefault(); setInvite(e as EvenementInstallation); };
     const apresInstall = () => { setInvite(null); setInstallee(true); };
     window.addEventListener('beforeinstallprompt', avantInstall);
     window.addEventListener('appinstalled', apresInstall);
     const supporte = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
     setPushOk(supporte);
+    if (supporte && Notification.permission === 'denied') setRefuse(true);
     if (supporte && Notification.permission === 'granted') {
       navigator.serviceWorker.ready.then(r => r.pushManager.getSubscription()).then(s => setAbonne(!!s)).catch(() => {});
     }
@@ -49,7 +55,7 @@ export default function AppMobile() {
     setOccupe(true);
     try {
       const permission = await Notification.requestPermission();
-      if (permission !== 'granted') { notifier('Notifications refusées : vous pouvez les autoriser dans les réglages du navigateur.', 'erreur'); return; }
+      if (permission !== 'granted') { if (permission === 'denied') setRefuse(true); notifier('Notifications refusées : vous pouvez les autoriser dans les réglages du navigateur.', 'erreur'); return; }
       const reg = await navigator.serviceWorker.ready;
       const cle = await fetch('/api/push/cle').then(r => (r.ok ? r.json() : Promise.reject())).then(j => (j as { cle: string }).cle);
       const abonnement = (await reg.pushManager.getSubscription()) ?? await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: versOctets(cle) });
@@ -69,15 +75,34 @@ export default function AppMobile() {
     } catch { notifier('Impossible de désactiver les notifications.', 'erreur'); } finally { setOccupe(false); }
   };
 
+  if (!pret) return null;
   const iosNonInstalle = ios && !installee;
-  if (installee && !pushOk) return null;
+  const peutInstaller = !!invite && !installee;
+  // Le navigateur ne propose pas toujours l'installation lui-même : dans ce cas on explique comment faire.
+  let aideInstall = '';
+  if (!installee && !peutInstaller) {
+    aideInstall = ios
+      ? 'Sur iPhone : touchez Partager, puis « Sur l’écran d’accueil ». Ouvrez ensuite l’application pour activer les notifications.'
+      : android
+        ? 'Pour installer : ouvrez le menu ⋮ du navigateur (Chrome), puis « Installer l’application » ou « Ajouter à l’écran d’accueil ».'
+        : 'Pour installer : utilisez l’icône d’installation dans la barre d’adresse (Chrome ou Edge).';
+  }
+  let aideNotif = '';
+  if (!iosNonInstalle) {
+    if (!pushOk) aideNotif = 'Les notifications ne sont pas disponibles dans ce navigateur : ouvrez le site dans Chrome ou Firefox.';
+    else if (refuse) aideNotif = 'Les notifications sont bloquées : autorisez-les dans les réglages du site (cadenas de la barre d’adresse), puis rechargez la page.';
+  }
   return (
-    <div className="app-mobile">
-      {invite && !installee && <Button variant="ligne" size="sm" onClick={installer}>Installer l’application</Button>}
-      {pushOk && !iosNonInstalle && (abonne
-        ? <Button variant="ligne" size="sm" disabled={occupe} onClick={desactiver}>Désactiver les notifications</Button>
-        : <Button variant="ligne" size="sm" disabled={occupe} onClick={activer}>Activer les notifications</Button>)}
-      {iosNonInstalle && <p className="app-mobile-aide">Sur iPhone : touchez Partager, puis « Sur l’écran d’accueil ». Ouvrez ensuite l’application pour activer les notifications.</p>}
+    <div className="app-mobile" role="group" aria-label="Application mobile et notifications">
+      <p className="app-mobile-titre">Sur votre téléphone : installez l’application et recevez une notification à chaque nouvel événement.</p>
+      <div className="app-mobile-actions">
+        {peutInstaller && <Button variant="ligne" size="sm" onClick={installer}>Installer l’application</Button>}
+        {pushOk && !iosNonInstalle && !refuse && (abonne
+          ? <Button variant="ligne" size="sm" disabled={occupe} onClick={desactiver}>Désactiver les notifications</Button>
+          : <Button variant="ligne" size="sm" disabled={occupe} onClick={activer}>Activer les notifications</Button>)}
+      </div>
+      {aideInstall && <p className="app-mobile-aide">{aideInstall}</p>}
+      {aideNotif && <p className="app-mobile-aide">{aideNotif}</p>}
     </div>
   );
 }
