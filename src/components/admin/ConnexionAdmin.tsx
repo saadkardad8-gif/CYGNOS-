@@ -65,7 +65,7 @@ export default function ConnexionAdmin({ configure, individuel, equipe = [] }: {
     <main id="contenu" className="bo-log">
       <Form onSubmit={connecter} noValidate>
         <div className="logos">
-          <Image className="sh" src="/images/cygnos-loup.png" alt="Logo CYGNOS" width={300} height={292} />
+          <Image className="sh" src="/images/cygnos-loup-logo.webp" alt="Logo CYGNOS" width={300} height={292} />
         </div>
         <h1>Espace administration</h1>
         {!configure ? (

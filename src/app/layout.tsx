@@ -15,7 +15,7 @@ const corps = localFont({
   ],
   variable: '--font-corps', display: 'swap'
 });
-const mono = localFont({ src: '../fonts/ibm-plex-mono-400.woff2', variable: '--font-mono', weight: '400 500', display: 'swap' });
+const mono = localFont({ src: '../fonts/ibm-plex-mono-400.woff2', variable: '--font-mono', weight: '400 500', display: 'swap', preload: false });
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),

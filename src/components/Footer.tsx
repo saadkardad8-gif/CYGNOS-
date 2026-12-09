@@ -10,7 +10,7 @@ export default function PiedDePage() {
           <Col lg={5}>
             <div className="pied-logos">
               <span className="logo-cygnos">
-                <Image src="/images/cygnos-loup.png" alt="" width={300} height={292} loading="eager" />
+                <Image src="/images/cygnos-loup-logo.webp" alt="" width={300} height={292} loading="eager" />
                 <b>CYGNOS</b>
               </span>
             </div>

@@ -1,28 +1,32 @@
 'use client';
 import { useEffect, useRef } from 'react';
+import { appareilLeger, auRepos } from '@/lib/perf';
 
 /**
  * Emblème CYGNOS en 3D (Three.js) : le loup, sans fond, au centre d'anneaux et d'un réseau de points en orbite.
  * Il suit le pointeur. Three.js n'est chargé qu'à la demande ; si le 3D n'est pas possible
  * (téléphone, WebGL absent), on garde simplement l'image plate du hero.
  */
-export default function Bouclier3D({ cible, onPret }: { cible: React.RefObject<HTMLElement | null>; onPret: () => void }) {
+export default function Bouclier3D({ cible, onPret, onAbandon }: { cible: React.RefObject<HTMLElement | null>; onPret: () => void; onAbandon: () => void }) {
   const ref = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
     const cv = ref.current, hero = cible.current;
     if (!cv || !hero) return;
-    if (matchMedia('(max-width: 991.98px)').matches) return; // petits écrans : image plate, plus légère
+    if (matchMedia('(max-width: 991.98px)').matches || appareilLeger()) return; // petits écrans et appareils modestes : image plate, bien plus légère
     const reduit = matchMedia('(prefers-reduced-motion: reduce)').matches;
     let annule = false;
     let nettoyer = () => {};
 
-    (async () => {
-      const THREE = await import('three');
+    // Three.js (≈180 Ko) n'est téléchargé qu'une fois la page affichée et le navigateur au repos : le texte et les boutons passent d'abord.
+    const annulerAttente = auRepos(() => { (async () => {
+      // Import par noms : le navigateur ne télécharge que les classes de Three.js réellement utilisées.
+      const { AdditiveBlending, BufferAttribute, BufferGeometry, DoubleSide, Float32BufferAttribute, Group, LineBasicMaterial, LineSegments, Mesh, MeshBasicMaterial, PerspectiveCamera, PlaneGeometry, Points, PointsMaterial, SRGBColorSpace, Scene, Texture, TextureLoader, TorusGeometry, WebGLRenderer } = await import('three');
+      const THREE = { AdditiveBlending, BufferAttribute, BufferGeometry, DoubleSide, Float32BufferAttribute, Group, LineBasicMaterial, LineSegments, Mesh, MeshBasicMaterial, PerspectiveCamera, PlaneGeometry, Points, PointsMaterial, SRGBColorSpace, Scene, Texture, TextureLoader, TorusGeometry, WebGLRenderer };
       if (annule) return;
 
       let renderer: InstanceType<typeof THREE.WebGLRenderer> | null = null;
-      try { renderer = new THREE.WebGLRenderer({ canvas: cv, alpha: true, antialias: true, powerPreference: 'low-power' }); } catch { renderer = null; }
+      try { renderer = new THREE.WebGLRenderer({ canvas: cv, alpha: true, antialias: (devicePixelRatio || 1) < 1.5, powerPreference: 'low-power' }); } catch { renderer = null; }
       if (!renderer) return; // pas de WebGL : image plate
       const rd = renderer;
       rd.setClearColor(0x000000, 0);
@@ -33,10 +37,7 @@ export default function Bouclier3D({ cible, onPret }: { cible: React.RefObject<H
       const groupe = new THREE.Group();
       scene.add(groupe);
 
-      // Lumières
-      scene.add(new THREE.AmbientLight(0xffffff, 0.7));
-      const lime = new THREE.PointLight(0x94e04c, 40, 20); lime.position.set(2.5, 2, 4); scene.add(lime);
-      const froid = new THREE.PointLight(0x4f8cff, 22, 20); froid.position.set(-3.5, -1.5, 3); scene.add(froid);
+      // Pas de lumières : tous les matériaux sont « basiques » (ils ignorent l'éclairage), les ajouter ne ferait que charger le processeur graphique.
 
       // Le logo n'a plus de fond : seul le loup flotte au centre du décor (anneaux et réseau de points).
       const k = 2.4 / 263;
@@ -86,10 +87,11 @@ export default function Bouclier3D({ cible, onPret }: { cible: React.RefObject<H
       const lienMat = new THREE.LineBasicMaterial({ color: 0x94e04c, transparent: true, opacity: 0.16, depthWrite: false });
       reseau.add(new THREE.LineSegments(lienGeo, lienMat));
 
+      let ratio = Math.min(devicePixelRatio || 1, 1.25); // définition du dessin ; baissée automatiquement si l'ordinateur peine
       // Taille du canvas
       const redim = () => {
         const w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return;
-        rd.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+        rd.setPixelRatio(ratio); // le canvas est grand (200 % du loup) : au-delà, on dessine des pixels que personne ne distingue
         rd.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
         if (reduit) rd.render(scene, camera);
       };
@@ -133,7 +135,7 @@ export default function Bouclier3D({ cible, onPret }: { cible: React.RefObject<H
       const image = (t: number) => {
         yeuxAnimes(t);
         const s = t / 1000;
-        rot.x += (but.x - rot.x) * 0.06; rot.y += (but.y - rot.y) * 0.06;
+        rot.x += (but.x - rot.x) * 0.1; rot.y += (but.y - rot.y) * 0.1;
         groupe.rotation.y = rot.y + Math.sin(s * 0.6) * 0.12;
         groupe.rotation.x = rot.x + Math.cos(s * 0.5) * 0.05;
         groupe.position.y = Math.sin(s * 0.9) * 0.06;
@@ -141,12 +143,32 @@ export default function Bouclier3D({ cible, onPret }: { cible: React.RefObject<H
         reseau.rotation.y = s * 0.08; reseau.rotation.x = Math.sin(s * 0.1) * 0.2;
         rd.render(scene, camera);
       };
-      const boucle = (t: number) => { if (visible && !document.hidden) image(t); raf = requestAnimationFrame(boucle); };
+      let dernier = 0, precedent = 0, couts: number[] = [], rythme: number[] = [], niveau = 0;
+      // Adaptation automatique : si le dessin coûte trop cher au processeur, ou si le navigateur n'arrive plus à tenir le rythme (processeur graphique faible),
+      // on baisse la définition ; si ce n'est toujours pas fluide, on rend la main à l'image plate du loup. Le site reste fluide partout.
+      const mediane = (v: number[]) => v.sort((x, y) => x - y)[Math.floor(v.length / 2)];
+      const verifier = () => {
+        if (couts.length < 40 || rythme.length < 90) return;
+        const lent = mediane(couts) > 12 || mediane(rythme) > 40; couts = []; rythme = [];
+        if (!lent) return;
+        if (niveau === 0) { niveau = 1; ratio = 0.7; rd.setPixelRatio(ratio); rd.setSize(cv.clientWidth, cv.clientHeight, false); return; }
+        cancelAnimationFrame(raf); raf = 0; hero.removeEventListener('pointermove', bouge); onAbandon();
+        nettoyer(); nettoyer = () => {};
+      };
+      // 30 images par seconde suffisent pour ce mouvement lent : deux fois moins de travail pour le processeur et la batterie.
+      const boucle = (t: number) => {
+        raf = requestAnimationFrame(boucle);
+        const dt = t - precedent; precedent = t;
+        if (!visible || document.hidden) { precedent = 0; return; }
+        if (dt > 0 && dt < 400 && precedent) rythme.push(dt);
+        if (t - dernier < 33) return; dernier = t;
+        const d0 = performance.now(); image(t); couts.push(performance.now() - d0); verifier();
+      };
 
       // Les calques (loup, braise, éclat) sont chargés ensemble : on n'affiche rien tant qu'ils ne sont pas tous prêts.
       const chargeur = new THREE.TextureLoader();
       let textures: InstanceType<typeof THREE.Texture>[] = [];
-      Promise.all(['loup-base', 'loup-yeux-braise', 'loup-yeux'].map(n => chargeur.loadAsync(`/images/cygnos-${n}.png`))).then(tex => {
+      Promise.all(['loup-base', 'loup-yeux-braise', 'loup-yeux'].map(n => chargeur.loadAsync(`/images/cygnos-${n}.webp`))).then(tex => {
         textures = tex;
         if (annule) return;
         for (const t of tex) { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; }
@@ -164,9 +186,9 @@ export default function Bouclier3D({ cible, onPret }: { cible: React.RefObject<H
         [matFacade, matBraise, matEclat, anneauMat, anneau2Mat, ptsMat, lienMat].forEach(m => m.dispose());
         textures.forEach(t => t.dispose()); rd.dispose(); rd.forceContextLoss();
       };
-    })();
+    })(); });
 
-    return () => { annule = true; nettoyer(); };
+    return () => { annule = true; annulerAttente(); nettoyer(); };
   }, [cible, onPret]);
 
   return <canvas ref={ref} className="scene-3d" aria-hidden="true" />;

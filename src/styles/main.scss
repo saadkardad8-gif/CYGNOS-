@@ -95,7 +95,35 @@ $nav-pills-link-active-color: #07130a;
 $card-bg: $acier;
 $card-border-color: rgba(255, 255, 255, 0.09);
 
-@import 'bootstrap/scss/bootstrap';
+// Bootstrap : seulement les modules réellement utilisés par le site (au lieu de tout Bootstrap) : moins de CSS à télécharger et à analyser.
+@import 'bootstrap/scss/functions';
+@import 'bootstrap/scss/variables';
+@import 'bootstrap/scss/variables-dark';
+@import 'bootstrap/scss/maps';
+@import 'bootstrap/scss/mixins';
+@import 'bootstrap/scss/utilities';
+// Utilitaires jamais employés dans le site : retirés pour alléger la feuille de style.
+$utilities: map-remove($utilities, 'aspect-ratio', 'shadow', 'object-fit', 'user-select', 'pointer-events', 'z-index', 'link-opacity', 'link-offset', 'link-underline', 'link-underline-opacity', 'focus-ring', 'text-decoration', 'line-height', 'letter-spacing', 'max-width', 'viewport-width', 'min-viewport-width', 'viewport-height', 'min-viewport-height', 'border-opacity', 'bg-opacity', 'text-opacity', 'font-family', 'font-style', 'text-wrap', 'word-wrap', 'text-transform', 'min-width', 'max-height', 'rounded-top', 'rounded-end', 'rounded-bottom', 'rounded-start', 'border-top', 'border-end', 'border-bottom', 'border-start', 'border-width', 'translate-middle', 'top', 'bottom', 'start', 'end');
+@import 'bootstrap/scss/root';
+@import 'bootstrap/scss/reboot';
+@import 'bootstrap/scss/type';
+@import 'bootstrap/scss/images';
+@import 'bootstrap/scss/containers';
+@import 'bootstrap/scss/grid';
+@import 'bootstrap/scss/tables';
+@import 'bootstrap/scss/forms';
+@import 'bootstrap/scss/buttons';
+@import 'bootstrap/scss/transitions';
+@import 'bootstrap/scss/dropdown';
+@import 'bootstrap/scss/nav';
+@import 'bootstrap/scss/navbar';
+@import 'bootstrap/scss/close';
+@import 'bootstrap/scss/modal';
+@import 'bootstrap/scss/toasts';
+@import 'bootstrap/scss/alert';
+@import 'bootstrap/scss/badge';
+@import 'bootstrap/scss/helpers';
+@import 'bootstrap/scss/utilities/api';
 
 // ------------------------------------------------------------
 // Base
@@ -232,7 +260,7 @@ h1, h2, h3, h4, h5 { text-transform: uppercase; }
 }
 // Effet « 4D » du hero : lumière qui suit le pointeur, étincelles, profondeur au défilement (--pf va de 0 à 1 quand on quitte l'accueil).
 .heros { --pf: 0;
-  .lueur4d { position: absolute; inset: 0; z-index: 0; pointer-events: none; mix-blend-mode: screen; background: radial-gradient(circle 340px at var(--lx, 78%) var(--ly, 45%), rgba(148, 224, 76, 0.42), rgba(148, 224, 76, 0.1) 45%, transparent 72%); }
+  .lueur4d { position: absolute; left: -340px; top: -340px; width: 680px; height: 680px; z-index: 0; pointer-events: none; will-change: transform; transform: translate3d(78%, 45%, 0); background: radial-gradient(circle closest-side, rgba(148, 224, 76, 0.4), rgba(148, 224, 76, 0.1) 50%, transparent 100%); }
   .effet4d { z-index: 3; pointer-events: none; }
   .col-loup { transform: translateY(calc(var(--pf) * -80px)) scale(calc(1 + var(--pf) * 0.22)); will-change: transform; }
   canvas:not(.effet4d):not(.scene-3d) { transform: translateY(calc(var(--pf) * 60px)); }

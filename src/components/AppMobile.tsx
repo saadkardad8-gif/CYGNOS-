@@ -1,7 +1,11 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { Button, Modal } from 'react-bootstrap';
+import dynamic from 'next/dynamic';
+import { Button } from 'react-bootstrap';
 import { useToast } from './ToastProvider';
+
+// La fenêtre du guide (Modal de react-bootstrap) n'est téléchargée qu'au premier clic.
+const GuideInstallation = dynamic(() => import('./GuideInstallation'), { ssr: false });
 
 type EvenementInstallation = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }> };
 type Plateforme = 'ios' | 'android';
@@ -48,6 +52,8 @@ export default function AppMobile() {
   const [pret, setPret] = useState(false);
   const [refuse, setRefuse] = useState(false);
   const [guide, setGuide] = useState<Plateforme | null>(null);
+  const [guideOuvert, setGuideOuvert] = useState(false);
+  const ouvrirGuide = (p: Plateforme) => { setGuideOuvert(true); setGuide(p); }; // vrai dès la première ouverture : la fenêtre reste montée pour son animation de fermeture
 
   useEffect(() => {
     const standalone = window.matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
@@ -69,7 +75,7 @@ export default function AppMobile() {
 
   /** Android : installation en un geste quand le navigateur la propose, sinon le guide pas à pas. */
   const installerAndroid = async () => {
-    if (!invite) { setGuide('android'); return; }
+    if (!invite) { ouvrirGuide('android'); return; }
     await invite.prompt();
     await invite.userChoice.catch(() => {});
     setInvite(null);
@@ -113,24 +119,14 @@ export default function AppMobile() {
     <div className="app-mobile" role="group" aria-label="Application mobile et notifications">
       <p className="app-mobile-titre">{installee ? 'Application installée : recevez une notification à chaque nouvel événement.' : 'Installez l’application sur votre téléphone et recevez une notification à chaque nouvel événement.'}</p>
       <div className="app-mobile-actions">
-        {!installee && <Button variant="ligne" size="sm" onClick={() => setGuide('ios')}>Télécharger pour iPhone</Button>}
+        {!installee && <Button variant="ligne" size="sm" onClick={() => ouvrirGuide('ios')}>Télécharger pour iPhone</Button>}
         {!installee && <Button variant="ligne" size="sm" onClick={installerAndroid}>Télécharger pour Android</Button>}
         {pushOk && !iosNonInstalle && !refuse && (abonne
           ? <Button variant="ligne" size="sm" disabled={occupe} onClick={desactiver}>Désactiver les notifications</Button>
           : <Button variant="ligne" size="sm" disabled={occupe} onClick={activer}>Activer les notifications</Button>)}
       </div>
       {aideNotif && <p className="app-mobile-aide">{aideNotif}</p>}
-      <Modal show={!!g} onHide={() => setGuide(null)} centered restoreFocus>
-        <Modal.Header closeButton closeLabel="Fermer"><Modal.Title>{g?.titre}</Modal.Title></Modal.Header>
-        <Modal.Body>
-          <ol className="app-mobile-etapes">{g?.etapes.map(e => <li key={e}>{e}</li>)}</ol>
-          <p className="app-mobile-aide mb-0">CYGNOS n’est pas sur l’App Store ni sur Google Play : l’application s’installe depuis le navigateur, gratuitement, et s’ouvre ensuite en plein écran comme une application classique.</p>
-        </Modal.Body>
-        <Modal.Footer className="border-0">
-          <Button variant="ligne" size="sm" onClick={() => setGuide(guide === 'ios' ? 'android' : 'ios')}>{guide === 'ios' ? 'Voir pour Android' : 'Voir pour iPhone'}</Button>
-          <Button size="sm" className="btn-facette" onClick={() => setGuide(null)}>Fermer</Button>
-        </Modal.Footer>
-      </Modal>
+      {guideOuvert && <GuideInstallation g={g} guide={guide} setGuide={setGuide} />}
     </div>
   );
 }

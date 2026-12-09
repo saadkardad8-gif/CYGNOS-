@@ -40,6 +40,10 @@ const nextConfig = {
         ...(process.env.NODE_ENV === 'production' ? [{ key: 'Strict-Transport-Security', value: 'max-age=31536000; includeSubDomains' }] : [])
       ]
     }, {
+      // Images et icônes du site : gardées 30 jours par le navigateur (revisites instantanées), revalidées en arrière-plan ensuite.
+      source: '/:dossier(images|icons)/:fichier*',
+      headers: [{ key: 'Cache-Control', value: 'public, max-age=2592000, stale-while-revalidate=86400' }]
+    }, {
       // Espace d'administration : jamais mis en cache, jamais indexé, jamais lisible depuis un autre site.
       source: '/admin',
       headers: [

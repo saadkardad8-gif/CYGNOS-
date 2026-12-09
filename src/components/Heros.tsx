@@ -3,51 +3,61 @@ import Image from 'next/image';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Col, Container, Row } from 'react-bootstrap';
 import Bouclier3D from './Bouclier3D';
+import { appareilLeger } from '@/lib/perf';
 
-/** Maillage en facettes : écho au loup du logo, réagit au pointeur. Une seule séquence d’apparition au chargement. */
+/** Maillage en facettes : écho au loup du logo, réagit au pointeur. Une seule séquence d’apparition au chargement.
+ *  Allégé : 30 images/s, moins de points (encore moins sur un appareil modeste), distances au carré, traits regroupés par niveau d’opacité. */
 function Maillage({ cible }: { cible: React.RefObject<HTMLElement | null> }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const cv = ref.current, hero = cible.current; if (!cv || !hero) return;
     const ctx = cv.getContext('2d'); if (!ctx) return;
-    const reduit = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    let W = 0, H = 0, actif = true, raf = 0, souris = { x: -999, y: -999 }, centre = { x: 0, y: 0 };
+    const reduit = matchMedia('(prefers-reduced-motion: reduce)').matches, leger = appareilLeger();
+    let W = 0, H = 0, actif = true, raf = 0, dernier = 0, souris = { x: -999, y: -999 }, centre = { x: 0, y: 0 };
     let pts: { x: number; y: number; vx: number; vy: number }[] = [];
-    const t0 = performance.now();
+    const t0 = performance.now(), L = 150, L2 = L * L, NIV = 5;
 
     const taille = () => {
-      const r = hero.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2);
+      const r = hero.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 1.5); // traits fins sur fond sombre : inutile de dessiner en 2x
       W = r.width; H = r.height; cv.width = W * d; cv.height = H * d; ctx.setTransform(d, 0, 0, d, 0, 0);
       const b = hero.querySelector('.bouclier')?.getBoundingClientRect();
       centre = b ? { x: b.left - r.left + b.width / 2, y: b.top - r.top + b.height / 2 } : { x: W / 2, y: H / 2 };
-      const n = Math.round(Math.min(110, (W * H) / 12000));
-      pts = Array.from({ length: n }, () => ({ x: Math.random() * W, y: Math.random() * H, vx: (Math.random() - 0.5) * 0.16, vy: (Math.random() - 0.5) * 0.16 }));
+      const n = Math.round(Math.min(leger ? 38 : 75, (W * H) / (leger ? 20000 : 15000)));
+      pts = Array.from({ length: n }, () => ({ x: Math.random() * W, y: Math.random() * H, vx: (Math.random() - 0.5) * 0.3, vy: (Math.random() - 0.5) * 0.3 }));
     };
     const dessiner = (now: number) => {
-      const reveal = reduit ? 9999 : ((now - t0) / 1900) * Math.hypot(W, H), L = 150;
+      const reveal = reduit ? 9999 : ((now - t0) / 1900) * Math.hypot(W, H), reveal2 = reveal * reveal, S = 170, S2 = S * S;
       ctx.clearRect(0, 0, W, H);
+      const traits: number[][] = Array.from({ length: NIV }, () => []);
+      const prox = pts.map(p => Math.max(0, 1 - Math.sqrt((p.x - souris.x) ** 2 + (p.y - souris.y) ** 2) / S));
       for (let i = 0; i < pts.length; i++) {
         const a = pts[i];
         if (!reduit) { a.x += a.vx; a.y += a.vy; if (a.x < 0 || a.x > W) a.vx *= -1; if (a.y < 0 || a.y > H) a.vy *= -1; }
-        if (Math.hypot(a.x - centre.x, a.y - centre.y) > reveal) continue;
-        const sa = Math.hypot(a.x - souris.x, a.y - souris.y);
+        if ((a.x - centre.x) ** 2 + (a.y - centre.y) ** 2 > reveal2) continue;
         for (let j = i + 1; j < pts.length; j++) {
-          const b = pts[j], d = Math.hypot(a.x - b.x, a.y - b.y);
-          if (d > L || Math.hypot(b.x - centre.x, b.y - centre.y) > reveal) continue;
-          const prox = Math.max(0, 1 - Math.min(sa, Math.hypot(b.x - souris.x, b.y - souris.y)) / 170);
-          ctx.strokeStyle = `rgba(148,224,76,${(1 - d / L) * (0.2 + prox * 0.65)})`; ctx.lineWidth = 0.6 + prox;
-          ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+          const b = pts[j], dx = a.x - b.x, dy = a.y - b.y, d2 = dx * dx + dy * dy;
+          if (d2 > L2 || (b.x - centre.x) ** 2 + (b.y - centre.y) ** 2 > reveal2) continue;
+          const alpha = (1 - Math.sqrt(d2) / L) * (0.2 + Math.max(prox[i], prox[j]) * 0.65);
+          traits[Math.min(NIV - 1, Math.floor(alpha * NIV / 0.85))].push(a.x, a.y, b.x, b.y);
         }
-        ctx.fillStyle = `rgba(185,255,112,${0.35 + Math.max(0, 1 - sa / 170) * 0.6})`; ctx.fillRect(a.x - 1.2, a.y - 1.2, 2.4, 2.4);
       }
+      ctx.lineWidth = 0.8;
+      for (let k = 0; k < NIV; k++) {
+        const t = traits[k]; if (!t.length) continue;
+        ctx.strokeStyle = `rgba(148,224,76,${(((k + 0.5) / NIV) * 0.85).toFixed(2)})`; ctx.beginPath();
+        for (let m = 0; m < t.length; m += 4) { ctx.moveTo(t[m], t[m + 1]); ctx.lineTo(t[m + 2], t[m + 3]); }
+        ctx.stroke();
+      }
+      ctx.fillStyle = 'rgba(185,255,112,0.55)';
+      for (let i = 0; i < pts.length; i++) { const a = pts[i]; if ((a.x - centre.x) ** 2 + (a.y - centre.y) ** 2 <= reveal2) ctx.fillRect(a.x - 1.2, a.y - 1.2, 2.4, 2.4); }
     };
-    const boucle = (now: number) => { if (actif && !document.hidden) dessiner(now); if (!reduit) raf = requestAnimationFrame(boucle); };
+    const boucle = (now: number) => { raf = requestAnimationFrame(boucle); if (!actif || document.hidden || now - dernier < 33) return; dernier = now; dessiner(now); };
     const bouge = (e: PointerEvent) => { const r = hero.getBoundingClientRect(); souris = { x: e.clientX - r.left, y: e.clientY - r.top }; };
     const quitte = () => { souris = { x: -999, y: -999 }; };
     const redim = () => { taille(); if (reduit) dessiner(0); };
 
     taille(); addEventListener('resize', redim);
-    hero.addEventListener('pointermove', bouge); hero.addEventListener('pointerleave', quitte);
+    if (!leger) { hero.addEventListener('pointermove', bouge, { passive: true }); hero.addEventListener('pointerleave', quitte); }
     const obs = new IntersectionObserver(es => { actif = es[0].isIntersecting; }); obs.observe(hero);
     if (reduit) dessiner(0); else raf = requestAnimationFrame(boucle);
     return () => { cancelAnimationFrame(raf); removeEventListener('resize', redim); hero.removeEventListener('pointermove', bouge); hero.removeEventListener('pointerleave', quitte); obs.disconnect(); };
@@ -55,59 +65,78 @@ function Maillage({ cible }: { cible: React.RefObject<HTMLElement | null> }) {
   return <canvas ref={ref} aria-hidden="true" />;
 }
 
-/** Effet « 4D » : lumière verte qui suit le pointeur, étincelles qui sortent des yeux du loup, profondeur au défilement (le loup avance, le fond reste en retrait). */
+/** Effet « 4D » : lumière verte qui suit le pointeur, étincelles qui sortent des yeux du loup, profondeur au défilement.
+ *  Allégé : la lumière est un calque déplacé par le processeur graphique (aucun repaint), les étincelles utilisent un sprite pré-dessiné
+ *  (pas d’ombre portée canvas), 30 images/s, mesures mises en cache. Sur un appareil modeste : seule la profondeur au défilement reste. */
 function Effet4D({ cible }: { cible: React.RefObject<HTMLElement | null> }) {
   const cv = useRef<HTMLCanvasElement>(null);
   const lueur = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const hero = cible.current, canvas = cv.current, halo = lueur.current; if (!hero || !canvas || !halo) return;
-    const ctx = canvas.getContext('2d'); if (!ctx) return;
-    const reduit = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    let W = 0, H = 0, raf = 0, visible = true, ptr = { x: 0.78, y: 0.45 }, cur = { x: 0.78, y: 0.45 }, actif = false;
-    const ps: { x: number; y: number; vx: number; vy: number; vie: number; d: number; r: number }[] = [];
-    const taille = () => { const r = hero.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2); W = r.width; H = r.height; canvas.width = W * d; canvas.height = H * d; ctx.setTransform(d, 0, 0, d, 0, 0); };
-    const emettre = (x: number, y: number, n: number) => {
-      for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, v = 0.4 + Math.random() * 1.6; ps.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 0.6, vie: 1, d: 0.012 + Math.random() * 0.02, r: 1.4 + Math.random() * 2.4 }); }
-      if (ps.length > 220) ps.splice(0, ps.length - 220);
-    };
-    const lire = (e: PointerEvent) => { const r = hero.getBoundingClientRect(); ptr = { x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height }; actif = true; return { x: e.clientX - r.left, y: e.clientY - r.top }; };
-    const bouge = (e: PointerEvent) => { const p = lire(e); if (!reduit) emettre(p.x, p.y, 2); };
-    const appuie = (e: PointerEvent) => { const p = lire(e); if (!reduit) emettre(p.x, p.y, 16); };
-    const quitte = () => { actif = false; };
-    const touche = (e: TouchEvent) => { const t = e.touches[0]; if (!t) return; const r = hero.getBoundingClientRect(); ptr = { x: (t.clientX - r.left) / r.width, y: (t.clientY - r.top) / r.height }; actif = true; if (!reduit) emettre(t.clientX - r.left, t.clientY - r.top, 3); };
+    const reduit = matchMedia('(prefers-reduced-motion: reduce)').matches, leger = appareilLeger();
+    if (reduit) return;
+    let W = 0, H = 0, raf = 0, dernier = 0, visible = true, actif = false, yeux = { x: 0, y: 0, w: 0, h: 0 };
+    let ptr = { x: -1, y: -1 }, cur = { x: -1, y: -1 }, attente = 0;
     const defile = () => {
-      if (reduit) return;
+      attente = 0;
       const r = hero.getBoundingClientRect(), p = Math.max(0, Math.min(1, -r.top / Math.max(1, innerHeight)));
       hero.style.setProperty('--pf', p.toFixed(3));
+      const b = hero.querySelector('.bouclier')?.getBoundingClientRect(); // une seule lecture de mise en page par défilement, pas par image
+      if (b) yeux = { x: b.left - r.left, y: b.top - r.top, w: b.width, h: b.height };
     };
-    const boucle = () => {
+    const surDefile = () => { if (!attente) attente = requestAnimationFrame(defile); };
+    addEventListener('scroll', surDefile, { passive: true }); addEventListener('resize', surDefile);
+    defile();
+    if (leger) { halo.style.display = 'none'; return () => { removeEventListener('scroll', surDefile); removeEventListener('resize', surDefile); cancelAnimationFrame(attente); hero.style.removeProperty('--pf'); }; }
+
+    const ctx = canvas.getContext('2d'); if (!ctx) return;
+    // Sprite d'étincelle dessiné une fois : drawImage coûte beaucoup moins qu'un cercle avec ombre portée.
+    const sprite = document.createElement('canvas'); sprite.width = sprite.height = 32;
+    const sg = sprite.getContext('2d')!, gr = sg.createRadialGradient(16, 16, 0, 16, 16, 16);
+    gr.addColorStop(0, 'rgba(230,255,200,1)'); gr.addColorStop(0.25, 'rgba(148,224,76,0.9)'); gr.addColorStop(1, 'rgba(148,224,76,0)');
+    sg.fillStyle = gr; sg.fillRect(0, 0, 32, 32);
+    const ps: { x: number; y: number; vx: number; vy: number; vie: number; d: number; r: number }[] = [];
+    const taille = () => { const r = hero.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 1.5); W = r.width; H = r.height; canvas.width = W * d; canvas.height = H * d; ctx.setTransform(d, 0, 0, d, 0, 0); };
+    const emettre = (x: number, y: number, n: number) => {
+      for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, v = 0.5 + Math.random() * 1.8; ps.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 0.7, vie: 1, d: 0.02 + Math.random() * 0.03, r: 5 + Math.random() * 7 }); }
+      if (ps.length > 90) ps.splice(0, ps.length - 90);
+    };
+    const lire = (x: number, y: number) => { const r = hero.getBoundingClientRect(); ptr = { x: x - r.left, y: y - r.top }; actif = true; return ptr; };
+    const bouge = (e: PointerEvent) => { const p = lire(e.clientX, e.clientY); emettre(p.x, p.y, 1); };
+    const appuie = (e: PointerEvent) => { const p = lire(e.clientX, e.clientY); emettre(p.x, p.y, 10); };
+    const touche = (e: TouchEvent) => { const t = e.touches[0]; if (t) { const p = lire(t.clientX, t.clientY); emettre(p.x, p.y, 2); } };
+    const quitte = () => { actif = false; };
+    const boucle = (t: number) => {
       raf = requestAnimationFrame(boucle);
-      if (!visible || document.hidden) return;
-      const b = hero.querySelector('.bouclier')?.getBoundingClientRect(), r = hero.getBoundingClientRect(), t = performance.now() / 1000;
+      if (!visible || document.hidden || t - dernier < 33) return; dernier = t;
+      const s = t / 1000;
       // Sans doigt ni souris, la lumière tourne doucement autour du loup : l'effet se voit tout seul.
-      if (!actif && b && b.width > 0) ptr = { x: (b.left - r.left + b.width * (0.5 + Math.cos(t * 0.7) * 0.7)) / r.width, y: (b.top - r.top + b.height * (0.5 + Math.sin(t * 0.9) * 0.55)) / r.height };
-      cur.x += (ptr.x - cur.x) * 0.12; cur.y += (ptr.y - cur.y) * 0.12;
-      halo.style.setProperty('--lx', (cur.x * 100).toFixed(1) + '%'); halo.style.setProperty('--ly', (cur.y * 100).toFixed(1) + '%');
-      if (!actif && b && b.width > 0 && Math.random() < 0.5) {
-        const cote = Math.random() < 0.5 ? -1 : 1;
-        emettre(b.left - r.left + b.width * (0.5 + cote * 0.075), b.top - r.top + b.height * 0.4, 2);
-      }
+      if (!actif && yeux.w) ptr = { x: yeux.x + yeux.w * (0.5 + Math.cos(s * 0.7) * 0.7), y: yeux.y + yeux.h * (0.5 + Math.sin(s * 0.9) * 0.55) };
+      if (cur.x < 0) cur = { ...ptr };
+      cur.x += (ptr.x - cur.x) * 0.18; cur.y += (ptr.y - cur.y) * 0.18;
+      halo.style.transform = `translate3d(${cur.x.toFixed(1)}px,${cur.y.toFixed(1)}px,0)`;
+      if (!actif && yeux.w && Math.random() < 0.3) emettre(yeux.x + yeux.w * (0.5 + (Math.random() < 0.5 ? -1 : 1) * 0.075), yeux.y + yeux.h * 0.4, 1);
+      if (!ps.length) { if (W) ctx.clearRect(0, 0, W, H); return; }
       ctx.clearRect(0, 0, W, H); ctx.globalCompositeOperation = 'lighter';
       for (let i = ps.length - 1; i >= 0; i--) {
-        const p = ps[i]; p.x += p.vx; p.y += p.vy; p.vy -= 0.012; p.vie -= p.d;
+        const p = ps[i]; p.x += p.vx; p.y += p.vy; p.vy -= 0.02; p.vie -= p.d;
         if (p.vie <= 0) { ps.splice(i, 1); continue; }
-        ctx.fillStyle = `rgba(148,224,76,${Math.min(1, p.vie * 1.2).toFixed(3)})`; ctx.shadowColor = '#94e04c'; ctx.shadowBlur = 12;
-        ctx.beginPath(); ctx.arc(p.x, p.y, p.r * p.vie + 0.3, 0, 6.283); ctx.fill();
+        ctx.globalAlpha = Math.min(1, p.vie * 1.2); const d = p.r * (0.4 + p.vie * 0.6); ctx.drawImage(sprite, p.x - d, p.y - d, d * 2, d * 2);
       }
-      ctx.shadowBlur = 0;
+      ctx.globalAlpha = 1;
     };
-    taille(); defile();
-    addEventListener('resize', taille); addEventListener('scroll', defile, { passive: true });
-    hero.addEventListener('pointermove', bouge); hero.addEventListener('pointerdown', appuie); hero.addEventListener('pointerleave', quitte);
+    taille(); addEventListener('resize', taille);
+    hero.addEventListener('pointermove', bouge, { passive: true }); hero.addEventListener('pointerdown', appuie); hero.addEventListener('pointerleave', quitte);
     hero.addEventListener('touchstart', touche, { passive: true }); hero.addEventListener('touchmove', touche, { passive: true }); hero.addEventListener('touchend', quitte);
     const obs = new IntersectionObserver(es => { visible = es[0].isIntersecting; }); obs.observe(hero);
-    if (!reduit) raf = requestAnimationFrame(boucle);
-    return () => { cancelAnimationFrame(raf); removeEventListener('resize', taille); removeEventListener('scroll', defile); hero.removeEventListener('pointermove', bouge); hero.removeEventListener('pointerdown', appuie); hero.removeEventListener('pointerleave', quitte); hero.removeEventListener('touchstart', touche); hero.removeEventListener('touchmove', touche); hero.removeEventListener('touchend', quitte); obs.disconnect(); hero.style.removeProperty('--pf'); };
+    raf = requestAnimationFrame(boucle);
+    return () => {
+      cancelAnimationFrame(raf); cancelAnimationFrame(attente);
+      removeEventListener('scroll', surDefile); removeEventListener('resize', surDefile); removeEventListener('resize', taille);
+      hero.removeEventListener('pointermove', bouge); hero.removeEventListener('pointerdown', appuie); hero.removeEventListener('pointerleave', quitte);
+      hero.removeEventListener('touchstart', touche); hero.removeEventListener('touchmove', touche); hero.removeEventListener('touchend', quitte);
+      obs.disconnect(); hero.style.removeProperty('--pf');
+    };
   }, [cible]);
   return <><div className="lueur4d" ref={lueur} aria-hidden="true" /><canvas className="effet4d" ref={cv} aria-hidden="true" /></>;
 }
@@ -116,6 +145,7 @@ export default function Heros() {
   const section = useRef<HTMLElement>(null);
   const [en3d, setEn3d] = useState(false);
   const pret = useCallback(() => setEn3d(true), []);
+  const abandon = useCallback(() => setEn3d(false), []);
   return (
     <section className="heros" id="accueil" data-section="accueil" aria-labelledby="titre-heros" ref={section}>
       <Maillage cible={section} />
@@ -133,10 +163,10 @@ export default function Heros() {
           <Col lg={4} className="order-first order-lg-last col-loup">
             <div className={`bouclier entree e4${en3d ? ' en-3d' : ''}`}>
               {/* Le loup est en calques identiques en tout point : le dessin (yeux éteints), puis les yeux seuls (braise verte et éclat), qui s'éteignent et se rallument doucement. */}
-              <Image src="/images/cygnos-loup-base.png" alt="Emblème du club CYGNOS : un loup en facettes vertes" width={300} height={292} priority />
-              <Image className="yeux-loup braise" src="/images/cygnos-loup-yeux-braise.png" alt="" aria-hidden="true" width={300} height={292} priority />
-              <Image className="yeux-loup eclat" src="/images/cygnos-loup-yeux.png" alt="" aria-hidden="true" width={300} height={292} priority />
-              <Bouclier3D cible={section} onPret={pret} />
+              <Image src="/images/cygnos-loup-base.webp" alt="Emblème du club CYGNOS : un loup en facettes vertes" width={300} height={292} priority />
+              <Image className="yeux-loup braise" src="/images/cygnos-loup-yeux-braise.webp" alt="" aria-hidden="true" width={300} height={292} />
+              <Image className="yeux-loup eclat" src="/images/cygnos-loup-yeux.webp" alt="" aria-hidden="true" width={300} height={292} />
+              <Bouclier3D cible={section} onPret={pret} onAbandon={abandon} />
             </div>
           </Col>
         </Row>

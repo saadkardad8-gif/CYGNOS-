@@ -330,8 +330,8 @@ function migrerAncienneBase(db: Database.Database, ancien: string) {
 
 function ouvrir(): Database.Database {
   const personnalise = process.env.DATABASE_PATH;
-  const chemin = resolve(personnalise || CHEMIN_DEFAUT);
-  const ancien = resolve(ANCIEN_CHEMIN);
+  const chemin = resolve(/*turbopackIgnore: true*/ personnalise || CHEMIN_DEFAUT);
+  const ancien = resolve(/*turbopackIgnore: true*/ ANCIEN_CHEMIN);
   const neuve = !existsSync(chemin);
   mkdirSync(dirname(chemin), { recursive: true, mode: 0o700 });
   const db = new Database(chemin);

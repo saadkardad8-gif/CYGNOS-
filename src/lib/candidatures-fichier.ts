@@ -8,8 +8,8 @@ const MAX_CHAMP = 1200;
 
 /** Fichier des candidatures : à côté de la base (même dossier persistant), ou l'emplacement donné par CANDIDATURES_FICHIER. */
 export const cheminFichier = () => process.env.CANDIDATURES_FICHIER
-  ? resolve(process.env.CANDIDATURES_FICHIER)
-  : join(dirname(resolve(process.env.DATABASE_PATH || './data/cygnos_bastion.db')), 'candidatures.txt');
+  ? resolve(/*turbopackIgnore: true*/ process.env.CANDIDATURES_FICHIER)
+  : join(dirname(resolve(/*turbopackIgnore: true*/ process.env.DATABASE_PATH || './data/cygnos_bastion.db')), 'candidatures.txt');
 
 /** Une valeur = une seule ligne : sans retour à la ligne ni caractère de contrôle, un visiteur ne peut pas fabriquer de fausses lignes ou de fausses candidatures. */
 export const propre = (v: unknown) => String(v ?? '').replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]+/g, ' ').replace(/\s{2,}/g, ' ').trim().slice(0, MAX_CHAMP);
