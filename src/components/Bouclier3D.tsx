@@ -104,6 +104,8 @@ export default function Bouclier3D({ cible, onPret }: { cible: React.RefObject<H
         but.x = ((e.clientY - r.top) / r.height - 0.5) * 0.5;
       };
       const quitte = () => { but.x = 0; but.y = 0; };
+      // Au doigt : le navigateur reprend la main dès qu'on fait défiler, mais touchmove continue d'arriver.
+      const touche = (e: TouchEvent) => { const t = e.touches[0]; if (t) bouge({ clientX: t.clientX, clientY: t.clientY } as PointerEvent); };
       let visible = true, raf = 0;
       const obs = new IntersectionObserver(es => { visible = es[0].isIntersecting; });
       obs.observe(hero);
@@ -151,13 +153,13 @@ export default function Bouclier3D({ cible, onPret }: { cible: React.RefObject<H
         matFacade.map = tex[0]; matBraise.map = tex[1]; matEclat.map = tex[2];
         [matFacade, matBraise, matEclat].forEach(m => { m.needsUpdate = true; });
         if (reduit) { groupe.rotation.y = -0.25; groupe.rotation.x = 0.06; rd.render(scene, camera); }
-        else { hero.addEventListener('pointermove', bouge); hero.addEventListener('pointerleave', quitte); raf = requestAnimationFrame(boucle); }
+        else { hero.addEventListener('pointermove', bouge); hero.addEventListener('pointerleave', quitte); hero.addEventListener('touchmove', touche, { passive: true }); hero.addEventListener('touchend', quitte); raf = requestAnimationFrame(boucle); }
         onPret();
       }).catch(() => { /* chargement impossible : l'image plate du hero reste affichée */ });
 
       nettoyer = () => {
         cancelAnimationFrame(raf); removeEventListener('resize', redim);
-        hero.removeEventListener('pointermove', bouge); hero.removeEventListener('pointerleave', quitte); obs.disconnect();
+        hero.removeEventListener('pointermove', bouge); hero.removeEventListener('pointerleave', quitte); hero.removeEventListener('touchmove', touche); hero.removeEventListener('touchend', quitte); obs.disconnect();
         [facadeGeo, anneauGeo, anneau2Geo, ptsGeo, lienGeo].forEach(g => g.dispose());
         [matFacade, matBraise, matEclat, anneauMat, anneau2Mat, ptsMat, lienMat].forEach(m => m.dispose());
         textures.forEach(t => t.dispose()); rd.dispose(); rd.forceContextLoss();

@@ -232,10 +232,10 @@ h1, h2, h3, h4, h5 { text-transform: uppercase; }
 }
 // Effet « 4D » du hero : lumière qui suit le pointeur, étincelles, profondeur au défilement (--pf va de 0 à 1 quand on quitte l'accueil).
 .heros { --pf: 0;
-  .lueur4d { position: absolute; inset: 0; z-index: 0; pointer-events: none; mix-blend-mode: screen; background: radial-gradient(circle 260px at var(--lx, 78%) var(--ly, 45%), rgba(148, 224, 76, 0.2), transparent 70%); }
+  .lueur4d { position: absolute; inset: 0; z-index: 0; pointer-events: none; mix-blend-mode: screen; background: radial-gradient(circle 340px at var(--lx, 78%) var(--ly, 45%), rgba(148, 224, 76, 0.42), rgba(148, 224, 76, 0.1) 45%, transparent 72%); }
   .effet4d { z-index: 3; pointer-events: none; }
-  .col-loup { transform: translateY(calc(var(--pf) * -46px)) scale(calc(1 + var(--pf) * 0.1)); will-change: transform; }
-  canvas:not(.effet4d):not(.scene-3d) { transform: translateY(calc(var(--pf) * 34px)); }
+  .col-loup { transform: translateY(calc(var(--pf) * -80px)) scale(calc(1 + var(--pf) * 0.22)); will-change: transform; }
+  canvas:not(.effet4d):not(.scene-3d) { transform: translateY(calc(var(--pf) * 60px)); }
 }
 @media (prefers-reduced-motion: reduce) { .heros .lueur4d { display: none; } .heros .col-loup { transform: none; will-change: auto; } }
 .curseur { display: inline-block; width: 0.34em; height: 0.72em; margin-left: 0.1em; background: $lime; vertical-align: -0.02em; animation: clignote 1.1s steps(1) infinite; }
@@ -262,7 +262,7 @@ h1, h2, h3, h4, h5 { text-transform: uppercase; }
 }
 @media (max-width: 991.98px) {
   .heros { padding-top: 104px; .defiler { display: none; } }
-  .bouclier { width: 104px; margin-inline: 0; &::before { display: none; } }
+  .bouclier { width: 168px; margin-inline: 0; &::before { display: none; } }
 }
 .entree { opacity: 0; transform: translateY(18px); animation: entree 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) forwards; &.e2 { animation-delay: 0.18s; } &.e3 { animation-delay: 0.34s; } &.e4 { animation-delay: 0.5s; } }
 @keyframes entree { to { opacity: 1; transform: none; } }

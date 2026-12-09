@@ -67,13 +67,14 @@ function Effet4D({ cible }: { cible: React.RefObject<HTMLElement | null> }) {
     const ps: { x: number; y: number; vx: number; vy: number; vie: number; d: number; r: number }[] = [];
     const taille = () => { const r = hero.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2); W = r.width; H = r.height; canvas.width = W * d; canvas.height = H * d; ctx.setTransform(d, 0, 0, d, 0, 0); };
     const emettre = (x: number, y: number, n: number) => {
-      for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, v = 0.4 + Math.random() * 1.6; ps.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 0.6, vie: 1, d: 0.012 + Math.random() * 0.02, r: 0.8 + Math.random() * 1.8 }); }
+      for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, v = 0.4 + Math.random() * 1.6; ps.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 0.6, vie: 1, d: 0.012 + Math.random() * 0.02, r: 1.4 + Math.random() * 2.4 }); }
       if (ps.length > 220) ps.splice(0, ps.length - 220);
     };
     const lire = (e: PointerEvent) => { const r = hero.getBoundingClientRect(); ptr = { x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height }; actif = true; return { x: e.clientX - r.left, y: e.clientY - r.top }; };
     const bouge = (e: PointerEvent) => { const p = lire(e); if (!reduit) emettre(p.x, p.y, 2); };
     const appuie = (e: PointerEvent) => { const p = lire(e); if (!reduit) emettre(p.x, p.y, 16); };
-    const quitte = () => { actif = false; ptr = { x: 0.78, y: 0.45 }; };
+    const quitte = () => { actif = false; };
+    const touche = (e: TouchEvent) => { const t = e.touches[0]; if (!t) return; const r = hero.getBoundingClientRect(); ptr = { x: (t.clientX - r.left) / r.width, y: (t.clientY - r.top) / r.height }; actif = true; if (!reduit) emettre(t.clientX - r.left, t.clientY - r.top, 3); };
     const defile = () => {
       if (reduit) return;
       const r = hero.getBoundingClientRect(), p = Math.max(0, Math.min(1, -r.top / Math.max(1, innerHeight)));
@@ -82,17 +83,20 @@ function Effet4D({ cible }: { cible: React.RefObject<HTMLElement | null> }) {
     const boucle = () => {
       raf = requestAnimationFrame(boucle);
       if (!visible || document.hidden) return;
+      const b = hero.querySelector('.bouclier')?.getBoundingClientRect(), r = hero.getBoundingClientRect(), t = performance.now() / 1000;
+      // Sans doigt ni souris, la lumière tourne doucement autour du loup : l'effet se voit tout seul.
+      if (!actif && b && b.width > 0) ptr = { x: (b.left - r.left + b.width * (0.5 + Math.cos(t * 0.7) * 0.7)) / r.width, y: (b.top - r.top + b.height * (0.5 + Math.sin(t * 0.9) * 0.55)) / r.height };
       cur.x += (ptr.x - cur.x) * 0.12; cur.y += (ptr.y - cur.y) * 0.12;
       halo.style.setProperty('--lx', (cur.x * 100).toFixed(1) + '%'); halo.style.setProperty('--ly', (cur.y * 100).toFixed(1) + '%');
-      if (!actif && Math.random() < 0.16) {
-        const b = hero.querySelector('.bouclier')?.getBoundingClientRect(), r = hero.getBoundingClientRect();
-        if (b && b.width > 0) emettre(b.left - r.left + b.width * (0.5 + (Math.random() < 0.5 ? -1 : 1) * 0.075), b.top - r.top + b.height * 0.4, 1);
+      if (!actif && b && b.width > 0 && Math.random() < 0.5) {
+        const cote = Math.random() < 0.5 ? -1 : 1;
+        emettre(b.left - r.left + b.width * (0.5 + cote * 0.075), b.top - r.top + b.height * 0.4, 2);
       }
       ctx.clearRect(0, 0, W, H); ctx.globalCompositeOperation = 'lighter';
       for (let i = ps.length - 1; i >= 0; i--) {
         const p = ps[i]; p.x += p.vx; p.y += p.vy; p.vy -= 0.012; p.vie -= p.d;
         if (p.vie <= 0) { ps.splice(i, 1); continue; }
-        ctx.fillStyle = `rgba(148,224,76,${(p.vie * 0.9).toFixed(3)})`; ctx.shadowColor = '#94e04c'; ctx.shadowBlur = 8;
+        ctx.fillStyle = `rgba(148,224,76,${Math.min(1, p.vie * 1.2).toFixed(3)})`; ctx.shadowColor = '#94e04c'; ctx.shadowBlur = 12;
         ctx.beginPath(); ctx.arc(p.x, p.y, p.r * p.vie + 0.3, 0, 6.283); ctx.fill();
       }
       ctx.shadowBlur = 0;
@@ -100,9 +104,10 @@ function Effet4D({ cible }: { cible: React.RefObject<HTMLElement | null> }) {
     taille(); defile();
     addEventListener('resize', taille); addEventListener('scroll', defile, { passive: true });
     hero.addEventListener('pointermove', bouge); hero.addEventListener('pointerdown', appuie); hero.addEventListener('pointerleave', quitte);
+    hero.addEventListener('touchstart', touche, { passive: true }); hero.addEventListener('touchmove', touche, { passive: true }); hero.addEventListener('touchend', quitte);
     const obs = new IntersectionObserver(es => { visible = es[0].isIntersecting; }); obs.observe(hero);
     if (!reduit) raf = requestAnimationFrame(boucle);
-    return () => { cancelAnimationFrame(raf); removeEventListener('resize', taille); removeEventListener('scroll', defile); hero.removeEventListener('pointermove', bouge); hero.removeEventListener('pointerdown', appuie); hero.removeEventListener('pointerleave', quitte); obs.disconnect(); hero.style.removeProperty('--pf'); };
+    return () => { cancelAnimationFrame(raf); removeEventListener('resize', taille); removeEventListener('scroll', defile); hero.removeEventListener('pointermove', bouge); hero.removeEventListener('pointerdown', appuie); hero.removeEventListener('pointerleave', quitte); hero.removeEventListener('touchstart', touche); hero.removeEventListener('touchmove', touche); hero.removeEventListener('touchend', quitte); obs.disconnect(); hero.style.removeProperty('--pf'); };
   }, [cible]);
   return <><div className="lueur4d" ref={lueur} aria-hidden="true" /><canvas className="effet4d" ref={cv} aria-hidden="true" /></>;
 }
