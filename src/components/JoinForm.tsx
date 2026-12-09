@@ -52,6 +52,7 @@ export default function Candidature({ questions }: { questions: QuestionFaq[] })
     setErr(e => { const n = { ...e }; if (m) n[champ] = m; else delete n[champ]; return n; });
   };
   const changer = <K extends keyof Valeurs>(champ: K, valeur: Valeurs[K]) => {
+    setSucces(false);
     const n = { ...v, [champ]: valeur }; setV(n);
     if (err[champ]) verifier(champ, n);
   };
@@ -114,14 +115,6 @@ export default function Candidature({ questions }: { questions: QuestionFaq[] })
           </Col>
           <Col lg={8}>
             <div className="formulaire">
-              {succes ? (
-                <div className="succes" role="status" tabIndex={-1} ref={el => el?.focus()}>
-                  <div className="coche" aria-hidden="true"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg></div>
-                  <h3>Votre candidature a bien été enregistrée.</h3>
-                  <p>Merci de votre intérêt pour CYGNOS. Le bureau du club examine votre dossier, répond à votre question s’il y en a une, et vous contactera par e-mail.</p>
-                  <Button variant="ligne" size="sm" onClick={() => setSucces(false)}>Envoyer une autre candidature</Button>
-                </div>
-              ) : (
                 <Form ref={formulaire} noValidate onSubmit={envoyer} aria-labelledby="t-rejoindre">
                   <Row className="g-3">
                     <Col md={6}>{champ('nom', 'Nom complet', { type: 'text', autoComplete: 'name', maxLength: 80 })}</Col>
@@ -189,6 +182,11 @@ export default function Candidature({ questions }: { questions: QuestionFaq[] })
                     </Col>
                   </Row>
                 </Form>
+              {succes && (
+                <div className="robot-bureau" role="status" tabIndex={-1} ref={el => el?.focus()}>
+                  <span className="robot-nom">Robot CYGNOS</span>
+                  <p className="robot-bulle">Candidature envoyée, merci ! Le bureau vous répondra par e-mail.</p>
+                </div>
               )}
             </div>
           </Col>
