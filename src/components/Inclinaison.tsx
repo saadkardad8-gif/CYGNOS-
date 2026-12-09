@@ -1,7 +1,7 @@
 'use client';
 import { useEffect } from 'react';
 
-const CIBLES = '.membre, .console';
+const CIBLES = '.membre, .console:not(.term)'; // le terminal interactif reste droit : le texte doit rester net pendant la saisie
 
 /** Effet « carte 3D » : les éléments ciblés s'inclinent vers le pointeur. Aucun rendu : il ne fait qu'écouter la souris. */
 export default function Inclinaison() {

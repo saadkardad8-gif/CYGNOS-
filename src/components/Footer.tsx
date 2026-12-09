@@ -44,6 +44,7 @@ export default function PiedDePage() {
         <div className="pied-bas">
           <span>© {annee} CYGNOS – Club de cybersécurité de l’ISGA. Tous droits réservés.</span>
           <nav className="pied-bas-liens" aria-label="Informations">
+            <a href="/certificat">Vérifier un certificat</a>
             <a href="#accueil">Retour en haut</a>
           </nav>
           <span className="pied-charte">Pratiquez la cybersécurité de façon éthique et légale.</span>

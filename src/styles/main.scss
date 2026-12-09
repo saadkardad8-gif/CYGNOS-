@@ -716,14 +716,51 @@ button.membre-clic { border: 0; width: 100%; text-align: left; color: inherit; f
 .app-mobile-aide { margin: 0; font-size: .875rem; opacity: .8; max-width: 38rem; }
 .app-mobile-etapes { padding-left: 1.25rem; display: grid; gap: .5rem; }
 
-/* Robot du formulaire de candidature */
-.robot-bureau { margin-top: .75rem; max-width: 34rem; }
-.robot-nom { display: block; font: 500 0.78rem var(--font-mono); color: var(--cy-vert-t, var(--cy-lime)); margin-bottom: .25rem; }
-.robot-bulle { margin: 0; padding: .6rem .85rem; border: 1px solid var(--cy-trait, rgba(148, 224, 76, .35)); border-left: 3px solid var(--cy-lime); border-radius: .25rem; background: var(--cy-survol, rgba(148, 224, 76, .08)); font-size: .95rem; min-height: 2.6rem; }
-.robot-points { display: inline-flex; gap: .3rem; align-items: center; height: 1.2rem; }
-.robot-points i { width: .4rem; height: .4rem; border-radius: 50%; background: var(--cy-lime); animation: robot-point 1s infinite ease-in-out; }
-.robot-points i:nth-child(2) { animation-delay: .15s; }
-.robot-points i:nth-child(3) { animation-delay: .3s; }
-@keyframes robot-point { 0%, 80%, 100% { opacity: .25; } 40% { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .robot-points i { animation: none; opacity: .7; } }
-.robot-envoyer { margin-top: .6rem; }
+// Certificats : page publique de vérification (rendue côté serveur) et impression.
+.cert-page { min-height: 100svh; padding: 96px 20px 80px; background: radial-gradient(900px 480px at 50% -10%, rgba(148, 224, 76, 0.1), transparent 70%), var(--cy-nuit); }
+.cert-contenu { max-width: 720px; margin: 0 auto; }
+.cert-retour { display: inline-block; margin-bottom: 28px; color: var(--cy-brume); text-decoration: none; font-size: 0.92rem; &:hover { color: var(--cy-vert-vif-t); } }
+.cert-titre { font: 800 clamp(2.3rem, 7vw, 3.6rem) / 0.95 var(--font-titre); margin: 0; }
+.cert-form { margin-top: 30px; label { display: block; margin-bottom: 8px; font-weight: 500; }
+  div { display: flex; gap: 10px; flex-wrap: wrap; }
+  input { flex: 1 1 240px; min-width: 0; min-height: 50px; padding: 0 14px; background: var(--cy-champ); color: var(--cy-os); border: 1px solid var(--cy-champ-bord); font: 500 1.05rem var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; &::placeholder { color: var(--cy-placeholder); } } }
+.cert-carte { margin-top: 34px; padding: 30px 28px; background: var(--cy-acier); border: 1px solid var(--cy-trait-2); border-left: 4px solid var(--cy-brume);
+  &.valide { border-color: var(--cy-trait); border-left-color: $lime; box-shadow: 0 30px 80px -40px rgba(148, 224, 76, 0.3); }
+  &.revoque { border-left-color: $ambre; }
+  &.inconnu { border-left-color: var(--cy-erreur); }
+  header { display: flex; align-items: center; gap: 14px; margin-bottom: 24px; img { height: 46px; width: auto; } b { display: block; font: 800 1.5rem/1 var(--font-titre); letter-spacing: 0.08em; } span { font-size: 0.85rem; color: var(--cy-brume); } }
+  p { margin: 0; } }
+.cert-etat { font: 700 1.05rem var(--font-titre) !important; text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 14px !important; .valide & { color: var(--cy-vert-vif-t); } .revoque & { color: var(--cy-ambre-t); } .inconnu & { color: var(--cy-erreur); } }
+.cert-qui { color: var(--cy-brume); font-size: 0.95rem; margin-top: 12px !important; }
+.cert-nom { font: 800 clamp(1.9rem, 6vw, 2.8rem) / 1.05 var(--font-titre); text-transform: uppercase; letter-spacing: 0.02em; overflow-wrap: anywhere; }
+.cert-formation { font: 700 clamp(1.3rem, 4vw, 1.8rem) / 1.15 var(--font-titre); text-transform: uppercase; letter-spacing: 0.03em; color: var(--cy-vert-t); overflow-wrap: anywhere; }
+.cert-details { margin-top: 10px !important; color: var(--cy-brume); }
+.cert-carte dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin: 26px 0 22px; padding-top: 18px; border-top: 1px solid var(--cy-trait-2);
+  dt { font-size: 0.8rem; color: var(--cy-brume); font-weight: 500; } dd { margin: 2px 0 0; font-weight: 600; } }
+.cert-codetxt { font-family: var(--font-mono); letter-spacing: 0.06em; overflow-wrap: anywhere; }
+@media print {
+  .no-print, .curseur-cyber { display: none !important; }
+  html, body, .cert-page { background: #fff !important; color: #000 !important; }
+  .cert-page { padding: 0; min-height: 0; }
+  .cert-carte { margin-top: 0; box-shadow: none !important; border: 2px solid #000; background: #fff; color: #000;
+    .cert-formation, .cert-etat, .cert-qui, .cert-details, dt, span { color: #000 !important; } }
+}
+
+// Terminal interactif de l'accueil.
+.terminal-sec { padding: 72px 0 64px; code { font: 500 0.95em var(--font-mono); color: var(--cy-vert-vif-t); } .tete { margin-bottom: 30px; } }
+.term-hote { max-width: 860px; min-height: 452px; }
+.term { cursor: text; max-width: 860px;
+  .term-corps { height: 300px; overflow-y: auto; overscroll-behavior: contain; padding: 18px 20px 6px; font: 400 0.92rem/1.65 var(--font-mono); white-space: pre-wrap; word-break: break-word;
+    .c-ok { color: var(--cy-vert-vif-t); } .c-mut { color: var(--cy-brume); } .c-ambre { color: var(--cy-ambre-t); } .c-err { color: #ff8a8a; } }
+  .term-saisie { display: flex; align-items: center; gap: 8px; padding: 6px 20px 14px; font: 400 0.92rem var(--font-mono);
+    label { flex: 0 0 auto; white-space: nowrap; }
+    input { flex: 1 1 auto; min-width: 0; background: transparent; border: 0; outline: 0; color: #eaf1fb; font: inherit; caret-color: $lime; padding: 6px 0; &::placeholder { color: #5f6f8f; } }
+    &:focus-within { box-shadow: inset 0 -2px 0 $lime; } }
+  .term-puces { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 20px 18px; border-top: 1px solid var(--cy-trait-2);
+    .tag { font-family: var(--font-mono); cursor: pointer; background: transparent; color: var(--cy-vert-vif-t); border: 1px solid var(--cy-trait); &:disabled { opacity: 0.5; cursor: default; } &:hover:not(:disabled), &:focus-visible { color: #07130a; background: $lime; border-color: $lime; } } } }
+@media (max-width: 600px) {
+  .terminal-sec { padding: 56px 0 48px; }
+  .term .term-corps { height: 260px; font-size: 0.82rem; padding: 14px 14px 4px; }
+  .term .term-saisie { padding: 6px 14px 12px; flex-wrap: wrap; row-gap: 0; input { flex-basis: 100%; font-size: 16px; } }
+  .term .term-puces { padding: 10px 14px 14px; }
+}

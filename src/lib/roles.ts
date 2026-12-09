@@ -11,7 +11,7 @@ export const ROLES_ACCES = {
 export type RoleAcces = keyof typeof ROLES_ACCES;
 export const ROLE_IDS = Object.keys(ROLES_ACCES) as [RoleAcces, ...RoleAcces[]];
 
-export type Permission = 'candidatures' | 'messages' | 'comptes' | 'equipe' | 'parametres' | 'evenements' | 'actualites' | 'ctf' | 'ressources' | 'newsletter';
+export type Permission = 'candidatures' | 'messages' | 'comptes' | 'equipe' | 'parametres' | 'evenements' | 'actualites' | 'ctf' | 'ressources' | 'newsletter' | 'certificats';
 
 /** Qui peut quoi. Le tableau de bord et « Mon compte » sont ouverts à tous les comptes. */
 export const PERMISSIONS: Record<Permission, RoleAcces[]> = {
@@ -24,7 +24,8 @@ export const PERMISSIONS: Record<Permission, RoleAcces[]> = {
   actualites: ['encadrant', 'president', 'webmaster', 'chef_ctf'],
   ctf: ['encadrant', 'president', 'webmaster', 'chef_ctf'],
   ressources: ['encadrant', 'president', 'webmaster', 'chef_ctf'],
-  newsletter: ['encadrant', 'president', 'webmaster']
+  newsletter: ['encadrant', 'president', 'webmaster'],
+  certificats: ['encadrant', 'president', 'webmaster']
 };
 
 export const peut = (role: RoleAcces, permission: Permission) => PERMISSIONS[permission].includes(role);

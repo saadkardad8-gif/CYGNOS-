@@ -1,5 +1,6 @@
 import BarreNavigation from '@/components/Navbar';
 import Heros from '@/components/Heros';
+import SectionTerminal from '@/components/SectionTerminal';
 import APropos from '@/components/APropos';
 import Domaines from '@/components/Domaines';
 import Actualites from '@/components/Actualites';
@@ -32,6 +33,10 @@ const DONNEES_STRUCTUREES = {
 };
 
 export default function Accueil() {
+  // Le terminal ne reçoit que des informations déjà publiques sur le site (jamais d'e-mail ni de présentation).
+  const equipe = listerEquipe().map(m => ({ nom: m.nom, role: m.role }));
+  const evenements = listerEvenements().map(e => ({ titre: e.titre, type: e.type, date: e.date, lieu: e.lieu }));
+  const ressources = listerRessources();
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(DONNEES_STRUCTUREES) }} />
@@ -39,13 +44,14 @@ export default function Accueil() {
       <BarreNavigation />
       <main id="contenu">
         <Heros />
+        <SectionTerminal equipe={equipe} evenements={evenements} nbRessources={ressources.length} />
         <APropos />
         <Domaines />
         <Actualites actualites={listerActualites(true, 6)} />
         <Evenements evenements={listerEvenements()} />
         <Arene />
         <Quiz />
-        <Ressources ressources={listerRessources()} />
+        <Ressources ressources={ressources} />
         <CyberLab />
         <Equipe equipe={listerEquipe()} />
         <Candidature questions={listerQuestionsFaq()} />
