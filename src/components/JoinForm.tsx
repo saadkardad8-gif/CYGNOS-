@@ -48,7 +48,7 @@ export default function Candidature({ questions }: { questions: QuestionFaq[] })
     try {
       const r = await fetch('/api/candidatures', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(v) });
       const data = await r.json().catch(() => ({}));
-      if (r.ok) { setV(VIDE); setErr({}); setSucces(true); notifier('Votre candidature a bien été enregistrée.'); }
+      if (r.ok) { setV(VIDE); setErr({}); setSucces(true); notifier('Votre candidature a bien été enregistrée dans le fichier du club.'); }
       else if (data.erreurs) { setErr(data.erreurs); notifier(data.erreur ?? 'Le formulaire contient des erreurs.', r.status === 409 ? 'alerte' : 'erreur'); }
       else notifier(data.erreur ?? 'Une erreur est survenue. Réessayez dans un instant.', 'erreur');
     } catch { notifier('Impossible de joindre le serveur. Vérifiez votre connexion et réessayez.', 'erreur'); }
@@ -153,7 +153,7 @@ export default function Candidature({ questions }: { questions: QuestionFaq[] })
                     <div className="piege" aria-hidden="true"><label htmlFor="f-site">Ne pas remplir ce champ</label><input id="f-site" type="text" tabIndex={-1} autoComplete="off" value={v.site} onChange={e => setV({ ...v, site: e.target.value })} /></div>
                     <Col xs={12} className="d-flex flex-wrap align-items-center gap-3 mt-4">
                       <Button type="submit" className="btn-facette" disabled={envoi}>{envoi ? 'Envoi en cours…' : 'Envoyer ma candidature'}</Button>
-                      <small className="text-brume" style={{ maxWidth: '26em' }}>Vos données ne sont utilisées que pour la gestion des adhésions au club.</small>
+                      <small className="text-brume" style={{ maxWidth: '26em' }}>Votre candidature est enregistrée dans un fichier texte privé, sans base de données. Vos données ne servent qu’à la gestion des adhésions au club.</small>
                     </Col>
                   </Row>
                 </Form>
