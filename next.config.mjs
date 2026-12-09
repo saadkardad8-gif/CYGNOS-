@@ -38,6 +38,13 @@ const nextConfig = {
         { key: 'X-Permitted-Cross-Domain-Policies', value: 'none' },
         ...(process.env.NODE_ENV === 'production' ? [{ key: 'Strict-Transport-Security', value: 'max-age=31536000' }] : [])
       ]
+    }, {
+      // Le service worker de la page hors ligne ne doit jamais être mis en cache : une mise à jour doit être prise en compte tout de suite.
+      source: '/sw.js',
+      headers: [
+        { key: 'Cache-Control', value: 'no-cache, no-store, must-revalidate' },
+        { key: 'Service-Worker-Allowed', value: '/' }
+      ]
     }];
   }
 };

@@ -1,7 +1,7 @@
 'use client';
 import { Col, Row } from 'react-bootstrap';
 import { STATUTS, nomDomaine, nomNiveau } from '@/lib/data';
-import type { Candidature } from '@/lib/db';
+import type { Candidature, PointJour, StatistiquesJour } from '@/lib/db';
 
 function compter(liste: Candidature[], cle: 'campus' | 'niveau' | 'domaines' | 'statut') {
   const m: Record<string, number> = {};
@@ -17,12 +17,46 @@ function Barres({ donnees, nom = (k: string) => k }: { donnees: Record<string, n
   ))}</>;
 }
 
-export default function Tableau({ candidatures: c }: { candidatures: Candidature[] }) {
+const jourCourt = (iso: string) => { const d = new Date(iso + 'T00:00:00Z'); return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', timeZone: 'UTC' }); };
+const somme = (l: PointJour[]) => l.reduce((t, p) => t + p.nb, 0);
+
+/** Histogramme par jour : une colonne par jour, la hauteur est proportionnelle au nombre. */
+function Colonnes({ points, unite }: { points: PointJour[]; unite: string }) {
+  const max = Math.max(1, ...points.map(p => p.nb));
+  const resume = `${somme(points)} ${unite} sur ${points.length} jours. ` + points.map(p => `${jourCourt(p.jour)} : ${p.nb}`).join(', ');
+  return (
+    <div className="colonnes" role="img" aria-label={resume}>
+      {points.map(p => (
+        <div className="col-jour" key={p.jour} title={`${jourCourt(p.jour)} : ${p.nb} ${unite}`}>
+          <em>{p.nb || ''}</em>
+          <i style={{ '--h': `${p.nb ? Math.max(4, Math.round((p.nb / max) * 100)) : 0}%` } as React.CSSProperties} />
+          <span>{new Date(p.jour + 'T00:00:00Z').getUTCDate()}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export default function Tableau({ candidatures: c, stats }: { candidatures: Candidature[]; stats: StatistiquesJour | null }) {
   const n = (s: string) => c.filter(x => x.statut === s).length;
+  const aujourdhui = stats?.visites.at(-1)?.nb ?? 0;
   return (
     <>
       <h2>Tableau de bord</h2>
-      <p className="sous">Vue d’ensemble des candidatures reçues.</p>
+      <p className="sous">Vue d’ensemble du site et des candidatures reçues.</p>
+      {stats && <>
+        <Row className="g-3 mb-3">
+          <Col xs={6} lg={3}><div className="kpi"><b>{aujourdhui}</b><span>Visites aujourd’hui</span></div></Col>
+          <Col xs={6} lg={3}><div className="kpi"><b>{somme(stats.visites)}</b><span>Visites sur 14 jours</span></div></Col>
+          <Col xs={6} lg={3}><div className="kpi"><b>{stats.totalVisites}</b><span>Visites depuis le début</span></div></Col>
+          <Col xs={6} lg={3}><div className="kpi ac"><b>{somme(stats.inscriptions)}</b><span>Inscriptions aux événements (14 jours)</span></div></Col>
+        </Row>
+        <Row className="g-3 mb-4">
+          <Col lg={6}><div className="bloc"><h3>Visites par jour</h3><Colonnes points={stats.visites} unite="visites" /><small className="text-brume">Un visiteur compte une fois par jour (14 derniers jours, heure du Maroc).</small></div></Col>
+          <Col lg={6}><div className="bloc"><h3>Inscriptions par jour</h3><Colonnes points={stats.inscriptions} unite="inscriptions" /><small className="text-brume">Inscriptions aux événements, liste d’attente comprise.</small></div></Col>
+          <Col lg={12}><div className="bloc"><h3>Candidatures par jour</h3><Colonnes points={stats.candidatures} unite="candidatures" /></div></Col>
+        </Row>
+      </>}
       <Row className="g-3 mb-3">
         <Col xs={6} lg={3}><div className="kpi"><b>{c.length}</b><span>Candidatures au total</span></div></Col>
         <Col xs={6} lg={3}><div className="kpi nv"><b>{n('nouvelle')}</b><span>Nouvelles à traiter</span></div></Col>

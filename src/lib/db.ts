@@ -5,6 +5,7 @@ import { randomUUID } from 'node:crypto';
 import { QUESTIONS_FAQ_DEFAUT, QUESTIONS_FAQ_RETIREES, QUESTION_CLUB_DEFAUT } from './faq';
 import { DOMAINES, EQUIPE_DEFAUT, EVENEMENTS_DEFAUT, THEMES_SONDAGE_DEFAUT, type Difficulte, type Statut } from './data';
 import { ROLE_IDS, type RoleAcces } from './roles';
+import { aujourdhuiMaroc } from './dates';
 
 const RESSOURCES_DEFAUT = [
   { titre: 'OverTheWire : Bandit', url: 'https://overthewire.org/wargames/bandit/', categorie: 'reseau', type: 'Plateforme', niveau: 'debutant', description: 'Des niveaux à franchir en ligne de commande pour apprendre Linux et les bases de la sécurité.' },
@@ -27,8 +28,13 @@ export type Candidature = {
 export type NouvelleCandidature = Omit<Candidature, 'id' | 'creeLe' | 'statut' | 'reponses'> & { reponses?: Record<string, string> };
 /** `places` : nombre de places à l'inscription en ligne (0 = pas d'inscription). */
 export type Evenement = { id: string; titre: string; type: string; date: string; lieu: string; description: string; places: number };
-export type EvenementListe = Evenement & { inscrits: number };
-export type Inscrit = { id: string; nom: string; email: string; creeLe: string };
+/** `inscrits` : places prises ; `attente` : personnes sur la liste d'attente (événement complet). */
+export type EvenementListe = Evenement & { inscrits: number; attente: number };
+export type Inscrit = { id: string; nom: string; email: string; creeLe: string; attente: boolean };
+/** Personne passée de la liste d'attente à inscrite : à prévenir par e-mail. */
+export type Promu = { nom: string; email: string; titre: string; date: string; lieu: string };
+export type PointJour = { jour: string; nb: number };
+export type StatistiquesJour = { visites: PointJour[]; inscriptions: PointJour[]; candidatures: PointJour[]; totalVisites: number };
 export type ReponseFaq = { id: string; creeLe: string; texte: string };
 export type QuestionFaq = { id: string; question: string };
 export type QuestionFaqAdmin = QuestionFaq & { reponses: ReponseFaq[] };
@@ -89,8 +95,12 @@ const SCHEMA = `
     cree_le TEXT NOT NULL,
     nom TEXT NOT NULL, email TEXT NOT NULL, email_idx TEXT NOT NULL,
     consentement_le TEXT NOT NULL,
+    liste_attente INTEGER NOT NULL DEFAULT 0,
     UNIQUE (evenement_id, email_idx)
   );
+
+  /* Visites du site : une ligne par jour (heure du Maroc), aucune donnée personnelle. */
+  CREATE TABLE IF NOT EXISTS visites (jour TEXT PRIMARY KEY, nb INTEGER NOT NULL DEFAULT 0);
 
   /* Sondage « Quel atelier voulez-vous ? » : thèmes proposés, un bulletin par navigateur (empreinte à clé du cookie, jamais l'IP),
      jusqu'à 3 thèmes cochés par bulletin et une idée libre facultative. */
@@ -239,6 +249,11 @@ function ajouterQuestionIdFaq(db: Database.Database) {
   if (colonnes.length && !colonnes.includes('question_id')) db.exec('ALTER TABLE faq_reponses ADD COLUMN question_id TEXT REFERENCES faq_questions(id) ON DELETE CASCADE');
   if (colonnes.length && !colonnes.includes('candidature_id')) db.exec('ALTER TABLE faq_reponses ADD COLUMN candidature_id TEXT REFERENCES candidatures(id) ON DELETE CASCADE');
 }
+/** Liste d'attente des événements complets : colonne ajoutée aux bases existantes (0 = inscrit, 1 = en attente). */
+function ajouterListeAttente(db: Database.Database) {
+  const colonnes = (db.prepare('PRAGMA table_info(inscriptions_evenement)').all() as { name: string }[]).map(c => c.name);
+  if (colonnes.length && !colonnes.includes('liste_attente')) db.exec('ALTER TABLE inscriptions_evenement ADD COLUMN liste_attente INTEGER NOT NULL DEFAULT 0');
+}
 function ajouterPlaces(db: Database.Database) {
   const colonnes = (db.prepare('PRAGMA table_info(evenements)').all() as { name: string }[]).map(c => c.name);
   if (colonnes.length && !colonnes.includes('places')) db.exec('ALTER TABLE evenements ADD COLUMN places INTEGER NOT NULL DEFAULT 0');
@@ -333,6 +348,7 @@ function ouvrir(): Database.Database {
   db.exec(SCHEMA);
   ajouterQuestionIdFaq(db); // faq_reponses existe peut-être déjà (déploiement précédent) sans la colonne question_id
   ajouterPlaces(db);
+  ajouterListeAttente(db);
   ajouterStatutLe(db); // après la création des tables : une base neuve a d'abord besoin de sa table candidatures
   const domaine = db.prepare('INSERT OR IGNORE INTO domaines (id, libelle, titre) VALUES (?,?,?)');
   DOMAINES.forEach(d => domaine.run(d.id, d.court, d.titre));
@@ -581,18 +597,27 @@ export function resumeConnexions(compteId: string, n = 5): { dernieres: string[]
 
 /* ---------- Événements ---------- */
 export const listerEvenements = () =>
-  db().prepare(`SELECT e.*, (SELECT COUNT(*) FROM inscriptions_evenement i WHERE i.evenement_id = e.id) AS inscrits FROM evenements e
+  db().prepare(`SELECT e.*, (SELECT COUNT(*) FROM inscriptions_evenement i WHERE i.evenement_id = e.id AND i.liste_attente = 0) AS inscrits,
+    (SELECT COUNT(*) FROM inscriptions_evenement i WHERE i.evenement_id = e.id AND i.liste_attente = 1) AS attente FROM evenements e
     ORDER BY CASE WHEN e.date = '' THEN 1 ELSE 0 END, e.date ASC, e.titre ASC`).all() as EvenementListe[];
 export function creerEvenement(e: Omit<Evenement, 'id'>) {
   const id = randomUUID();
   db().prepare('INSERT INTO evenements (id, titre, type, date, lieu, description, places) VALUES (?,?,?,?,?,?,?)').run(id, e.titre, e.type, e.date, e.lieu, e.description, e.places);
   return id;
 }
-export const modifierEvenement = (id: string, e: Omit<Evenement, 'id'>) =>
-  db().prepare('UPDATE evenements SET titre=?, type=?, date=?, lieu=?, description=?, places=? WHERE id=?').run(e.titre, e.type, e.date, e.lieu, e.description, e.places, id).changes > 0;
+export const lireEvenement = (id: string) => db().prepare('SELECT * FROM evenements WHERE id = ?').get(id) as Evenement | undefined;
+/** Modifie l'événement. Si les places augmentent, les premiers de la liste d'attente passent inscrits (`promus` : à prévenir). */
+export function modifierEvenement(id: string, e: Omit<Evenement, 'id'>): { ok: boolean; promus: Promu[] } {
+  const d = db();
+  return d.transaction(() => {
+    const ok = d.prepare('UPDATE evenements SET titre=?, type=?, date=?, lieu=?, description=?, places=? WHERE id=?').run(e.titre, e.type, e.date, e.lieu, e.description, e.places, id).changes > 0;
+    return { ok, promus: ok ? promouvoirAttente(d, id) : [] };
+  })();
+}
 
 /* ---------- Inscriptions aux événements ---------- */
-export type ResultatInscription = 'ok' | 'deja' | 'complet' | 'ferme' | 'inconnu';
+/** `attente` : l'événement est complet, la personne est notée sur la liste d'attente. */
+export type ResultatInscription = 'ok' | 'attente' | 'deja' | 'complet' | 'ferme' | 'inconnu';
 /** Inscrit une personne. Tout se joue dans une transaction : deux demandes simultanées ne peuvent pas dépasser le nombre de places. */
 export function inscrireEvenement(evenementId: string, nom: string, email: string, aujourdhui: string): { etat: ResultatInscription; evenement?: Pick<Evenement, 'titre' | 'date' | 'lieu'> } {
   const d = db();
@@ -602,20 +627,67 @@ export function inscrireEvenement(evenementId: string, nom: string, email: strin
     if (e.places <= 0 || (e.date && e.date < aujourdhui)) return { etat: 'ferme' as const };
     const idx = indexEmail(email);
     if (d.prepare('SELECT 1 FROM inscriptions_evenement WHERE evenement_id = ? AND email_idx = ?').get(e.id, idx)) return { etat: 'deja' as const, evenement: e };
-    const { n } = d.prepare('SELECT COUNT(*) AS n FROM inscriptions_evenement WHERE evenement_id = ?').get(e.id) as { n: number };
-    if (n >= e.places) return { etat: 'complet' as const };
+    const { n } = d.prepare('SELECT COUNT(*) AS n FROM inscriptions_evenement WHERE evenement_id = ? AND liste_attente = 0').get(e.id) as { n: number };
+    const attente = n >= e.places;   // plus de place : la personne rejoint la liste d'attente
     const id = randomUUID(), maintenant = new Date().toISOString();
-    d.prepare('INSERT INTO inscriptions_evenement (id, evenement_id, cree_le, nom, email, email_idx, consentement_le) VALUES (?,?,?,?,?,?,?)')
-      .run(id, e.id, maintenant, chiffrer(nom, `inscriptions_evenement.nom.${id}`), chiffrer(email, `inscriptions_evenement.email.${id}`), idx, maintenant);
-    return { etat: 'ok' as const, evenement: e };
+    d.prepare('INSERT INTO inscriptions_evenement (id, evenement_id, cree_le, nom, email, email_idx, consentement_le, liste_attente) VALUES (?,?,?,?,?,?,?,?)')
+      .run(id, e.id, maintenant, chiffrer(nom, `inscriptions_evenement.nom.${id}`), chiffrer(email, `inscriptions_evenement.email.${id}`), idx, maintenant, attente ? 1 : 0);
+    return { etat: attente ? 'attente' as const : 'ok' as const, evenement: e };
   })();
 }
 export function listerInscrits(evenementId: string): Inscrit[] {
-  const l = db().prepare('SELECT id, cree_le, nom, email FROM inscriptions_evenement WHERE evenement_id = ? ORDER BY cree_le ASC').all(evenementId) as { id: string; cree_le: string; nom: string; email: string }[];
-  return l.map(i => ({ id: i.id, creeLe: i.cree_le, nom: dechiffrer(i.nom, `inscriptions_evenement.nom.${i.id}`), email: dechiffrer(i.email, `inscriptions_evenement.email.${i.id}`) }));
+  const l = db().prepare('SELECT id, cree_le, nom, email, liste_attente FROM inscriptions_evenement WHERE evenement_id = ? ORDER BY liste_attente ASC, cree_le ASC, rowid ASC').all(evenementId) as { id: string; cree_le: string; nom: string; email: string; liste_attente: number }[];
+  return l.map(i => ({ id: i.id, creeLe: i.cree_le, attente: i.liste_attente === 1, nom: dechiffrer(i.nom, `inscriptions_evenement.nom.${i.id}`), email: dechiffrer(i.email, `inscriptions_evenement.email.${i.id}`) }));
 }
-export const supprimerInscrit = (evenementId: string, id: string) =>
-  db().prepare('DELETE FROM inscriptions_evenement WHERE id = ? AND evenement_id = ?').run(id, evenementId).changes > 0;
+/** Retire une inscription. La place libérée va au premier de la liste d'attente (`promus` : à prévenir). */
+export function supprimerInscrit(evenementId: string, id: string): { ok: boolean; promus: Promu[] } {
+  const d = db();
+  return d.transaction(() => {
+    const ok = d.prepare('DELETE FROM inscriptions_evenement WHERE id = ? AND evenement_id = ?').run(id, evenementId).changes > 0;
+    return { ok, promus: ok ? promouvoirAttente(d, evenementId) : [] };
+  })();
+}
+/** Inscrit d'office la personne en attente la plus ancienne tant qu'il reste des places (événement à venir seulement). */
+function promouvoirAttente(d: Database.Database, evenementId: string): Promu[] {
+  const e = d.prepare('SELECT titre, date, lieu, places FROM evenements WHERE id = ?').get(evenementId) as { titre: string; date: string; lieu: string; places: number } | undefined;
+  if (!e || e.places <= 0 || (e.date && e.date < aujourdhuiMaroc())) return [];
+  const { n } = d.prepare('SELECT COUNT(*) AS n FROM inscriptions_evenement WHERE evenement_id = ? AND liste_attente = 0').get(evenementId) as { n: number };
+  if (n >= e.places) return [];
+  const suivants = d.prepare('SELECT id, nom, email FROM inscriptions_evenement WHERE evenement_id = ? AND liste_attente = 1 ORDER BY cree_le ASC, rowid ASC LIMIT ?').all(evenementId, e.places - n) as { id: string; nom: string; email: string }[];
+  const promouvoir = d.prepare('UPDATE inscriptions_evenement SET liste_attente = 0 WHERE id = ?');
+  return suivants.map(s => {
+    promouvoir.run(s.id);
+    return { nom: dechiffrer(s.nom, `inscriptions_evenement.nom.${s.id}`), email: dechiffrer(s.email, `inscriptions_evenement.email.${s.id}`), titre: e.titre, date: e.date, lieu: e.lieu };
+  });
+}
+
+/* ---------- Visites et statistiques par jour ---------- */
+export const compterVisite = (jour = aujourdhuiMaroc()) =>
+  db().prepare('INSERT INTO visites (jour, nb) VALUES (?, 1) ON CONFLICT(jour) DO UPDATE SET nb = nb + 1').run(jour);
+/** Les `jours` derniers jours (heure du Maroc), du plus ancien au plus récent, jours sans activité compris. */
+export function statistiquesParJour(jours = 14): StatistiquesJour {
+  const base = new Date(`${aujourdhuiMaroc()}T00:00:00Z`);
+  const liste: string[] = [];
+  for (let k = jours - 1; k >= 0; k--) liste.push(new Date(base.getTime() - k * 86_400_000).toISOString().slice(0, 10));
+  const modele = () => new Map(liste.map(j => [j, 0]));
+  const visites = modele();
+  for (const l of db().prepare('SELECT jour, nb FROM visites WHERE jour >= ?').all(liste[0]) as { jour: string; nb: number }[]) if (visites.has(l.jour)) visites.set(l.jour, l.nb);
+  const depuis = new Date(base.getTime() - jours * 86_400_000).toISOString();   // marge d'un jour pour le décalage horaire
+  const parJour = (table: 'inscriptions_evenement' | 'candidatures') => {
+    const m = modele();
+    for (const l of db().prepare(`SELECT cree_le FROM ${table} WHERE cree_le >= ?`).all(depuis) as { cree_le: string }[]) {
+      const j = aujourdhuiMaroc(new Date(l.cree_le));
+      if (m.has(j)) m.set(j, (m.get(j) ?? 0) + 1);
+    }
+    return [...m].map(([jour, nb]) => ({ jour, nb }));
+  };
+  return {
+    visites: [...visites].map(([jour, nb]) => ({ jour, nb })),
+    inscriptions: parJour('inscriptions_evenement'),
+    candidatures: parJour('candidatures'),
+    totalVisites: (db().prepare('SELECT COALESCE(SUM(nb), 0) AS n FROM visites').get() as { n: number }).n
+  };
+}
 /** Efface les inscrits des événements terminés depuis plus de `jours` jours (on ne garde pas de données personnelles inutilement). */
 export const purgerInscriptionsAnciennes = (aujourdhui: string, jours = 60) => {
   const limite = new Date(Date.parse(aujourdhui + 'T00:00:00Z') - jours * 86400000).toISOString().slice(0, 10);

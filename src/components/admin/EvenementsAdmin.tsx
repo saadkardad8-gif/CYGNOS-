@@ -28,7 +28,8 @@ export default function EvenementsAdmin({ evenements, recharger }: { evenements:
     const corps = { ...form, places: form.places.trim() === '' ? 0 : Number(form.places) };
     const r = edition ? await appel(`/api/admin/evenements/${edition}`, 'PUT', corps) : await appel('/api/admin/evenements', 'POST', corps);
     if (!r.ok) { setErr(r.data.erreurs ?? {}); if (!r.data.erreurs) notifier(r.data.erreur ?? 'Enregistrement impossible.', 'erreur'); return; }
-    notifier(edition ? 'Événement modifié.' : 'Événement ajouté.'); annuler(); await recharger();
+    const promus = Number((r.data as { promus?: number }).promus ?? 0);
+    notifier(edition ? (promus ? `Événement modifié : ${promus} personne${promus > 1 ? 's' : ''} de la liste d’attente ${promus > 1 ? 'sont inscrites' : 'est inscrite'}.` : 'Événement modifié.') : 'Événement ajouté.'); annuler(); await recharger();
   };
   const supprimer = async () => {
     if (!aSupprimer) return;
@@ -44,7 +45,7 @@ export default function EvenementsAdmin({ evenements, recharger }: { evenements:
   const retirerInscrit = async () => {
     if (!inscritASupprimer || !liste) return;
     const r = await appel(`/api/admin/evenements/${liste.id}/inscrits/${inscritASupprimer.id}`, 'DELETE'); setInscritASupprimer(null);
-    if (r.ok) { notifier('Inscription supprimée : la place est libérée.'); await voirInscritsApres(liste.id); await recharger(); } else notifier(r.data.erreur ?? 'Suppression impossible.', 'erreur');
+    if (r.ok) { const promus = Number((r.data as { promus?: number }).promus ?? 0); notifier(promus ? 'Inscription supprimée : la première personne de la liste d’attente prend la place.' : 'Inscription supprimée : la place est libérée.'); await voirInscritsApres(liste.id); await recharger(); } else notifier(r.data.erreur ?? 'Suppression impossible.', 'erreur');
   };
   const voirInscritsApres = async (id: string) => {
     const r = await appel<{ inscrits: Inscrit[] }>(`/api/admin/evenements/${id}/inscrits`);
@@ -60,7 +61,7 @@ export default function EvenementsAdmin({ evenements, recharger }: { evenements:
           <Col xs={12}><Form.Label htmlFor="ev-titre">Titre</Form.Label><Form.Control id="ev-titre" value={form.titre} maxLength={120} isInvalid={!!err.titre} onChange={e => maj('titre', e.target.value)} /><Form.Control.Feedback type="invalid">{err.titre}</Form.Control.Feedback></Col>
           <Col sm={6}><Form.Label htmlFor="ev-type">Type</Form.Label><Form.Select id="ev-type" value={form.type} onChange={e => maj('type', e.target.value)}>{TYPES_EVT.map(t => <option key={t}>{t}</option>)}</Form.Select></Col>
           <Col sm={6}><Form.Label htmlFor="ev-date">Date <span className="text-brume">(facultatif)</span></Form.Label><Form.Control id="ev-date" type="date" value={form.date} isInvalid={!!err.date} onChange={e => maj('date', e.target.value)} /><Form.Control.Feedback type="invalid">{err.date}</Form.Control.Feedback></Col>
-          <Col sm={6}><Form.Label htmlFor="ev-places">Places à l’inscription en ligne</Form.Label><Form.Control id="ev-places" type="number" inputMode="numeric" min={0} max={500} value={form.places} isInvalid={!!err.places} aria-describedby="ev-places-aide" onChange={e => maj('places', e.target.value)} /><Form.Control.Feedback type="invalid">{err.places}</Form.Control.Feedback><Form.Text id="ev-places-aide" className="text-brume">0 = pas d’inscription. Sinon le bouton « Je participe » apparaît jusqu’à la date de l’événement.</Form.Text></Col>
+          <Col sm={6}><Form.Label htmlFor="ev-places">Places à l’inscription en ligne</Form.Label><Form.Control id="ev-places" type="number" inputMode="numeric" min={0} max={500} value={form.places} isInvalid={!!err.places} aria-describedby="ev-places-aide" onChange={e => maj('places', e.target.value)} /><Form.Control.Feedback type="invalid">{err.places}</Form.Control.Feedback><Form.Text id="ev-places-aide" className="text-brume">0 = pas d’inscription. Sinon le bouton « Je participe » apparaît jusqu’à la date de l’événement. Quand c’est complet, les visiteurs rejoignent une liste d’attente : si une place se libère, le premier passe inscrit.</Form.Text></Col>
           <Col xs={12}><Form.Label htmlFor="ev-lieu">Lieu <span className="text-brume">(facultatif)</span></Form.Label><Form.Control id="ev-lieu" value={form.lieu} maxLength={80} onChange={e => maj('lieu', e.target.value)} /></Col>
           <Col xs={12}><Form.Label htmlFor="ev-desc">Description <span className="text-brume">(facultatif)</span></Form.Label><Form.Control id="ev-desc" as="textarea" rows={3} value={form.description} maxLength={300} onChange={e => maj('description', e.target.value)} /></Col>
           <Col xs={12} className="d-flex gap-2 flex-wrap">
@@ -72,12 +73,12 @@ export default function EvenementsAdmin({ evenements, recharger }: { evenements:
       <ul className="liste-gest">
         {evenements.length ? evenements.map(x => (
           <li key={x.id}>
-            <div><b>{x.titre}</b><small>{x.type} · {x.date ? dateFr(x.date) : 'Date à confirmer'}{x.lieu ? ` · ${x.lieu}` : ''}</small>{x.places > 0 && <small>Inscrits : {x.inscrits} sur {x.places} places</small>}</div>
-            <div className="act">{x.places > 0 && <Button variant="ligne" size="sm" aria-expanded={liste?.id === x.id} onClick={() => voirInscrits(x.id)}>{liste?.id === x.id ? 'Masquer les inscrits' : `Inscrits (${x.inscrits})`}</Button>}<Button variant="ligne" size="sm" onClick={() => modifier(x)}>Modifier</Button><Button variant="ligne" size="sm" onClick={() => setASupprimer(x)}>Supprimer</Button></div>
+            <div><b>{x.titre}</b><small>{x.type} · {x.date ? dateFr(x.date) : 'Date à confirmer'}{x.lieu ? ` · ${x.lieu}` : ''}</small>{x.places > 0 && <small>Inscrits : {x.inscrits} sur {x.places} places{x.attente > 0 && <span className="evt-admin-complet"> · {x.attente} en attente</span>}</small>}</div>
+            <div className="act">{x.places > 0 && <Button variant="ligne" size="sm" aria-expanded={liste?.id === x.id} onClick={() => voirInscrits(x.id)}>{liste?.id === x.id ? 'Masquer les inscrits' : `Inscrits (${x.inscrits}${x.attente ? ` + ${x.attente} en attente` : ''})`}</Button>}<Button variant="ligne" size="sm" onClick={() => modifier(x)}>Modifier</Button><Button variant="ligne" size="sm" onClick={() => setASupprimer(x)}>Supprimer</Button></div>
             {liste?.id === x.id && (
               <div className="inscrits">
                 {liste.inscrits.length ? <>
-                  <ul>{liste.inscrits.map(i => <li key={i.id}><span><b>{i.nom}</b> <small>{i.email}</small></span><Button variant="ligne" size="sm" onClick={() => setInscritASupprimer(i)} aria-label={`Supprimer l’inscription de ${i.nom}`}>Retirer</Button></li>)}</ul>
+                  <ul>{liste.inscrits.map(i => <li key={i.id}><span><b>{i.nom}</b> <small>{i.email}</small>{i.attente && <small className="evt-admin-complet"> · en attente</small>}</span><Button variant="ligne" size="sm" onClick={() => setInscritASupprimer(i)} aria-label={`Supprimer l’inscription de ${i.nom}`}>Retirer</Button></li>)}</ul>
                   <a className="btn btn-ligne btn-sm" href={`/api/admin/evenements/${x.id}/inscrits/export`}>Télécharger la liste (CSV)</a>
                 </> : <small>Personne ne s’est encore inscrit.</small>}
               </div>

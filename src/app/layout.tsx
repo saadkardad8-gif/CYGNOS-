@@ -3,6 +3,7 @@ import localFont from 'next/font/local';
 import '@/styles/main.scss';
 import { ToastProvider } from '@/components/ToastProvider';
 import CurseurCyber from '@/components/CurseurCyber';
+import EnregistrerHorsLigne from '@/components/EnregistrerHorsLigne';
 import { SITE_URL } from '@/lib/data';
 
 const titre = localFont({ src: '../fonts/big-shoulders-display.woff2', variable: '--font-titre', weight: '100 900', display: 'swap' });
@@ -45,6 +46,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <ToastProvider>
           {children}
           <CurseurCyber />
+          <EnregistrerHorsLigne />
         </ToastProvider>
       </body>
     </html>

@@ -28,7 +28,8 @@ evenements          journal_audit              echecs_connexion         meta
 | `ressources` | Liens utiles (cours, outils, plateformes) classés par domaine. |
 | `candidatures` | Demandes d'adhésion. Nom, e-mail, téléphone et motivation sont **chiffrés**. |
 | `newsletter` | Abonnés à la newsletter. L'e-mail est **chiffré**. Une inscription non confirmée est effacée au bout de 14 jours ; une désinscription supprime la ligne. |
-| `inscriptions_evenement` | Inscriptions « Je participe » (`evenements.places` > 0 ouvre les inscriptions). Nom et e-mail **chiffrés**, un seul inscrit par adresse et par événement, effacées avec l'événement et 60 jours après sa date. |
+| `inscriptions_evenement` | Inscriptions « Je participe » (`evenements.places` > 0 ouvre les inscriptions). Nom et e-mail **chiffrés**, un seul inscrit par adresse et par événement, effacées avec l'événement et 60 jours après sa date. `liste_attente` = 1 : la personne s'est inscrite alors que l'événement était complet ; elle passe inscrite (0), dans l'ordre d'arrivée, quand une place se libère ou que le nombre de places augmente. |
+| `visites` | Compteur de visites du site : une ligne par jour (heure du Maroc) avec le nombre de visites. Aucune donnée personnelle ; alimente les graphiques du tableau de bord. |
 | `faq_questions` | Questions du club posées dans le formulaire de candidature (modifiables en base). |
 | `faq_reponses` | Réponses aux questions du club, liées à la candidature (`candidature_id`, supprimées avec elle) et lisibles dans Admin > Candidatures. Texte **chiffré**. Les anciennes réponses anonymes (sans candidature) sont effacées au bout de 180 jours. |
 | `sondage_options`, `sondage_bulletins`, `sondage_votes` | Sondage « Quel atelier voulez-vous ? ». Aucun nom ni e-mail : un bulletin par navigateur, identifié par une empreinte à clé du cookie `cygnos_votant` (jamais l'adresse IP). Résultats visibles uniquement dans l'administration. |

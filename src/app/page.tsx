@@ -12,6 +12,7 @@ import Equipe from '@/components/Equipe';
 import Candidature from '@/components/JoinForm';
 import PiedDePage from '@/components/Footer';
 import Inclinaison from '@/components/Inclinaison';
+import CompteurVisite from '@/components/CompteurVisite';
 import { SITE_URL } from '@/lib/data';
 import { listerQuestionsFaq, listerActualites, listerEquipe, listerEvenements, listerRessources } from '@/lib/db';
 
@@ -34,6 +35,7 @@ export default function Accueil() {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(DONNEES_STRUCTUREES) }} />
+      <CompteurVisite />
       <BarreNavigation />
       <main id="contenu">
         <Heros />

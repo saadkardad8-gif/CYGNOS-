@@ -651,3 +651,13 @@ button.membre-clic { border: 0; width: 100%; text-align: left; color: inherit; f
   &.sp-nouvelle { border-top-color: $lime; } &.sp-en_cours { border-top-color: $ambre; } &.sp-acceptee { border-top-color: $lime-vif; } &.sp-refusee { border-top-color: $rouge; }
   &.actif { border-color: var(--cy-vert-t); background: var(--cy-table-survol); box-shadow: inset 0 0 0 1px var(--cy-vert-t); } }
 @media (max-width: 760px) { .stat-puces { grid-template-columns: repeat(3, minmax(0, 1fr)); } .stat-puce b { font-size: 1.6rem; } }
+
+// Ajouter à mon calendrier, liste d'attente, histogrammes par jour (tableau de bord)
+.evt-ics { display: inline-block; margin-top: 10px; font: 500 0.85rem var(--font-mono); color: var(--cy-vert-vif-t); text-decoration: underline; text-underline-offset: 3px; &:hover, &:focus-visible { color: $os; } }
+.evt-admin-complet { color: $ambre !important; }
+.colonnes { display: flex; align-items: stretch; gap: 3px; height: 150px; margin-bottom: 8px;
+  .col-jour { flex: 1 1 0; min-width: 0; display: grid; grid-template-rows: 16px 1fr 18px; align-items: end; text-align: center;
+    em { font: 500 0.7rem var(--font-mono); font-style: normal; color: $brume; line-height: 16px; }
+    i { display: block; width: 100%; height: var(--h); align-self: end; background: $lime; min-height: 0; opacity: 0.85; transition: opacity 0.15s; }
+    span { font: 400 0.7rem var(--font-mono); color: $brume; line-height: 18px; }
+    &:hover i { opacity: 1; background: $lime-vif; } } }

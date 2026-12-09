@@ -23,8 +23,9 @@ function Inscription({ e }: { e: EvenementListe }) {
   const [envoi, setEnvoi] = useState(false);
   const [fait, setFait] = useState(false);
   const [complet, setComplet] = useState(false);
+  const [attente, setAttente] = useState(false);   // inscription reçue sur la liste d'attente (événement complet)
 
-  const restantes = Math.max(0, e.places - e.inscrits - (fait ? 1 : 0));
+  const restantes = Math.max(0, e.places - e.inscrits - (fait && !attente ? 1 : 0));
   const plein = complet || restantes === 0;
 
   const envoyer = async (ev: React.FormEvent) => {
@@ -32,18 +33,19 @@ function Inscription({ e }: { e: EvenementListe }) {
     setMessage(''); setErreurs({}); setEnvoi(true);
     const r = await appel(`/api/evenements/${e.id}/inscription`, 'POST', { nom, email, consent, site: piege });
     setEnvoi(false);
-    if (r.ok) { setFait(true); return; }
+    if (r.ok) { setAttente(!!(r.data as { attente?: boolean }).attente); setFait(true); return; }
     if (r.data.erreurs) { setErreurs(r.data.erreurs); document.getElementById(`ins-${e.id}-${r.data.erreurs.nom ? 'nom' : r.data.erreurs.email ? 'email' : 'consent'}`)?.focus(); return; }
     if ((r.data as { complet?: boolean }).complet) setComplet(true);
     setMessage(r.data.erreur ?? 'Une erreur est survenue. Réessayez dans un instant.');
   };
 
+  if (fait && attente) return <p className="evt-ins-ok" role="status">Vous êtes sur la liste d’attente, {nom.trim().split(/\s+/)[0]}. Si une place se libère, vous serez inscrit(e) automatiquement et le club pourra vous écrire à l’adresse indiquée.</p>;
   if (fait) return <p className="evt-ins-ok" role="status">C’est noté, {nom.trim().split(/\s+/)[0]} : votre place est réservée. {e.date ? 'Rendez-vous le ' + dateFr(e.date) + '.' : 'La date vous sera communiquée.'} Un empêchement ? Écrivez-nous via le formulaire de contact.</p>;
   return (
     <div className="evt-ins">
-      <p className="evt-places">{plein ? 'Complet' : `${restantes} place${restantes > 1 ? 's' : ''} restante${restantes > 1 ? 's' : ''} sur ${e.places}`}</p>
-      {!plein && !ouvert && <button type="button" className="btn btn-primary btn-facette btn-sm" aria-expanded="false" aria-controls={`ins-${e.id}`} onClick={() => setOuvert(true)}>Je participe</button>}
-      {!plein && ouvert && (
+      <p className="evt-places">{plein ? `Complet${e.attente ? ` · ${e.attente} en attente` : ''}` : `${restantes} place${restantes > 1 ? 's' : ''} restante${restantes > 1 ? 's' : ''} sur ${e.places}`}</p>
+      {!ouvert && <button type="button" className="btn btn-primary btn-facette btn-sm" aria-expanded="false" aria-controls={`ins-${e.id}`} onClick={() => setOuvert(true)}>{plein ? 'Rejoindre la liste d’attente' : 'Je participe'}</button>}
+      {ouvert && (
         <form id={`ins-${e.id}`} noValidate onSubmit={envoyer} className="evt-ins-form">
           <div>
             <label htmlFor={`ins-${e.id}-nom`}>Nom complet</label>
@@ -63,7 +65,7 @@ function Inscription({ e }: { e: EvenementListe }) {
           <div className="piege" aria-hidden="true"><label htmlFor={`ins-${e.id}-site`}>Ne pas remplir ce champ</label><input id={`ins-${e.id}-site`} type="text" tabIndex={-1} autoComplete="off" value={piege} onChange={x => setPiege(x.target.value)} /></div>
           {message && <div className="evt-ins-err" role="alert">{message}</div>}
           <div className="d-flex gap-2 flex-wrap">
-            <button type="submit" className="btn btn-primary btn-facette btn-sm" disabled={envoi}>{envoi ? 'Envoi…' : 'Réserver ma place'}</button>
+            <button type="submit" className="btn btn-primary btn-facette btn-sm" disabled={envoi}>{envoi ? 'Envoi…' : plein ? 'Rejoindre la liste d’attente' : 'Réserver ma place'}</button>
             <button type="button" className="btn btn-ligne btn-sm" onClick={() => setOuvert(false)}>Annuler</button>
           </div>
         </form>
@@ -94,7 +96,7 @@ export default function Evenements({ evenements }: { evenements: EvenementListe[
             return (
               <li className="evt" key={e.id}>
                 <div className={`evt-date${d ? '' : ' tbd'}`}>{d || 'Date à confirmer'}{e.lieu && <small>{e.lieu}</small>}</div>
-                <div><h3>{e.titre}</h3>{e.description && <p>{e.description}</p>}{inscriptionsOuvertes && <Inscription e={e} />}</div>
+                <div><h3>{e.titre}</h3>{e.description && <p>{e.description}</p>}{e.date && <a className="evt-ics" href={`/api/evenements/${e.id}/calendrier`} download>Ajouter à mon calendrier (.ics)</a>}{inscriptionsOuvertes && <Inscription e={e} />}</div>
                 <span className="tag">{e.type}</span>
               </li>
             );

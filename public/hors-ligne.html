@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#070c18">
+  <title>CYGNOS – Site momentanément injoignable</title>
+  <link rel="stylesheet" href="/hors-ligne.css">
+</head>
+<body>
+  <main class="carte" id="contenu">
+    <img class="logo" src="/images/cygnos-bouclier.png" alt="Logo du club CYGNOS" width="96" height="94">
+    <h1>Le site est momentanément injoignable</h1>
+    <p id="message">Le site du club redémarre ou est en maintenance. Cette page se recharge toute seule dès qu’il répond de nouveau : vous n’avez rien à faire.</p>
+    <div class="suivi" role="status" aria-live="polite">
+      <p class="etat" id="etat">Prochaine vérification dans <b id="compte">15</b> s</p>
+      <div class="jauge" aria-hidden="true"><i id="barre"></i></div>
+    </div>
+    <div class="actions">
+      <button type="button" id="reessayer" class="bouton">Réessayer maintenant</button>
+      <a class="lien" href="/">Aller à l’accueil</a>
+    </div>
+    <noscript><p class="note">JavaScript est désactivé : rechargez la page vous-même dans quelques instants.</p></noscript>
+    <p class="note">Club de cybersécurité de l’ISGA</p>
+  </main>
+  <script src="/hors-ligne.js"></script>
+</body>
+</html>

@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import { Badge, Button, Nav } from 'react-bootstrap';
-import type { Actualite, Candidature, Defi, EvenementListe, Membre, MessageContact, Ressource } from '@/lib/db';
+import type { Actualite, Candidature, Defi, EvenementListe, Membre, MessageContact, Ressource, StatistiquesJour } from '@/lib/db';
 import { appel } from '@/lib/client';
 import { peut, type Moi, type Permission } from '@/lib/roles';
 import { useToast } from '../ToastProvider';
@@ -41,6 +41,7 @@ export default function AdminApp({ moiInitial }: { moiInitial: Moi }) {
   const [actualites, setActualites] = useState<Actualite[]>([]);
   const [defis, setDefis] = useState<Defi[]>([]);
   const [ressources, setRessources] = useState<Ressource[]>([]);
+  const [stats, setStats] = useState<StatistiquesJour | null>(null);
   const [chargement, setChargement] = useState(true);
   const [intervalle, setIntervalle] = useState(30);   // secondes ; 0 = mise à jour automatique désactivée
   const [majLe, setMajLe] = useState<Date | null>(null);
@@ -55,16 +56,17 @@ export default function AdminApp({ moiInitial }: { moiInitial: Moi }) {
   const recharger = useCallback(async (silencieux = false) => {
     const droit = (p: Permission) => peut(moi.roleAcces, p);
     const vide = Promise.resolve(null);
-    const [a, b, c, d, e, f, g] = await Promise.all([
+    const [a, b, c, d, e, f, g, h] = await Promise.all([
       droit('candidatures') ? appel<{ candidatures: Candidature[] }>('/api/admin/candidatures') : vide,
       droit('evenements') ? appel<{ evenements: EvenementListe[] }>('/api/admin/evenements') : vide,
       droit('equipe') ? appel<{ equipe: Membre[] }>('/api/admin/equipe') : vide,
       droit('messages') ? appel<{ messages: MessageContact[] }>('/api/admin/messages') : vide,
       droit('actualites') ? appel<{ actualites: Actualite[] }>('/api/admin/actualites') : vide,
       droit('ctf') ? appel<{ defis: Defi[] }>('/api/admin/ctf/defis') : vide,
-      droit('ressources') ? appel<{ ressources: Ressource[] }>('/api/admin/ressources') : vide
+      droit('ressources') ? appel<{ ressources: Ressource[] }>('/api/admin/ressources') : vide,
+      appel<StatistiquesJour>('/api/admin/statistiques')   // totaux par jour, sans donnée personnelle : ouvert à tous les comptes
     ]);
-    const reponses = [a, b, c, d, e, f, g].filter((r): r is NonNullable<typeof r> => r !== null);
+    const reponses = [a, b, c, d, e, f, g, h].filter((r): r is NonNullable<typeof r> => r !== null);
     if (reponses.some(r => r.status === 401)) { routeur.refresh(); return; }
     if (a?.ok) setCandidatures(a.data.candidatures);
     if (b?.ok) setEvenements(b.data.evenements);
@@ -73,6 +75,7 @@ export default function AdminApp({ moiInitial }: { moiInitial: Moi }) {
     if (e?.ok) setActualites(e.data.actualites);
     if (f?.ok) setDefis(f.data.defis);
     if (g?.ok) setRessources(g.data.ressources);
+    if (h?.ok) setStats(h.data);
     if (!reponses.every(r => r.ok) && !silencieux) notifier('Certaines données n’ont pas pu être chargées. Rechargez la page.', 'erreur');
     if (reponses.every(r => r.ok)) setMajLe(new Date());
     setChargement(false);
@@ -141,7 +144,7 @@ export default function AdminApp({ moiInitial }: { moiInitial: Moi }) {
         <main id="contenu" className="bo-main">
           {chargement ? <p className="text-brume" role="status">Chargement des données…</p> : (
             <>
-              {onglet === 'tableau' && (peut(moi.roleAcces, 'candidatures') ? <Tableau candidatures={candidatures} /> : <Accueil moi={moi} aller={setOnglet} />)}
+              {onglet === 'tableau' && (peut(moi.roleAcces, 'candidatures') ? <Tableau candidatures={candidatures} stats={stats} /> : <Accueil moi={moi} aller={setOnglet} />)}
               {onglet === 'candidatures' && <Candidatures candidatures={candidatures} recharger={recharger} />}
               {onglet === 'messages' && <MessagesAdmin messages={messages} recharger={recharger} />}
               {onglet === 'newsletter' && <NewsletterAdmin />}
