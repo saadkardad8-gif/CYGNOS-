@@ -1,7 +1,7 @@
 import { NextRequest } from 'next/server';
 import { candidatureSchema, erreursParChamp } from '@/lib/validation';
 import { erreur, lireJson, origineOk, reponse } from '@/lib/api';
-import { enregistrerCandidature, limiteAtteinte } from '@/lib/candidatures-fichier';
+import { enregistrerCandidature, limiteAtteinte, tailleFichier } from '@/lib/candidatures-fichier';
 import { ipDe } from '@/lib/limite';
 import { confirmerCandidature } from '@/lib/courriel';
 import { avecCors, origineVitrine, prevol } from '@/lib/vitrine';
@@ -31,6 +31,7 @@ async function recevoir(req: NextRequest) {
     console.error('[candidature]', e);
     return erreur('Votre candidature n’a pas pu être enregistrée. Réessayez dans un moment.', 500);
   }
+  console.log(`[cygnos] candidature écrite dans le fichier texte (le fichier fait maintenant ${tailleFichier()} octets)`); // aucune donnée personnelle dans le journal
   void confirmerCandidature(c.nom, c.email); // e-mail de confirmation (facultatif, sans attendre)
   return reponse({ ok: true }, 201);
 }

@@ -58,3 +58,6 @@ export function enregistrerCandidature(c: CandidatureTexte): 'ok' | 'plein' {
   if (neuf && process.platform !== 'win32') chmodSync(chemin, 0o600);
   return 'ok';
 }
+
+/** Taille actuelle du fichier, en octets (0 s'il n'existe pas encore) : sert à vérifier dans les journaux qu'une candidature a bien été écrite. */
+export const tailleFichier = () => { try { return statSync(cheminFichier()).size; } catch { return 0; } };
