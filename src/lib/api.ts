@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { acteurDuJeton, COOKIE_SESSION, lireSession, type Session } from './auth';
+import { acteurDuJeton, COOKIE_SESSION, doubleAuthRequise, lireSession, type Session } from './auth';
 import { peut, type Permission } from './roles';
 import { ajouterAudit } from './db';
 import { ipDe } from './limite';
@@ -18,11 +18,16 @@ export function origineOk(req: NextRequest): boolean {
   if (!origine) return true;
   try { return new URL(origine).host === req.headers.get('host'); } catch { return false; }
 }
+const EXEMPTEES_2FA = ['/api/admin/mon-compte', '/api/admin/moi', '/api/admin/deconnexion', '/api/admin/renouveler'];
 /** À appeler en tête de chaque route d’administration : renvoie une réponse d’erreur ou null si tout va bien. */
 export function exigerAdmin(req: NextRequest, permission?: Permission): NextResponse | null {
   if (!origineOk(req)) return erreur('Requête refusée : origine non autorisée.', 403);
   const session = lireSession(req.cookies.get(COOKIE_SESSION)?.value);
   if (!session) return erreur('Votre session a expiré. Reconnectez-vous.', 401);
+  // Double authentification obligatoire : tant qu'elle n'est pas activée, seul « Mon compte » (pour l'activer) reste accessible.
+  if (doubleAuthRequise(session) && !EXEMPTEES_2FA.some(p => req.nextUrl.pathname === p || req.nextUrl.pathname.startsWith(p + '/'))) {
+    return erreur('Activez la double authentification dans « Mon compte » pour continuer.', 403, { deuxfa_requise: true });
+  }
   if (permission && !peut(session.role, permission)) {
     journaliser(req, 'acces_refuse', permission);
     return erreur('Votre rôle ne permet pas cette action.', 403);

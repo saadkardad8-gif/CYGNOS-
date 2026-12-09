@@ -32,7 +32,7 @@ const ONGLETS: readonly (readonly [string, string, Permission | null])[] = [
 export default function AdminApp({ moiInitial }: { moiInitial: Moi }) {
   const routeur = useRouter();
   const notifier = useToast();
-  const [onglet, setOnglet] = useState('tableau');
+  const [onglet, setOnglet] = useState(moiInitial.deuxfaRequise ? 'compte' : 'tableau');
   const [moi, setMoi] = useState<Moi>(moiInitial);
   const [candidatures, setCandidatures] = useState<Candidature[]>([]);
   const [equipe, setEquipe] = useState<Membre[]>([]);
@@ -54,6 +54,7 @@ export default function AdminApp({ moiInitial }: { moiInitial: Moi }) {
   }, [routeur]);
 
   const recharger = useCallback(async (silencieux = false) => {
+    if (moi.deuxfaRequise) { setChargement(false); return; } // rien à charger tant que la double authentification n'est pas activée
     const droit = (p: Permission) => peut(moi.roleAcces, p);
     const vide = Promise.resolve(null);
     const [a, b, c, d, e, f, g, h] = await Promise.all([
@@ -79,7 +80,7 @@ export default function AdminApp({ moiInitial }: { moiInitial: Moi }) {
     if (!reponses.every(r => r.ok) && !silencieux) notifier('Certaines données n’ont pas pu être chargées. Rechargez la page.', 'erreur');
     if (reponses.every(r => r.ok)) setMajLe(new Date());
     setChargement(false);
-  }, [routeur, notifier, moi.roleAcces]);
+  }, [routeur, notifier, moi.roleAcces, moi.deuxfaRequise]);
 
   useEffect(() => { void recharger(); }, [recharger]);
   useEffect(() => { void appel('/api/admin/renouveler', 'POST'); }, []); // session « Rester connecté » : repart pour 14 jours
@@ -109,7 +110,7 @@ export default function AdminApp({ moiInitial }: { moiInitial: Moi }) {
   const deconnecter = async () => { await appel('/api/admin/deconnexion', 'POST'); notifier('Vous êtes déconnecté.'); routeur.refresh(); };
   const nouvelles = candidatures.filter(c => c.statut === 'nouvelle').length;
   const nonLus = messages.filter(m => !m.lu).length;
-  const visibles = ONGLETS.filter(([id, , droit]) => (!droit || peut(moi.roleAcces, droit)));
+  const visibles = ONGLETS.filter(([id, , droit]) => moi.deuxfaRequise ? id === 'compte' : (!droit || peut(moi.roleAcces, droit)));
 
   return (
     <div className="admin">
@@ -142,6 +143,7 @@ export default function AdminApp({ moiInitial }: { moiInitial: Moi }) {
           ))}
         </Nav>
         <main id="contenu" className="bo-main">
+          {moi.deuxfaRequise && <div className="alert alert-warning" role="alert"><b>Une dernière étape avant d’entrer.</b> Pour protéger l’administration, activez la double authentification ci-dessous avec une application comme Google Authenticator. Les autres sections s’ouvrent ensuite.</div>}
           {chargement ? <p className="text-brume" role="status">Chargement des données…</p> : (
             <>
               {onglet === 'tableau' && (peut(moi.roleAcces, 'candidatures') ? <Tableau candidatures={candidatures} stats={stats} peutRemettreAZero={peut(moi.roleAcces, 'parametres')} recharger={() => recharger(true)} /> : <Accueil moi={moi} aller={setOnglet} />)}

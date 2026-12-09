@@ -16,6 +16,10 @@ const motDePasseAdmin = () => { const p = process.env.ADMIN_PASSWORD; return p &
 /** Vrai si l’administration est configurée (mot de passe et clé de session présents dans .env.local). */
 export const adminConfigure = () => !!secret() && cleDonneesOk() && (!!motDePasseAdmin() || compterComptesAdmin() > 0);
 export const comptesIndividuelsActifs = () => compterComptesAdmin() > 0;
+/** Double authentification obligatoire pour tous les comptes d'administration (ADMIN_2FA_OBLIGATOIRE=0 la rend facultative en cas de blocage). */
+export const doubleAuthObligatoire = () => process.env.ADMIN_2FA_OBLIGATOIRE !== '0';
+/** Vrai si ce compte doit d'abord activer sa double authentification avant d'utiliser l'administration. */
+export const doubleAuthRequise = (s: { compteId?: string; totpActif?: boolean }) => doubleAuthObligatoire() && !!s.compteId && !s.totpActif;
 
 export function verifierMotDePasse(saisi: string): boolean {
   const attendu = motDePasseAdmin();

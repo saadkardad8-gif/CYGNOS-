@@ -1,4 +1,4 @@
-import type { Session } from './auth';
+import { doubleAuthRequise, type Session } from './auth';
 import { compterCodesSecours, lireCompteAdminParId } from './db';
 import { permissionsDe, ROLES_ACCES, type Moi } from './roles';
 
@@ -8,6 +8,7 @@ export function construireMoi(session: Session): Moi {
   return {
     id: session.compteId ?? null, nom: compte?.nom ?? 'Démarrage', identifiant: session.identifiant, email: compte?.email ?? '', fonction: compte?.role ?? '',
     roleAcces: session.role, roleLibelle: ROLES_ACCES[session.role], permissions: permissionsDe(session.role),
-    totpActif: !!compte?.totpActif, codesSecours: compte ? compterCodesSecours(compte.id) : 0
+    totpActif: !!compte?.totpActif, codesSecours: compte ? compterCodesSecours(compte.id) : 0,
+    deuxfaRequise: doubleAuthRequise(session)
   };
 }

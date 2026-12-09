@@ -44,5 +44,5 @@ export function roleParDefaut(fonction: string): RoleAcces {
 /** Ce que l'interface sait du compte connecté (réponse de /api/admin/moi). */
 export type Moi = {
   id: string | null; nom: string; identifiant: string; email: string; fonction: string;
-  roleAcces: RoleAcces; roleLibelle: string; permissions: Permission[]; totpActif: boolean; codesSecours: number;
+  roleAcces: RoleAcces; roleLibelle: string; permissions: Permission[]; totpActif: boolean; codesSecours: number; deuxfaRequise: boolean;
 };
