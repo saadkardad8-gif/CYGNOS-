@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Button, Col, Container, Form, Row } from 'react-bootstrap';
 import { ANNEES, CAMPUS, DOMAINES, NIVEAUX } from '@/lib/data';
 import type { QuestionFaq } from '@/lib/db';
@@ -12,8 +12,9 @@ const VIDE: Valeurs = { nom: '', email: '', telephone: '', campus: '', filiere: 
 const ORDRE = ['nom', 'email', 'telephone', 'campus', 'filiere', 'annee', 'niveau', 'motivation', 'domaines', 'question', 'consent'] as const;
 const IDS: Record<string, string> = { nom: 'f-nom', email: 'f-email', telephone: 'f-tel', campus: 'f-campus', filiere: 'f-filiere', annee: 'f-annee', niveau: 'f-niveau', motivation: 'f-motivation', domaines: 'f-domaines', question: 'f-question', consent: 'f-consent' };
 
-/** Petit robot : dès que le visiteur écrit sa question, il répond que le bureau le recontactera. Réponse purement informative, rien n'est envoyé. */
-function RobotBureau({ actif }: { actif: boolean }) {
+/** Petit robot : dès que le visiteur écrit sa question, il répond que le bureau le recontactera et propose d'envoyer la candidature.
+ *  Le bouton déclenche l'envoi normal du formulaire : mêmes vérifications, y compris le consentement, qui reste à cocher par le visiteur. */
+function RobotBureau({ actif, occupe, onEnvoyer }: { actif: boolean; occupe: boolean; onEnvoyer: () => void }) {
   const [pret, setPret] = useState(false);
   useEffect(() => {
     if (!actif) { setPret(false); return; }
@@ -29,6 +30,7 @@ function RobotBureau({ actif }: { actif: boolean }) {
           ? 'Merci d’envoyer la candidature : le bureau vous répondra par e-mail.'
           : <span className="robot-points" aria-label="Le robot écrit"><i /><i /><i /></span>}
       </p>
+      {pret && <Button type="button" size="sm" className="btn-facette robot-envoyer" disabled={occupe} onClick={onEnvoyer}>{occupe ? 'Envoi en cours…' : 'Envoyer ma candidature'}</Button>}
     </div>
   );
 }
@@ -41,6 +43,7 @@ export default function Candidature({ questions }: { questions: QuestionFaq[] })
   const [err, setErr] = useState<Erreurs>({});
   const [envoi, setEnvoi] = useState(false);
   const [succes, setSucces] = useState(false);
+  const formulaire = useRef<HTMLFormElement>(null);
 
   const valider = (valeurs: Valeurs): Erreurs => { const r = candidatureSchema.safeParse(valeurs); return r.success ? {} : erreursParChamp(r.error); };
   // Revalide un seul champ (au départ du champ, ou à chaque frappe si une erreur est déjà affichée).
@@ -119,7 +122,7 @@ export default function Candidature({ questions }: { questions: QuestionFaq[] })
                   <Button variant="ligne" size="sm" onClick={() => setSucces(false)}>Envoyer une autre candidature</Button>
                 </div>
               ) : (
-                <Form noValidate onSubmit={envoyer} aria-labelledby="t-rejoindre">
+                <Form ref={formulaire} noValidate onSubmit={envoyer} aria-labelledby="t-rejoindre">
                   <Row className="g-3">
                     <Col md={6}>{champ('nom', 'Nom complet', { type: 'text', autoComplete: 'name', maxLength: 80 })}</Col>
                     <Col md={6}>{champ('email', 'Adresse e-mail', { type: 'email', autoComplete: 'email', inputMode: 'email', maxLength: 120 })}</Col>
@@ -164,7 +167,7 @@ export default function Candidature({ questions }: { questions: QuestionFaq[] })
                     )}
                     <Col xs={12}>
                       {champ('question', 'Une question pour le bureau ? (facultatif)', { as: 'textarea', rows: 3, maxLength: 1000, placeholder: 'Écrivez-la ici : le bureau vous répondra par e-mail.' })}
-                      <RobotBureau actif={v.question.trim().length >= 3} />
+                      <RobotBureau actif={v.question.trim().length >= 3} occupe={envoi} onEnvoyer={() => formulaire.current?.requestSubmit()} />
                     </Col>
                     <Col xs={12}>
                       <label className="case">
