@@ -48,6 +48,14 @@ export default function Bouclier3D({ cible, onPret }: { cible: React.RefObject<H
       facade.position.set(0, -(146 - 143.5) * k, 0);
       groupe.add(facade);
 
+      // Yeux : deux calques transparents posés juste devant le loup (mêmes dimensions) : la braise verte et, au-dessus, l'éclat blanc-vert.
+      // Seule leur opacité change : le dessin du loup ne bouge pas.
+      const matBraise = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, toneMapped: false, side: THREE.DoubleSide });
+      const matEclat = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide });
+      const braise = new THREE.Mesh(facadeGeo, matBraise), eclat = new THREE.Mesh(facadeGeo, matEclat);
+      braise.position.set(0, -(146 - 143.5) * k, 0.003); eclat.position.set(0, -(146 - 143.5) * k, 0.004);
+      groupe.add(braise, eclat);
+
       // Anneaux en orbite
       const anneaux: InstanceType<typeof THREE.Mesh>[] = [];
       const anneauGeo = new THREE.TorusGeometry(1.85, 0.007, 8, 160);
@@ -100,7 +108,28 @@ export default function Bouclier3D({ cible, onPret }: { cible: React.RefObject<H
       const obs = new IntersectionObserver(es => { visible = es[0].isIntersecting; });
       obs.observe(hero);
 
+      // Rythme des yeux : allumés, puis extinction lente (2,2 s), pause (1 s), rallumage lent (2,4 s). La durée allumée varie de 7 à 9,5 s,
+      // donc une extinction revient toutes les 10 à 15 s environ. Courbes adoucies (smoothstep) : aucun clignement brusque.
+      // En s'éteignant, l'éclat blanc-vert cède la place à une braise verte, qui s'éteint à son tour (comme un néon), au lieu de passer par du gris.
+      const doux = (x: number) => { const y = Math.min(1, Math.max(0, x)); return y * y * (3 - 2 * y); };
+      let debutCycle = -1, alluMs = 8400;
+      const SORTIE = 2200, PAUSE = 1000, ENTREE = 2400;
+      const regler = (x: number) => { // x : 0 = allumé, 1 = éteint
+        matEclat.opacity = 1 - doux(x / 0.65);
+        matBraise.opacity = doux(x / 0.3) * (1 - doux((x - 0.3) / 0.7));
+      };
+      const yeuxAnimes = (t: number) => {
+        if (debutCycle < 0) debutCycle = t;
+        let e = t - debutCycle;
+        if (e >= alluMs + SORTIE + PAUSE + ENTREE) { debutCycle = t; alluMs = 7000 + Math.random() * 2500; e = 0; }
+        if (e < alluMs) regler(0);
+        else if (e < alluMs + SORTIE) regler((e - alluMs) / SORTIE);
+        else if (e < alluMs + SORTIE + PAUSE) regler(1);
+        else regler(1 - (e - alluMs - SORTIE - PAUSE) / ENTREE);
+      };
+
       const image = (t: number) => {
+        yeuxAnimes(t);
         const s = t / 1000;
         rot.x += (but.x - rot.x) * 0.06; rot.y += (but.y - rot.y) * 0.06;
         groupe.rotation.y = rot.y + Math.sin(s * 0.6) * 0.12;
@@ -112,21 +141,26 @@ export default function Bouclier3D({ cible, onPret }: { cible: React.RefObject<H
       };
       const boucle = (t: number) => { if (visible && !document.hidden) image(t); raf = requestAnimationFrame(boucle); };
 
-      const texture = new THREE.TextureLoader().load('/images/cygnos-loup.png', tex => {
+      // Les calques (loup, braise, éclat) sont chargés ensemble : on n'affiche rien tant qu'ils ne sont pas tous prêts.
+      const chargeur = new THREE.TextureLoader();
+      let textures: InstanceType<typeof THREE.Texture>[] = [];
+      Promise.all(['loup-base', 'loup-yeux-braise', 'loup-yeux'].map(n => chargeur.loadAsync(`/images/cygnos-${n}.png`))).then(tex => {
+        textures = tex;
         if (annule) return;
-        tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
-        matFacade.map = tex; matFacade.needsUpdate = true;
+        for (const t of tex) { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; }
+        matFacade.map = tex[0]; matBraise.map = tex[1]; matEclat.map = tex[2];
+        [matFacade, matBraise, matEclat].forEach(m => { m.needsUpdate = true; });
         if (reduit) { groupe.rotation.y = -0.25; groupe.rotation.x = 0.06; rd.render(scene, camera); }
         else { hero.addEventListener('pointermove', bouge); hero.addEventListener('pointerleave', quitte); raf = requestAnimationFrame(boucle); }
         onPret();
-      });
+      }).catch(() => { /* chargement impossible : l'image plate du hero reste affichée */ });
 
       nettoyer = () => {
         cancelAnimationFrame(raf); removeEventListener('resize', redim);
         hero.removeEventListener('pointermove', bouge); hero.removeEventListener('pointerleave', quitte); obs.disconnect();
         [facadeGeo, anneauGeo, anneau2Geo, ptsGeo, lienGeo].forEach(g => g.dispose());
-        [matFacade, anneauMat, anneau2Mat, ptsMat, lienMat].forEach(m => m.dispose());
-        texture.dispose(); rd.dispose(); rd.forceContextLoss();
+        [matFacade, matBraise, matEclat, anneauMat, anneau2Mat, ptsMat, lienMat].forEach(m => m.dispose());
+        textures.forEach(t => t.dispose()); rd.dispose(); rd.forceContextLoss();
       };
     })();
 

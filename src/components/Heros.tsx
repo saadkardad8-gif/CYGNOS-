@@ -74,7 +74,10 @@ export default function Heros() {
           </Col>
           <Col lg={4} className="order-first order-lg-last">
             <div className={`bouclier entree e4${en3d ? ' en-3d' : ''}`}>
-              <Image src="/images/cygnos-loup.png" alt="Emblème du club CYGNOS : un loup en facettes vertes" width={300} height={292} priority />
+              {/* Le loup est en calques identiques en tout point : le dessin (yeux éteints), puis les yeux seuls (braise verte et éclat), qui s'éteignent et se rallument doucement. */}
+              <Image src="/images/cygnos-loup-base.png" alt="Emblème du club CYGNOS : un loup en facettes vertes" width={300} height={292} priority />
+              <Image className="yeux-loup braise" src="/images/cygnos-loup-yeux-braise.png" alt="" aria-hidden="true" width={300} height={292} priority />
+              <Image className="yeux-loup eclat" src="/images/cygnos-loup-yeux.png" alt="" aria-hidden="true" width={300} height={292} priority />
               <Bouclier3D cible={section} onPret={pret} />
             </div>
           </Col>

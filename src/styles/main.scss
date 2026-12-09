@@ -237,11 +237,20 @@ h1, h2, h3, h4, h5 { text-transform: uppercase; }
   img { position: relative; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 0 1.5px rgba(148, 224, 76, 0.75)) drop-shadow(0 0 44px rgba(148, 224, 76, 0.28)); }
   &::before { content: ''; position: absolute; inset: -9%; border: 1px dashed rgba(148, 224, 76, 0.3); border-radius: 50%; animation: tourne 60s linear infinite; } }
 @keyframes tourne { to { transform: rotate(360deg); } }
+// Yeux du loup : seuls ces deux calques s'animent (opacité uniquement, donc sans coût de mise en page). Allumés par défaut ; toutes les 14 s
+// ils s'éteignent lentement (2,2 s) : l'éclat blanc-vert cède la place à une braise verte qui s'éteint à son tour ; une seconde de pause,
+// puis le chemin inverse (2,4 s). Même rythme dans la version 3D (Bouclier3D.tsx).
+.bouclier img.yeux-loup { position: absolute; inset: 0; filter: none; pointer-events: none; will-change: opacity; animation-duration: 14s; animation-timing-function: ease-in-out; animation-iteration-count: infinite; }
+.bouclier img.yeux-loup.eclat { animation-name: yeux-eclat; }
+.bouclier img.yeux-loup.braise { opacity: 0; animation-name: yeux-braise; }
+@keyframes yeux-eclat { 0%, 52.9% { opacity: 1; } 63.1%, 81.7% { opacity: 0; } 92.9%, 100% { opacity: 1; } }
+@keyframes yeux-braise { 0%, 52.9% { opacity: 0; } 57.6% { opacity: 1; } 68.6%, 75.7% { opacity: 0; } 87.7% { opacity: 1; } 92.9%, 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .bouclier img.yeux-loup { animation: none; will-change: auto; } .bouclier img.yeux-loup.eclat { opacity: 1; } .bouclier img.yeux-loup.braise { opacity: 0; } }
 // Bouclier 3D : le canvas déborde du cadre pour laisser de la place aux anneaux et aux points en orbite.
 .bouclier {
   .scene-3d { position: absolute; left: -50%; top: -50%; width: 200%; height: 200%; max-width: none; opacity: 0; transition: opacity 0.6s ease; pointer-events: none; z-index: 1;
     -webkit-mask-image: radial-gradient(closest-side, #000 76%, transparent 100%); mask-image: radial-gradient(closest-side, #000 76%, transparent 100%); }
-  &.en-3d { .scene-3d { opacity: 1; } img { opacity: 0; transition: opacity 0.4s ease; } &::before { opacity: 0.5; } }
+  &.en-3d { .scene-3d { opacity: 1; } img { opacity: 0; transition: opacity 0.4s ease; } img.yeux-loup { animation: none; opacity: 0 !important; } &::before { opacity: 0.5; } }
 }
 @media (max-width: 991.98px) {
   .heros { padding-top: 104px; .defiler { display: none; } }
