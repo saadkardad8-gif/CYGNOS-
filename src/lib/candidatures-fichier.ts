@@ -12,7 +12,7 @@ export const cheminFichier = () => process.env.CANDIDATURES_FICHIER
   : join(dirname(resolve(process.env.DATABASE_PATH || './data/cygnos_bastion.db')), 'candidatures.txt');
 
 /** Une valeur = une seule ligne : sans retour à la ligne ni caractère de contrôle, un visiteur ne peut pas fabriquer de fausses lignes ou de fausses candidatures. */
-const propre = (v: unknown) => String(v ?? '').replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]+/g, ' ').replace(/\s{2,}/g, ' ').trim().slice(0, MAX_CHAMP);
+export const propre = (v: unknown) => String(v ?? '').replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]+/g, ' ').replace(/\s{2,}/g, ' ').trim().slice(0, MAX_CHAMP);
 
 // Limite de débit gardée en mémoire (rien n'est écrit en base) : 5 candidatures par heure et par adresse IP, 200 au total.
 const compteurs = new Map<string, { n: number; debut: number }>();

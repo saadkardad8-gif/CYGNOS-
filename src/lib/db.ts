@@ -6,6 +6,7 @@ import { QUESTIONS_FAQ_DEFAUT, QUESTIONS_FAQ_RETIREES, QUESTION_CLUB_DEFAUT } fr
 import { DOMAINES, EQUIPE_DEFAUT, EVENEMENTS_DEFAUT, THEMES_SONDAGE_DEFAUT, type Difficulte, type Statut } from './data';
 import { ROLE_IDS, type RoleAcces } from './roles';
 import { aujourdhuiMaroc } from './dates';
+import { migrerCandidaturesVersFichier } from './candidatures-migration';
 
 const RESSOURCES_DEFAUT = [
   { titre: 'OverTheWire : Bandit', url: 'https://overthewire.org/wargames/bandit/', categorie: 'reseau', type: 'Plateforme', niveau: 'debutant', description: 'Des niveaux à franchir en ligne de commande pour apprendre Linux et les bases de la sécurité.' },
@@ -351,6 +352,7 @@ function ouvrir(): Database.Database {
   ajouterPlaces(db);
   ajouterListeAttente(db);
   ajouterStatutLe(db); // après la création des tables : une base neuve a d'abord besoin de sa table candidatures
+  migrerCandidaturesVersFichier(db); // une seule fois : les anciennes candidatures passent dans le fichier texte, plus aucune en base
   const domaine = db.prepare('INSERT OR IGNORE INTO domaines (id, libelle, titre) VALUES (?,?,?)');
   DOMAINES.forEach(d => domaine.run(d.id, d.court, d.titre));
 

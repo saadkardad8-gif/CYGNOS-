@@ -71,7 +71,7 @@ export default function Candidatures({ candidatures, recharger }: { candidatures
             )) : (
               <tr><td colSpan={7} className="text-brume p-4">{candidatures.length
                 ? 'Aucune candidature ne correspond à ces filtres. Modifiez la recherche ou changez les filtres.'
-                : 'Aucune candidature reçue pour le moment. Elles apparaîtront ici dès qu’un étudiant enverra le formulaire.'}</td></tr>
+                : 'Les candidatures ne sont plus gardées dans la base : le formulaire les écrit dans le fichier texte candidatures.txt du serveur.'}</td></tr>
             )}
           </tbody>
         </Table>
