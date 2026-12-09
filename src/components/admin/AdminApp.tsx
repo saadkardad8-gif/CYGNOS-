@@ -115,7 +115,7 @@ export default function AdminApp({ moiInitial }: { moiInitial: Moi }) {
     <div className="admin">
       <header className="bo-top">
         <div className="d-flex align-items-center gap-3">
-          <Image src="/images/cygnos-bouclier.png" alt="Logo CYGNOS" width={300} height={292} style={{ height: 40, width: 'auto' }} />
+          <Image src="/images/cygnos-loup.png" alt="Logo CYGNOS" width={300} height={292} style={{ height: 40, width: 'auto' }} />
           <h1>Espace administration</h1>
         </div>
         <div className="d-flex gap-3 align-items-center flex-wrap">

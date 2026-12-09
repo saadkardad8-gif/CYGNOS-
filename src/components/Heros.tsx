@@ -74,7 +74,7 @@ export default function Heros() {
           </Col>
           <Col lg={4} className="order-first order-lg-last">
             <div className={`bouclier entree e4${en3d ? ' en-3d' : ''}`}>
-              <Image src="/images/cygnos-bouclier.png" alt="Emblème du club CYGNOS : un loup en facettes vertes sur un bouclier sombre" width={300} height={292} priority />
+              <Image src="/images/cygnos-loup.png" alt="Emblème du club CYGNOS : un loup en facettes vertes" width={300} height={292} priority />
               <Bouclier3D cible={section} onPret={pret} />
             </div>
           </Col>
