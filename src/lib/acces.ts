@@ -4,12 +4,19 @@ import type { RoleAcces } from './roles';
 
 const normaliser = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
 
+/** Compare deux noms sans tenir compte de l'ordre des mots, des accents ni de la casse (« El Karmani Ismail » = « Ismail El Karmani »). */
+const memeNom = (a: string, b: string) => {
+  const cle = (t: string) => normaliser(t).split(/\s+/).filter(Boolean).sort().join(' ');
+  return cle(a) === cle(b);
+};
+
 /** Rôle d'accès prévu pour un membre du bureau, ou null s'il n'a pas droit à un compte : encadrant, président et chef d'équipe CTF selon leur fonction, le webmaster du site par son nom. */
 export function roleAccesPourMembre(nom: string, fonction: string): RoleAcces | null {
   const f = normaliser(fonction);
   if (f === 'encadrant') return 'encadrant';
   if (f === 'president') return 'president';
   if (normaliser(nom) === 'saad kardad') return 'webmaster';
+  if (memeNom(nom, 'Ismail El Karmani')) return 'membre'; // membre du bureau : tableau de bord et « Mon compte », sans droit de gestion
   if (f.includes('chef') && f.includes('ctf')) return 'chef_ctf';
   return null;
 }
@@ -20,5 +27,6 @@ export const EMAILS_ATTENDUS: Partial<Record<RoleAcces, string>> = {
   president: 'mehdi.boutaibi@edu.isga.ma',
   webmaster: 'saad.kardad@edu.isga.ma',
   encadrant: 'lahcen.aitibourek@isga.ma',
-  chef_ctf: 'zakariyaa.raoudi@edu.isga.ma'
+  chef_ctf: 'zakariyaa.raoudi@edu.isga.ma',
+  membre: 'ismail.elkarmani@edu.isga.ma'
 };

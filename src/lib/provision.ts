@@ -11,7 +11,7 @@ const VARIABLES = { president: 'ADMIN_EMPREINTE_PRESIDENT', webmaster: 'ADMIN_EM
 // Chaque valeur n'est appliquée qu'une fois (on mémorise son empreinte SHA-256) : un mot de passe changé ensuite depuis « Mon compte » n'est pas écrasé au redémarrage.
 const NOUVELLES = {
   president: 'ADMIN_NOUVELLE_EMPREINTE_PRESIDENT', webmaster: 'ADMIN_NOUVELLE_EMPREINTE_WEBMASTER',
-  encadrant: 'ADMIN_NOUVELLE_EMPREINTE_ENCADRANT', chef_ctf: 'ADMIN_NOUVELLE_EMPREINTE_CHEF_CTF'
+  encadrant: 'ADMIN_NOUVELLE_EMPREINTE_ENCADRANT', chef_ctf: 'ADMIN_NOUVELLE_EMPREINTE_CHEF_CTF', membre: 'ADMIN_NOUVELLE_EMPREINTE_MEMBRE'
 } as const;
 const FORMAT = /^([0-9a-f]{32}):([0-9a-f]{128})$/;
 
