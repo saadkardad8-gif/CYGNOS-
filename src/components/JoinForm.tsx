@@ -18,7 +18,7 @@ export default function Candidature({ questions }: { questions: QuestionFaq[] })
   const notifier = useToast();
   const [v, setV] = useState<Valeurs>(VIDE);
   const [err, setErr] = useState<Erreurs>({});
-  const [envoi, setEnvoi] = useState(false);
+  const [telecharge, setTelecharge] = useState(false);
 
   const valider = (valeurs: Valeurs): Erreurs => { const r = candidatureSchema.safeParse(valeurs); return r.success ? {} : erreursParChamp(r.error); };
   // Revalide un seul champ (au départ du champ, ou à chaque frappe si une erreur est déjà affichée).
@@ -32,7 +32,7 @@ export default function Candidature({ questions }: { questions: QuestionFaq[] })
   };
   const basculerDomaine = (id: string) => changer('domaines', v.domaines.includes(id) ? v.domaines.filter(d => d !== id) : [...v.domaines, id]);
 
-  const envoyer = async (e: React.FormEvent) => {
+  const envoyer = (e: React.FormEvent) => {
     e.preventDefault();
     const erreurs = valider(v);
     if (Object.keys(erreurs).length) {
@@ -42,15 +42,29 @@ export default function Candidature({ questions }: { questions: QuestionFaq[] })
       el?.focus();
       return notifier('Le formulaire contient des erreurs. Corrigez les champs signalés.', 'erreur');
     }
-    setEnvoi(true);
-    try {
-      const r = await fetch('/api/candidatures', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(v) });
-      const data = await r.json().catch(() => ({}));
-      if (r.ok) { setV(VIDE); setErr({}); notifier('Merci ! Votre candidature a bien été enregistrée : le bureau vous répondra par e-mail.'); }
-      else if (data.erreurs) { setErr(data.erreurs); notifier(data.erreur ?? 'Le formulaire contient des erreurs.', r.status === 409 ? 'alerte' : 'erreur'); }
-      else notifier(data.erreur ?? 'Une erreur est survenue. Réessayez dans un instant.', 'erreur');
-    } catch { notifier('Impossible de joindre le serveur. Vérifiez votre connexion et réessayez.', 'erreur'); }
-    finally { setEnvoi(false); }
+    if (v.site) return; // champ piège rempli : ce n'est pas une personne
+    // Formulaire statique : rien n'est envoyé au serveur ni enregistré. Le fichier texte est fabriqué ici, dans le navigateur, puis téléchargé.
+    const nettoyer = (t: string) => t.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]+/g, ' ').trim();
+    const niveau = NIVEAUX.find(n => n.id === v.niveau)?.label ?? v.niveau;
+    const domaines = v.domaines.map(id => DOMAINES.find(d => d.id === id)?.court ?? id).join(', ');
+    const reponses = questionsClub.map(q => [q.question, (v.reponses[q.id] ?? '').trim()] as const).filter(([, r]) => r);
+    const lignes = [
+      'CANDIDATURE CYGNOS', '==================', `Date : ${new Date().toLocaleString('fr-FR')}`, '',
+      `Nom : ${nettoyer(v.nom)}`, `E-mail : ${nettoyer(v.email)}`, `Téléphone : ${nettoyer(v.telephone)}`,
+      `Campus : ${v.campus}`, `Filière : ${nettoyer(v.filiere)}`, `Année : ${v.annee}`, `Niveau : ${niveau}`,
+      `Domaines : ${domaines}`, '', 'Motivation :', nettoyer(v.motivation), '',
+      ...(v.question.trim() ? ['Question pour le bureau :', nettoyer(v.question), ''] : []),
+      ...reponses.flatMap(([q, r]) => [`${q}`, nettoyer(r), ''])
+    ];
+    const nomFichier = `candidature-cygnos-${nettoyer(v.nom).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'membre'}.txt`;
+    const blob = new Blob(['\uFEFF' + lignes.join('\r\n')], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const lien = document.createElement('a');
+    lien.href = url; lien.download = nomFichier; document.body.appendChild(lien); lien.click(); lien.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    setV(VIDE); setErr({});
+    setTelecharge(true);
+    notifier('Votre fichier TXT est téléchargé. Envoyez-le au bureau du club pour finaliser votre candidature.');
   };
 
   const champ = (id: keyof Valeurs, etiquette: string, props: React.ComponentProps<typeof Form.Control> = {}) => (
@@ -79,9 +93,9 @@ export default function Candidature({ questions }: { questions: QuestionFaq[] })
           <Col lg={4}>
             <div className="colonne-fixe">
               <h2 className="h2" id="t-rejoindre">Candidature et questions : un seul formulaire</h2>
-              <p className="chapo">Envoyez votre candidature et, si vous le souhaitez, vos questions au bureau. Aucun prérequis : il suffit d’être étudiant à l’ISGA et d’avoir envie d’apprendre.</p>
+              <p className="chapo">Remplissez votre candidature et, si vous le souhaitez, vos questions : vous recevez un fichier TXT à transmettre au bureau. Aucun prérequis : il suffit d’être étudiant à l’ISGA et d’avoir envie d’apprendre.</p>
               <ol className="etapes">
-                <li><a href="#f-nom"><b>Envoyez votre candidature</b><span>Ajoutez votre question si vous en avez une.</span></a></li>
+                <li><a href="#f-nom"><b>Téléchargez votre candidature</b><span>Ajoutez votre question si vous en avez une.</span></a></li>
                 <li><a href="#equipe"><b>Le bureau l’examine</b><span>Nous revenons vers vous par e-mail.</span></a></li>
                 <li><a href="#evenements"><b>Vous rejoignez le club</b><span>Accès aux ateliers, au Cyber Lab et à la Cyber Arena.</span></a></li>
               </ol>
@@ -135,25 +149,20 @@ export default function Candidature({ questions }: { questions: QuestionFaq[] })
                     <Col xs={12}>
                       {champ('question', 'Une question pour le bureau ? (facultatif)', { as: 'textarea', rows: 3, maxLength: 1000, placeholder: 'Écrivez-la ici : le bureau vous répondra par e-mail.' })}
                     </Col>
-                    <Col xs={12}>
-                      <label className="case">
-                        <input type="checkbox" id="f-newsletter" checked={v.newsletter} onChange={e => changer('newsletter', e.target.checked)} />
-                        <span>Je souhaite aussi recevoir par e-mail les nouvelles du club : prochaines activités et actualités (facultatif, désinscription à tout moment).</span>
-                      </label>
-                    </Col>
                     <Col xs={12} className="consent">
                       <label className={`case${err.consent ? ' invalide' : ''}`}>
                         <input type="checkbox" id="f-consent" checked={v.consent} onChange={e => changer('consent', e.target.checked)} aria-describedby="e-consent" />
-                        <span>J’accepte que le club CYGNOS utilise ces informations pour traiter ma candidature et me contacter.</span>
+                        <span>J’accepte que ces informations soient écrites dans le fichier de candidature que je transmets au club CYGNOS.</span>
                       </label>
                       {err.consent && <div className="erreur-champ" id="e-consent" role="alert">{err.consent}</div>}
                     </Col>
                     <div className="piege" aria-hidden="true"><label htmlFor="f-site">Ne pas remplir ce champ</label><input id="f-site" type="text" tabIndex={-1} autoComplete="off" value={v.site} onChange={e => setV({ ...v, site: e.target.value })} /></div>
                     <Col xs={12} className="d-flex flex-wrap align-items-center gap-3 mt-4">
-                      <Button type="submit" className="btn-facette" disabled={envoi}>{envoi ? 'Envoi en cours…' : 'Envoyer ma candidature'}</Button>
-                      <small className="text-brume" style={{ maxWidth: '26em' }}>Votre candidature est enregistrée dans un fichier texte privé, sans base de données. Vos données ne servent qu’à la gestion des adhésions au club.</small>
+                      <Button type="submit" className="btn-facette">Télécharger ma candidature (TXT)</Button>
+                      <small className="text-brume" style={{ maxWidth: '26em' }}>Formulaire statique : rien n’est enregistré sur le site. Vous recevez un fichier TXT à télécharger, que vous transmettez ensuite au bureau.</small>
                     </Col>
                   </Row>
+                  {telecharge && <p className="text-brume mt-3 mb-0" role="status"><small>Fichier téléchargé : vérifiez votre dossier Téléchargements, puis transmettez-le au bureau.</small></p>}
                 </Form>
             </div>
           </Col>
