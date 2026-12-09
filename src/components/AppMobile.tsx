@@ -104,7 +104,9 @@ export default function AppMobile() {
   let aideNotif = '';
   if (!iosNonInstalle) {
     if (!pushOk) aideNotif = 'Les notifications ne sont pas disponibles dans ce navigateur : ouvrez le site dans Chrome ou Firefox.';
-    else if (refuse) aideNotif = 'Les notifications sont bloquées : autorisez-les dans les réglages du site (cadenas de la barre d’adresse), puis rechargez la page.';
+    else if (refuse) aideNotif = installee
+      ? 'Les notifications sont bloquées : ouvrez le menu ⋮ de l’application (en haut à droite), puis « Paramètres de l’application » ou « Infos sur l’application », et choisissez Notifications : Autoriser. Fermez et rouvrez ensuite l’application.'
+      : 'Les notifications sont bloquées : touchez le cadenas à gauche de l’adresse, choisissez Notifications : Autoriser, puis rechargez la page.';
   }
   const g = guide ? GUIDES[guide] : null;
   return (
