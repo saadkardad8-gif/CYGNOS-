@@ -24,6 +24,8 @@ export const metadata: Metadata = {
   applicationName: 'CYGNOS',
   keywords: ['CYGNOS', 'club de cybersécurité', 'ISGA', 'cybersécurité', 'CTF', 'hacking éthique', 'Saad Kardad'],
   alternates: { canonical: '/' },
+  icons: { apple: '/icons/apple-touch-icon.png' },
+  appleWebApp: { capable: true, title: 'CYGNOS', statusBarStyle: 'black-translucent' },
   robots: { index: true, follow: true },
   openGraph: {
     type: 'website', locale: 'fr_FR', siteName: 'CYGNOS', url: '/',

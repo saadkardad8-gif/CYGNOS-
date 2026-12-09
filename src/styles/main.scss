@@ -661,3 +661,8 @@ button.membre-clic { border: 0; width: 100%; text-align: left; color: inherit; f
     i { display: block; width: 100%; height: var(--h); align-self: end; background: $lime; min-height: 0; opacity: 0.85; transition: opacity 0.15s; }
     span { font: 400 0.7rem var(--font-mono); color: $brume; line-height: 18px; }
     &:hover i { opacity: 1; background: $lime-vif; } } }
+
+/* Installer l'application / notifications */
+.app-mobile { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-top: 1rem; }
+.app-mobile:empty { display: none; }
+.app-mobile-aide { margin: 0; font-size: .875rem; opacity: .8; max-width: 38rem; }

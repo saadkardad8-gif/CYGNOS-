@@ -1,5 +1,6 @@
 'use client';
 
+import AppMobile from './AppMobile';
 import { useState } from 'react';
 import { Container } from 'react-bootstrap';
 import type { EvenementListe } from '@/lib/db';
@@ -85,6 +86,7 @@ export default function Evenements({ evenements }: { evenements: EvenementListe[
         <div className="tete">
           <h2 className="h2" id="t-evts">Au programme</h2>
           <p className="chapo">Ateliers, conférences et compétitions ouverts aux membres du club.</p>
+          <AppMobile />
         </div>
         {types.length > 0 && <div className="evt-filtres" role="group" aria-label="Filtrer les événements par type">
           {['Tous', ...types].map(type => <button key={type} type="button" className={`tag evt-filtre${filtre === type ? ' actif' : ''}`} aria-pressed={filtre === type} onClick={() => setFiltre(type)}>{type}</button>)}

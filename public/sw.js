@@ -58,3 +58,29 @@ self.addEventListener('fetch', function (event) {
     }, function () { clearTimeout(minuteur); return pageHorsLigne(); });
   })());
 });
+
+// Notifications : un nouvel événement est publié sur le site.
+self.addEventListener('push', function (event) {
+  var d = {};
+  try { d = event.data ? event.data.json() : {}; } catch (e) { d = {}; }
+  event.waitUntil(self.registration.showNotification(String(d.titre || 'CYGNOS').slice(0, 100), {
+    body: String(d.corps || '').slice(0, 160),
+    icon: '/icons/icone-192.png', badge: '/icons/icone-192.png',
+    tag: 'cygnos-evenement', renotify: true,
+    data: { url: typeof d.url === 'string' ? d.url : '/' }
+  }));
+});
+
+self.addEventListener('notificationclick', function (event) {
+  event.notification.close();
+  var cible = self.location.origin + '/';
+  try { var u = new URL((event.notification.data && event.notification.data.url) || '/', self.location.origin); if (u.origin === self.location.origin) cible = u.href; } catch (e) {}
+  event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (fenetres) {
+    for (var i = 0; i < fenetres.length; i++) {
+      if (fenetres[i].url.indexOf(self.location.origin) === 0 && 'focus' in fenetres[i]) {
+        return fenetres[i].focus().then(function (f) { return f && 'navigate' in f ? f.navigate(cible) : undefined; });
+      }
+    }
+    return self.clients.openWindow(cible);
+  }));
+});

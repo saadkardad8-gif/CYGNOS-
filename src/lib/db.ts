@@ -101,6 +101,7 @@ const SCHEMA = `
 
   /* Visites du site : une ligne par jour (heure du Maroc), aucune donnée personnelle. */
   CREATE TABLE IF NOT EXISTS visites (jour TEXT PRIMARY KEY, nb INTEGER NOT NULL DEFAULT 0);
+  CREATE TABLE IF NOT EXISTS abonnements_push (id TEXT PRIMARY KEY, empreinte TEXT NOT NULL UNIQUE, cree_le TEXT NOT NULL, endpoint TEXT NOT NULL, p256dh TEXT NOT NULL, auth TEXT NOT NULL);
 
   /* Sondage « Quel atelier voulez-vous ? » : thèmes proposés, un bulletin par navigateur (empreinte à clé du cookie, jamais l'IP),
      jusqu'à 3 thèmes cochés par bulletin et une idée libre facultative. */
@@ -1032,3 +1033,32 @@ export const supprimerReponseFaq = (id: string) => db().prepare('DELETE FROM faq
 /** Efface les réponses de plus de `jours` jours : on ne garde pas de texte libre indéfiniment. */
 export const purgerReponsesFaq = (jours = 180) =>
   db().prepare('DELETE FROM faq_reponses WHERE candidature_id IS NULL AND cree_le < ?').run(new Date(Date.now() - jours * 86400000).toISOString()).changes;
+
+/* Notifications push : l'adresse technique du navigateur et ses clés sont chiffrées ; l'empreinte à clé sert à éviter les doublons. */
+const MAX_ABONNES_PUSH = 5000;
+export function ajouterAbonnementPush(a: { endpoint: string; p256dh: string; auth: string }): 'ok' | 'deja' | 'plein' {
+  const empreinte = empreinteCle('push', a.endpoint);
+  const d = db();
+  const existe = d.prepare('SELECT id FROM abonnements_push WHERE empreinte = ?').get(empreinte) as { id: string } | undefined;
+  if (existe) {
+    // Même navigateur qui se réabonne : ses clés ont pu changer.
+    d.prepare('UPDATE abonnements_push SET p256dh = ?, auth = ? WHERE id = ?').run(chiffrer(a.p256dh, `abonnements_push.p256dh.${existe.id}`), chiffrer(a.auth, `abonnements_push.auth.${existe.id}`), existe.id);
+    return 'deja';
+  }
+  if ((d.prepare('SELECT COUNT(*) AS n FROM abonnements_push').get() as { n: number }).n >= MAX_ABONNES_PUSH) return 'plein';
+  const id = randomUUID();
+  d.prepare('INSERT INTO abonnements_push (id, empreinte, cree_le, endpoint, p256dh, auth) VALUES (?,?,?,?,?,?)')
+    .run(id, empreinte, new Date().toISOString(), chiffrer(a.endpoint, `abonnements_push.endpoint.${id}`), chiffrer(a.p256dh, `abonnements_push.p256dh.${id}`), chiffrer(a.auth, `abonnements_push.auth.${id}`));
+  return 'ok';
+}
+export const retirerAbonnementPush = (endpoint: string) => db().prepare('DELETE FROM abonnements_push WHERE empreinte = ?').run(empreinteCle('push', endpoint)).changes;
+export const retirerAbonnementPushId = (id: string) => db().prepare('DELETE FROM abonnements_push WHERE id = ?').run(id).changes;
+export const compterAbonnementsPush = () => (db().prepare('SELECT COUNT(*) AS n FROM abonnements_push').get() as { n: number }).n;
+export function listerAbonnementsPush(): { id: string; endpoint: string; p256dh: string; auth: string }[] {
+  const lignes = db().prepare('SELECT id, endpoint, p256dh, auth FROM abonnements_push ORDER BY cree_le').all() as { id: string; endpoint: string; p256dh: string; auth: string }[];
+  const sortie: { id: string; endpoint: string; p256dh: string; auth: string }[] = [];
+  for (const l of lignes) {
+    try { sortie.push({ id: l.id, endpoint: dechiffrer(l.endpoint, `abonnements_push.endpoint.${l.id}`), p256dh: dechiffrer(l.p256dh, `abonnements_push.p256dh.${l.id}`), auth: dechiffrer(l.auth, `abonnements_push.auth.${l.id}`) }); } catch { /* ligne illisible (clé changée) : ignorée */ }
+  }
+  return sortie;
+}

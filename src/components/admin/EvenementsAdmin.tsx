@@ -13,6 +13,7 @@ const dateFr = (iso: string) => { const d = new Date(iso + 'T00:00:00Z'); return
 export default function EvenementsAdmin({ evenements, recharger }: { evenements: EvenementListe[]; recharger: () => Promise<void> }) {
   const notifier = useToast();
   const [form, setForm] = useState(VIDE);
+  const [prevenir, setPrevenir] = useState(true);
   const [edition, setEdition] = useState<string | null>(null);
   const [err, setErr] = useState<Record<string, string>>({});
   const [aSupprimer, setASupprimer] = useState<EvenementListe | null>(null);
@@ -25,11 +26,12 @@ export default function EvenementsAdmin({ evenements, recharger }: { evenements:
 
   const enregistrer = async (e: React.FormEvent) => {
     e.preventDefault();
-    const corps = { ...form, places: form.places.trim() === '' ? 0 : Number(form.places) };
+    const corps = { ...form, places: form.places.trim() === '' ? 0 : Number(form.places), ...(edition ? {} : { notifier: prevenir }) };
     const r = edition ? await appel(`/api/admin/evenements/${edition}`, 'PUT', corps) : await appel('/api/admin/evenements', 'POST', corps);
     if (!r.ok) { setErr(r.data.erreurs ?? {}); if (!r.data.erreurs) notifier(r.data.erreur ?? 'Enregistrement impossible.', 'erreur'); return; }
     const promus = Number((r.data as { promus?: number }).promus ?? 0);
-    notifier(edition ? (promus ? `Événement modifié : ${promus} personne${promus > 1 ? 's' : ''} de la liste d’attente ${promus > 1 ? 'sont inscrites' : 'est inscrite'}.` : 'Événement modifié.') : 'Événement ajouté.'); annuler(); await recharger();
+    const notifies = (r.data as { notifies?: number | null }).notifies;
+    notifier(!edition && notifies ? `Événement ajouté : ${notifies} abonné${notifies > 1 ? 's' : ''} aux notifications ${notifies > 1 ? 'ont été prévenus' : 'a été prévenu'}.` : edition ? (promus ? `Événement modifié : ${promus} personne${promus > 1 ? 's' : ''} de la liste d’attente ${promus > 1 ? 'sont inscrites' : 'est inscrite'}.` : 'Événement modifié.') : 'Événement ajouté.'); annuler(); await recharger();
   };
   const supprimer = async () => {
     if (!aSupprimer) return;
@@ -64,6 +66,7 @@ export default function EvenementsAdmin({ evenements, recharger }: { evenements:
           <Col sm={6}><Form.Label htmlFor="ev-places">Places à l’inscription en ligne</Form.Label><Form.Control id="ev-places" type="number" inputMode="numeric" min={0} max={500} value={form.places} isInvalid={!!err.places} aria-describedby="ev-places-aide" onChange={e => maj('places', e.target.value)} /><Form.Control.Feedback type="invalid">{err.places}</Form.Control.Feedback><Form.Text id="ev-places-aide" className="text-brume">0 = pas d’inscription. Sinon le bouton « Je participe » apparaît jusqu’à la date de l’événement. Quand c’est complet, les visiteurs rejoignent une liste d’attente : si une place se libère, le premier passe inscrit.</Form.Text></Col>
           <Col xs={12}><Form.Label htmlFor="ev-lieu">Lieu <span className="text-brume">(facultatif)</span></Form.Label><Form.Control id="ev-lieu" value={form.lieu} maxLength={80} onChange={e => maj('lieu', e.target.value)} /></Col>
           <Col xs={12}><Form.Label htmlFor="ev-desc">Description <span className="text-brume">(facultatif)</span></Form.Label><Form.Control id="ev-desc" as="textarea" rows={3} value={form.description} maxLength={300} onChange={e => maj('description', e.target.value)} /></Col>
+          {!edition && <Col xs={12}><Form.Check id="ev-prevenir" type="checkbox" label="Prévenir les abonnés aux notifications du site" checked={prevenir} onChange={e => setPrevenir(e.target.checked)} /></Col>}
           <Col xs={12} className="d-flex gap-2 flex-wrap">
             <Button type="submit" size="sm" className="btn-facette">{edition ? 'Enregistrer les modifications' : 'Ajouter l’événement'}</Button>
             {edition && <Button variant="ligne" size="sm" onClick={annuler}>Annuler la modification</Button>}
