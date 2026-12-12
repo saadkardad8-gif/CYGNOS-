@@ -1,10 +1,10 @@
 /* Service worker du club CYGNOS : quand le site est injoignable (réseau coupé, serveur arrêté, erreur 502/503/504 de l'hébergeur),
    il affiche la page « hors ligne », qui recharge le site toute seule dès qu'il répond de nouveau.
    Il ne met rien d'autre en cache : pages, API et données restent toujours celles du serveur. */
-var CACHE = 'cygnos-hors-ligne-v1';
+var CACHE = 'cygnos-hors-ligne-v2';
 var PAGE = '/hors-ligne.html';
 var OBLIGATOIRES = [PAGE, '/hors-ligne.css', '/hors-ligne.js'];
-var OPTIONNELS = ['/images/cygnos-bouclier.png'];
+var OPTIONNELS = ['/images/cygnos-loup-logo.webp'];
 var DELAI_MAX_MS = 10000;      // au-delà, on considère le site injoignable
 
 self.addEventListener('install', function (event) {
