@@ -147,17 +147,6 @@ export const ressourceSchema = z.object({
   description: z.string().trim().max(240, 'La description ne peut pas dépasser 240 caractères.').default('')
 });
 
-export const certificatSchema = z.object({
-  nom: texte(3, 80, 'Veuillez saisir le nom complet du membre (au moins 3 caractères).'),
-  formation: texte(3, 120, 'Veuillez saisir l’intitulé de la formation (au moins 3 caractères).'),
-  details: z.string().trim().max(200, 'Les précisions ne peuvent pas dépasser 200 caractères.').default(''),
-  dateDelivrance: z.string({ error: 'Choisissez la date de délivrance.' })
-    .regex(/^\d{4}-\d{2}-\d{2}$/, 'Choisissez la date de délivrance.')
-    .refine(v => !isNaN(new Date(v + 'T00:00:00Z').getTime()), 'Cette date n’existe pas.')
-    .refine(v => v <= aujourdhuiMaroc(), 'La date ne peut pas être dans le futur.'),
-  revoque: z.boolean().optional()
-});
-
 export type Erreurs = Record<string, string>;
 export function erreursParChamp(err: z.ZodError): Erreurs {
   const out: Erreurs = {};

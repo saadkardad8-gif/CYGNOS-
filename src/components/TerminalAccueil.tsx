@@ -21,7 +21,7 @@ const SECTIONS: Record<string, [string, string]> = {
   ressources: ['ressources', 'les ressources'], lab: ['cyberlab', 'le Cyber Lab'], cyberlab: ['cyberlab', 'le Cyber Lab'], equipe: ['equipe', 'l’équipe'],
   join: ['rejoindre', 'le formulaire de candidature'], rejoindre: ['rejoindre', 'le formulaire de candidature']
 };
-const COMMANDES = ['help', 'about', 'team', 'events', 'domains', 'resources', 'join', 'open', 'certificat', 'whoami', 'date', 'clear'];
+const COMMANDES = ['help', 'about', 'team', 'events', 'domains', 'resources', 'join', 'open', 'whoami', 'date', 'clear'];
 const PUCES = ['help', 'team', 'events', 'join'];
 
 const aller = (id: string) => {
@@ -68,7 +68,6 @@ export default function TerminalAccueil({ equipe, evenements, nbRessources }: Do
           '  resources      ressources pour apprendre',
           '  join           rejoindre le club',
           '  open <section> aller à une section (ex. open arene)',
-          '  certificat <code>  vérifier un certificat',
           '  clear          vider l’écran'
         ));
       case 'about':
@@ -105,21 +104,6 @@ export default function TerminalAccueil({ equipe, evenements, nbRessources }: Do
         if (!s) return ajouter(...sortie([`Section inconnue. Essayez : ${['accueil', 'apropos', 'domaines', 'evenements', 'arene', 'ressources', 'lab', 'equipe', 'join'].join(', ')}.`, 'err']));
         aller(s[0]);
         return ajouter(...sortie([`Ouverture de ${s[1]}…`, 'mut']));
-      }
-      case 'certificat': case 'certificate': case 'verify': case 'verifier': case 'vérifier': {
-        const code = args.join('').slice(0, 40);
-        if (!code) return ajouter(...sortie(['Usage : certificat CYG-XXXX-XXXX-XXXX', 'ambre']));
-        setLignes(p => [...p, eco]); setOccupe(true);
-        try {
-          const r = await fetch(`/api/certificats/${encodeURIComponent(code)}`, { cache: 'no-store' });
-          const d = await r.json().catch(() => ({})) as { valide?: boolean; revoque?: boolean; erreur?: string; nom?: string; formation?: string; date?: string; code?: string };
-          if (r.status === 429) setLignes(p => [...p, ...sortie([d.erreur ?? 'Trop de vérifications. Réessayez plus tard.', 'ambre'])]);
-          else if (d.valide) setLignes(p => [...p, ...sortie(['✔ Certificat authentique', 'ok'], `  Membre     ${d.nom}`, `  Formation  ${d.formation}`, `  Délivré le ${d.date ? dateFr(d.date) : ''}`, `  Code       ${d.code}`)]);
-          else if (d.revoque) setLignes(p => [...p, ...sortie(['✖ Ce certificat a été révoqué par le club.', 'ambre'])]);
-          else setLignes(p => [...p, ...sortie(['✖ Aucun certificat ne correspond à ce code.', 'err'])]);
-        } catch { setLignes(p => [...p, ...sortie(['Connexion impossible. Réessayez.', 'err'])]); }
-        setOccupe(false);
-        return;
       }
       case 'whoami': return ajouter(...sortie('visiteur — futur membre de CYGNOS ?'));
       case 'date': return ajouter(...sortie(new Date().toLocaleString('fr-FR', { dateStyle: 'full', timeStyle: 'short', timeZone: 'Africa/Casablanca' })));

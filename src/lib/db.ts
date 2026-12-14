@@ -1,7 +1,7 @@
 import Database from 'better-sqlite3';
 import { chmodSync, existsSync, mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
-import { randomInt, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import { QUESTIONS_FAQ_DEFAUT, QUESTIONS_FAQ_RETIREES, QUESTION_CLUB_DEFAUT } from './faq';
 import { DOMAINES, EQUIPE_DEFAUT, EVENEMENTS_DEFAUT, THEMES_SONDAGE_DEFAUT, type Difficulte, type Statut } from './data';
 import { ROLE_IDS, type RoleAcces } from './roles';
@@ -49,7 +49,6 @@ export type Defi = { id: string; titre: string; categorie: string; difficulte: D
 export type Resolution = { id: string; defiId: string; defiTitre: string; participant: string; creeLe: string };
 export type LigneClassement = { participant: string; points: number; defis: number };
 export type Ressource = { id: string; titre: string; url: string; categorie: string; type: string; niveau: string; description: string };
-export type Certificat = { id: string; code: string; nom: string; formation: string; details: string; dateDelivrance: string; revoque: boolean; creeLe: string; emisPar: string };
 export type LigneJournal = { seq: number; creeLe: string; acteur: string; action: string; cible: string };
 
 /** Nom de la base : « CYGNOS Bastion » (fichier data/cygnos_bastion.db). */
@@ -223,12 +222,6 @@ const SCHEMA = `
   CREATE TABLE IF NOT EXISTS ressources (
     id TEXT PRIMARY KEY, titre TEXT NOT NULL, url TEXT NOT NULL, categorie TEXT NOT NULL REFERENCES domaines(id),
     type TEXT NOT NULL, niveau TEXT NOT NULL, description TEXT NOT NULL DEFAULT '', cree_le TEXT NOT NULL
-  );
-
-  /* Certificats de formation délivrés aux membres. Le code est aléatoire : il sert de preuve à qui le détient (vérification publique). */
-  CREATE TABLE IF NOT EXISTS certificats (
-    id TEXT PRIMARY KEY, code TEXT NOT NULL UNIQUE, nom TEXT NOT NULL, formation TEXT NOT NULL, details TEXT NOT NULL DEFAULT '',
-    date_delivrance TEXT NOT NULL, revoque INTEGER NOT NULL DEFAULT 0, cree_le TEXT NOT NULL, emis_par TEXT NOT NULL DEFAULT ''
   );
 
   /* Réponses anonymes des visiteurs à la question posée par le club dans la FAQ. Le texte est chiffré. */
@@ -1009,35 +1002,6 @@ export function creerRessource(r: Omit<Ressource, 'id'>) {
 export const modifierRessource = (id: string, r: Omit<Ressource, 'id'>) =>
   db().prepare('UPDATE ressources SET titre = ?, url = ?, categorie = ?, type = ?, niveau = ?, description = ? WHERE id = ?').run(r.titre, r.url, r.categorie, r.type, r.niveau, r.description, id).changes > 0;
 export const supprimerRessource = (id: string) => db().prepare('DELETE FROM ressources WHERE id = ?').run(id).changes > 0;
-
-/* ---------- Certificats ---------- */
-/** Sans 0/O/1/I/L : un code recopié à la main ne se trompe pas de caractère. 31^12 combinaisons : impossible à deviner. */
-const ALPHABET_CODE = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
-function nouveauCode() {
-  let c = '';
-  for (let i = 0; i < 12; i++) c += ALPHABET_CODE[randomInt(ALPHABET_CODE.length)];
-  return `CYG-${c.slice(0, 4)}-${c.slice(4, 8)}-${c.slice(8)}`;
-}
-type LigneCertificat = { id: string; code: string; nom: string; formation: string; details: string; date_delivrance: string; revoque: number; cree_le: string; emis_par: string };
-const versCertificat = (l: LigneCertificat): Certificat => ({ id: l.id, code: l.code, nom: l.nom, formation: l.formation, details: l.details, dateDelivrance: l.date_delivrance, revoque: l.revoque === 1, creeLe: l.cree_le, emisPar: l.emis_par });
-export const listerCertificats = () =>
-  (db().prepare('SELECT * FROM certificats ORDER BY date_delivrance DESC, cree_le DESC').all() as LigneCertificat[]).map(versCertificat);
-export const trouverCertificat = (code: string) => {
-  const l = db().prepare('SELECT * FROM certificats WHERE code = ?').get(code) as LigneCertificat | undefined;
-  return l ? versCertificat(l) : null;
-};
-export function creerCertificat(c: { nom: string; formation: string; details: string; dateDelivrance: string }, emisPar: string) {
-  const id = randomUUID();
-  const ajout = db().prepare('INSERT INTO certificats (id, code, nom, formation, details, date_delivrance, revoque, cree_le, emis_par) VALUES (?,?,?,?,?,?,0,?,?)');
-  for (let essai = 0; ; essai++) {
-    try { ajout.run(id, nouveauCode(), c.nom, c.formation, c.details, c.dateDelivrance, new Date().toISOString(), emisPar); return id; }
-    catch (e) { if (essai >= 4 || !String(e).includes('UNIQUE')) throw e; } // collision de code : quasi impossible, on retire un autre code
-  }
-}
-export const modifierCertificat = (id: string, c: { nom: string; formation: string; details: string; dateDelivrance: string; revoque?: boolean }) =>
-  db().prepare('UPDATE certificats SET nom = ?, formation = ?, details = ?, date_delivrance = ?, revoque = COALESCE(?, revoque) WHERE id = ?')
-    .run(c.nom, c.formation, c.details, c.dateDelivrance, c.revoque === undefined ? null : c.revoque ? 1 : 0, id).changes > 0;
-export const supprimerCertificat = (id: string) => db().prepare('DELETE FROM certificats WHERE id = ?').run(id).changes > 0;
 
 /* ---------- FAQ : questions du club et réponses écrites par les visiteurs ---------- */
 export const listerQuestionsFaq = (): QuestionFaq[] => db().prepare('SELECT id, question FROM faq_questions ORDER BY ordre ASC, rowid ASC').all() as QuestionFaq[];

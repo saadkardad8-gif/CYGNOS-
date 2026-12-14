@@ -716,36 +716,6 @@ button.membre-clic { border: 0; width: 100%; text-align: left; color: inherit; f
 .app-mobile-aide { margin: 0; font-size: .875rem; opacity: .8; max-width: 38rem; }
 .app-mobile-etapes { padding-left: 1.25rem; display: grid; gap: .5rem; }
 
-// Certificats : page publique de vérification (rendue côté serveur) et impression.
-.cert-page { min-height: 100svh; padding: 96px 20px 80px; background: radial-gradient(900px 480px at 50% -10%, rgba(148, 224, 76, 0.1), transparent 70%), var(--cy-nuit); }
-.cert-contenu { max-width: 720px; margin: 0 auto; }
-.cert-retour { display: inline-block; margin-bottom: 28px; color: var(--cy-brume); text-decoration: none; font-size: 0.92rem; &:hover { color: var(--cy-vert-vif-t); } }
-.cert-titre { font: 800 clamp(2.3rem, 7vw, 3.6rem) / 0.95 var(--font-titre); margin: 0; }
-.cert-form { margin-top: 30px; label { display: block; margin-bottom: 8px; font-weight: 500; }
-  div { display: flex; gap: 10px; flex-wrap: wrap; }
-  input { flex: 1 1 240px; min-width: 0; min-height: 50px; padding: 0 14px; background: var(--cy-champ); color: var(--cy-os); border: 1px solid var(--cy-champ-bord); font: 500 1.05rem var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; &::placeholder { color: var(--cy-placeholder); } } }
-.cert-carte { margin-top: 34px; padding: 30px 28px; background: var(--cy-acier); border: 1px solid var(--cy-trait-2); border-left: 4px solid var(--cy-brume);
-  &.valide { border-color: var(--cy-trait); border-left-color: $lime; box-shadow: 0 30px 80px -40px rgba(148, 224, 76, 0.3); }
-  &.revoque { border-left-color: $ambre; }
-  &.inconnu { border-left-color: var(--cy-erreur); }
-  header { display: flex; align-items: center; gap: 14px; margin-bottom: 24px; img { height: 46px; width: auto; } b { display: block; font: 800 1.5rem/1 var(--font-titre); letter-spacing: 0.08em; } span { font-size: 0.85rem; color: var(--cy-brume); } }
-  p { margin: 0; } }
-.cert-etat { font: 700 1.05rem var(--font-titre) !important; text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 14px !important; .valide & { color: var(--cy-vert-vif-t); } .revoque & { color: var(--cy-ambre-t); } .inconnu & { color: var(--cy-erreur); } }
-.cert-qui { color: var(--cy-brume); font-size: 0.95rem; margin-top: 12px !important; }
-.cert-nom { font: 800 clamp(1.9rem, 6vw, 2.8rem) / 1.05 var(--font-titre); text-transform: uppercase; letter-spacing: 0.02em; overflow-wrap: anywhere; }
-.cert-formation { font: 700 clamp(1.3rem, 4vw, 1.8rem) / 1.15 var(--font-titre); text-transform: uppercase; letter-spacing: 0.03em; color: var(--cy-vert-t); overflow-wrap: anywhere; }
-.cert-details { margin-top: 10px !important; color: var(--cy-brume); }
-.cert-carte dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin: 26px 0 22px; padding-top: 18px; border-top: 1px solid var(--cy-trait-2);
-  dt { font-size: 0.8rem; color: var(--cy-brume); font-weight: 500; } dd { margin: 2px 0 0; font-weight: 600; } }
-.cert-codetxt { font-family: var(--font-mono); letter-spacing: 0.06em; overflow-wrap: anywhere; }
-@media print {
-  .no-print, .curseur-cyber { display: none !important; }
-  html, body, .cert-page { background: #fff !important; color: #000 !important; }
-  .cert-page { padding: 0; min-height: 0; }
-  .cert-carte { margin-top: 0; box-shadow: none !important; border: 2px solid #000; background: #fff; color: #000;
-    .cert-formation, .cert-etat, .cert-qui, .cert-details, dt, span { color: #000 !important; } }
-}
-
 // Terminal interactif de l'accueil.
 .terminal-sec { padding: 72px 0 64px; code { font: 500 0.95em var(--font-mono); color: var(--cy-vert-vif-t); } .tete { margin-bottom: 30px; } }
 .term-hote { max-width: 860px; min-height: 452px; }

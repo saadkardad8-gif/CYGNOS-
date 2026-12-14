@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import { Badge, Button, Nav } from 'react-bootstrap';
-import type { Actualite, Candidature, Certificat, Defi, EvenementListe, Membre, MessageContact, Ressource, StatistiquesJour } from '@/lib/db';
+import type { Actualite, Candidature, Defi, EvenementListe, Membre, MessageContact, Ressource, StatistiquesJour } from '@/lib/db';
 import { appel } from '@/lib/client';
 import { peut, type Moi, type Permission } from '@/lib/roles';
 import { useToast } from '../ToastProvider';
@@ -16,7 +16,6 @@ import Parametres from './Parametres';
 import MonCompte from './MonCompte';
 import ActualitesAdmin from './ActualitesAdmin';
 import RessourcesAdmin from './RessourcesAdmin';
-import CertificatsAdmin from './CertificatsAdmin';
 import MessagesAdmin from './MessagesAdmin';
 import CtfAdmin from './CtfAdmin';
 import NewsletterAdmin from './NewsletterAdmin';
@@ -26,7 +25,7 @@ import EquipeAdmin from './EquipeAdmin';
 // [identifiant, libellé, droit nécessaire]. Le serveur revérifie chaque droit : masquer un onglet n'est qu'un confort.
 const ONGLETS: readonly (readonly [string, string, Permission | null])[] = [
   ['tableau', 'Tableau de bord', null], ['candidatures', 'Candidatures', 'candidatures'], ['messages', 'Messages', 'messages'], ['newsletter', 'Newsletter', 'newsletter'],
-  ['evenements', 'Événements', 'evenements'], ['sondage', 'Sondage', 'evenements'], ['equipe', 'Équipe', 'equipe'], ['actualites', 'Actualités', 'actualites'], ['ctf', 'Défis CTF', 'ctf'], ['ressources', 'Ressources', 'ressources'], ['certificats', 'Certificats', 'certificats'],
+  ['evenements', 'Événements', 'evenements'], ['sondage', 'Sondage', 'evenements'], ['equipe', 'Équipe', 'equipe'], ['actualites', 'Actualités', 'actualites'], ['ctf', 'Défis CTF', 'ctf'], ['ressources', 'Ressources', 'ressources'],
   ['parametres', 'Paramètres', 'parametres'], ['compte', 'Mon compte', null]
 ];
 
@@ -42,7 +41,6 @@ export default function AdminApp({ moiInitial }: { moiInitial: Moi }) {
   const [actualites, setActualites] = useState<Actualite[]>([]);
   const [defis, setDefis] = useState<Defi[]>([]);
   const [ressources, setRessources] = useState<Ressource[]>([]);
-  const [certificats, setCertificats] = useState<Certificat[]>([]);
   const [stats, setStats] = useState<StatistiquesJour | null>(null);
   const [chargement, setChargement] = useState(true);
   const [intervalle, setIntervalle] = useState(30);   // secondes ; 0 = mise à jour automatique désactivée
@@ -59,7 +57,7 @@ export default function AdminApp({ moiInitial }: { moiInitial: Moi }) {
     if (moi.deuxfaRequise) { setChargement(false); return; } // rien à charger tant que la double authentification n'est pas activée
     const droit = (p: Permission) => peut(moi.roleAcces, p);
     const vide = Promise.resolve(null);
-    const [a, b, c, d, e, f, g, h, i] = await Promise.all([
+    const [a, b, c, d, e, f, g, h] = await Promise.all([
       droit('candidatures') ? appel<{ candidatures: Candidature[] }>('/api/admin/candidatures') : vide,
       droit('evenements') ? appel<{ evenements: EvenementListe[] }>('/api/admin/evenements') : vide,
       droit('equipe') ? appel<{ equipe: Membre[] }>('/api/admin/equipe') : vide,
@@ -67,10 +65,9 @@ export default function AdminApp({ moiInitial }: { moiInitial: Moi }) {
       droit('actualites') ? appel<{ actualites: Actualite[] }>('/api/admin/actualites') : vide,
       droit('ctf') ? appel<{ defis: Defi[] }>('/api/admin/ctf/defis') : vide,
       droit('ressources') ? appel<{ ressources: Ressource[] }>('/api/admin/ressources') : vide,
-      appel<StatistiquesJour>('/api/admin/statistiques'),   // totaux par jour, sans donnée personnelle : ouvert à tous les comptes
-      droit('certificats') ? appel<{ certificats: Certificat[] }>('/api/admin/certificats') : vide
+      appel<StatistiquesJour>('/api/admin/statistiques')   // totaux par jour, sans donnée personnelle : ouvert à tous les comptes
     ]);
-    const reponses = [a, b, c, d, e, f, g, h, i].filter((r): r is NonNullable<typeof r> => r !== null);
+    const reponses = [a, b, c, d, e, f, g, h].filter((r): r is NonNullable<typeof r> => r !== null);
     if (reponses.some(r => r.status === 401)) { routeur.refresh(); return; }
     if (a?.ok) setCandidatures(a.data.candidatures);
     if (b?.ok) setEvenements(b.data.evenements);
@@ -80,7 +77,6 @@ export default function AdminApp({ moiInitial }: { moiInitial: Moi }) {
     if (f?.ok) setDefis(f.data.defis);
     if (g?.ok) setRessources(g.data.ressources);
     if (h?.ok) setStats(h.data);
-    if (i?.ok) setCertificats(i.data.certificats);
     if (!reponses.every(r => r.ok) && !silencieux) notifier('Certaines données n’ont pas pu être chargées. Rechargez la page.', 'erreur');
     if (reponses.every(r => r.ok)) setMajLe(new Date());
     setChargement(false);
@@ -160,7 +156,6 @@ export default function AdminApp({ moiInitial }: { moiInitial: Moi }) {
               {onglet === 'actualites' && <ActualitesAdmin actualites={actualites} recharger={recharger} />}
               {onglet === 'ctf' && <CtfAdmin defis={defis} recharger={recharger} />}
               {onglet === 'ressources' && <RessourcesAdmin ressources={ressources} recharger={recharger} />}
-              {onglet === 'certificats' && <CertificatsAdmin certificats={certificats} equipe={equipe} recharger={recharger} />}
               {onglet === 'parametres' && <Parametres nombre={candidatures.length} recharger={recharger} tick={tick} />}
               {onglet === 'compte' && <MonCompte moi={moi} rechargerMoi={rechargerMoi} />}
             </>
