@@ -1,5 +1,6 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { DOMAINES } from '@/lib/data';
 import { aujourdhuiMaroc } from '@/lib/dates';
 
@@ -40,6 +41,7 @@ export default function TerminalAccueil({ equipe, evenements, nbRessources }: Do
   const position = useRef(-1);
   const corps = useRef<HTMLDivElement>(null);
   const champ = useRef<HTMLInputElement>(null);
+  const routeur = useRouter();
 
   useEffect(() => { const el = corps.current; if (el) el.scrollTop = el.scrollHeight; }, [lignes, occupe]);
 
@@ -132,6 +134,13 @@ export default function TerminalAccueil({ equipe, evenements, nbRessources }: Do
     }
   }, [equipe, evenements, nbRessources]);
 
+  /** Bouton « Actualiser » : efface l'écran et l'historique, remet le message d'accueil et recharge les données publiques (équipe, événements). */
+  const actualiser = () => {
+    setLignes(accueil); setSaisie(''); setOccupe(false); historique.current = []; position.current = -1;
+    routeur.refresh();
+    champ.current?.focus({ preventScroll: true });
+  };
+
   const envoyer = (e: React.FormEvent) => { e.preventDefault(); if (occupe) return; const v = saisie; setSaisie(''); void executer(v); };
   const touche = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'ArrowUp') { e.preventDefault(); const h = historique.current; if (!h.length) return; position.current = Math.min(position.current + 1, h.length - 1); setSaisie(h[position.current]); }
@@ -145,7 +154,9 @@ export default function TerminalAccueil({ equipe, evenements, nbRessources }: Do
 
   return (
     <div className="console term" onClick={() => { if (!getSelection()?.toString()) champ.current?.focus({ preventScroll: true }); }}>
-      <div className="console-bar"><i /><i /><i /><span>cygnos@club — terminal interactif</span></div>
+      <div className="console-bar"><i /><i /><i /><span>cygnos@club — terminal interactif</span>
+        <button type="button" className="term-refresh" onClick={e => { e.stopPropagation(); actualiser(); }} aria-label="Actualiser le terminal : vider l’écran et recharger les données" title="Actualiser le terminal">↻ Actualiser</button>
+      </div>
       <div className="term-corps" ref={corps} role="log" aria-live="polite" aria-label="Sortie du terminal">
         {lignes.map((l, i) => l.t === 'cmd'
           ? <div key={i}><span className="c-ok">visiteur@cygnos:~$ </span>{l.texte}</div>

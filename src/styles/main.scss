@@ -750,6 +750,8 @@ button.membre-clic { border: 0; width: 100%; text-align: left; color: inherit; f
 .terminal-sec { padding: 72px 0 64px; code { font: 500 0.95em var(--font-mono); color: var(--cy-vert-vif-t); } .tete { margin-bottom: 30px; } }
 .term-hote { max-width: 860px; min-height: 452px; }
 .term { cursor: text; max-width: 860px;
+  .term-refresh { margin-left: auto; cursor: pointer; font: 500 0.78rem var(--font-mono); color: var(--cy-vert-vif-t); background: transparent; border: 1px solid var(--cy-trait); padding: 4px 10px; white-space: nowrap;
+    &:hover, &:focus-visible { color: #07130a; background: $lime; border-color: $lime; } }
   .term-corps { height: 300px; overflow-y: auto; overscroll-behavior: contain; padding: 18px 20px 6px; font: 400 0.92rem/1.65 var(--font-mono); white-space: pre-wrap; word-break: break-word;
     .c-ok { color: var(--cy-vert-vif-t); } .c-mut { color: var(--cy-brume); } .c-ambre { color: var(--cy-ambre-t); } .c-err { color: #ff8a8a; } }
   .term-saisie { display: flex; align-items: center; gap: 8px; padding: 6px 20px 14px; font: 400 0.92rem var(--font-mono);
