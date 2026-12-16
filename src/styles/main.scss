@@ -739,3 +739,16 @@ button.membre-clic { border: 0; width: 100%; text-align: left; color: inherit; f
   .term .term-saisie { padding: 6px 14px 12px; flex-wrap: wrap; row-gap: 0; input { flex-basis: 100%; font-size: 16px; } }
   .term .term-puces { padding: 10px 14px 14px; }
 }
+
+// Écran « Pas de connexion » (composant SansWifi) : couvre la page tant que le réseau est coupé, puis disparaît au retour de la connexion.
+body.sans-wifi-actif { overflow: hidden; }
+.sans-wifi { position: fixed; inset: 0; z-index: 3000; display: grid; place-items: center; padding: 24px; background: rgba(7, 12, 24, 0.97); animation: sans-wifi-entree 0.3s ease both; }
+.sans-wifi-carte { width: min(480px, 100%); text-align: center; padding: 36px 28px; background: #0d1526; border: 1px solid #1f2d4a; border-top: 3px solid $lime; color: #e8eefc;
+  img { height: 88px; width: auto; margin-bottom: 14px; }
+  h2 { font-size: 1.5rem; line-height: 1.2; margin: 0 0 12px; }
+  p { margin: 0 0 18px; color: #a9b6d3; } }
+.sans-wifi-points { display: flex; justify-content: center; gap: 8px;
+  i { width: 9px; height: 9px; border-radius: 50%; background: $lime; animation: sans-wifi-pouls 1.2s ease-in-out infinite; &:nth-child(2) { animation-delay: 0.2s; } &:nth-child(3) { animation-delay: 0.4s; } } }
+@keyframes sans-wifi-pouls { 0%, 80%, 100% { opacity: 0.25; transform: scale(0.8); } 40% { opacity: 1; transform: scale(1); } }
+@keyframes sans-wifi-entree { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .sans-wifi, .sans-wifi-points i { animation: none; } }
