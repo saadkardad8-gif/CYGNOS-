@@ -146,6 +146,14 @@ export default function Heros() {
   const [en3d, setEn3d] = useState(false);
   const pret = useCallback(() => setEn3d(true), []);
   const abandon = useCallback(() => setEn3d(false), []);
+  // Yeux du loup : un clic (ou Entrée / Espace) sur le logo les éteint ou les rallume ; le choix est gardé pour la prochaine visite.
+  const [yeux, setYeux] = useState(true);
+  useEffect(() => { try { if (localStorage.getItem('cygnos-yeux') === 'off') setYeux(false); } catch { /* stockage indisponible */ } }, []);
+  const basculerYeux = () => {
+    const suite = !yeux;
+    setYeux(suite);
+    try { localStorage.setItem('cygnos-yeux', suite ? 'on' : 'off'); } catch { /* stockage indisponible */ }
+  };
   return (
     <section className="heros" id="accueil" data-section="accueil" aria-labelledby="titre-heros" ref={section}>
       <Maillage cible={section} />
@@ -161,12 +169,19 @@ export default function Heros() {
             </div>
           </Col>
           <Col lg={4} className="order-first order-lg-last col-loup">
-            <div className={`bouclier entree e4${en3d ? ' en-3d' : ''}`}>
+            <div
+              className={`bouclier entree e4${en3d ? ' en-3d' : ''}${yeux ? '' : ' yeux-eteints'}`}
+              role="button" tabIndex={0} aria-pressed={yeux}
+              aria-label={yeux ? 'Yeux du loup allumés. Appuyer pour les éteindre.' : 'Yeux du loup éteints. Appuyer pour les allumer.'}
+              title={yeux ? 'Cliquer pour éteindre les yeux du loup' : 'Cliquer pour allumer les yeux du loup'}
+              onClick={basculerYeux}
+              onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); basculerYeux(); } }}
+            >
               {/* Le loup est en calques identiques en tout point : le dessin (yeux éteints), puis les yeux seuls (braise verte et éclat), qui s'éteignent et se rallument doucement. */}
               <Image src="/images/cygnos-loup-base.webp" alt="Emblème du club CYGNOS : un loup en facettes vertes" width={300} height={292} priority />
               <Image className="yeux-loup braise" src="/images/cygnos-loup-yeux-braise.webp" alt="" aria-hidden="true" width={300} height={292} />
               <Image className="yeux-loup eclat" src="/images/cygnos-loup-yeux.webp" alt="" aria-hidden="true" width={300} height={292} />
-              <Bouclier3D cible={section} onPret={pret} onAbandon={abandon} />
+              <Bouclier3D cible={section} onPret={pret} onAbandon={abandon} yeux={yeux} />
             </div>
           </Col>
         </Row>

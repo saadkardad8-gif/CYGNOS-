@@ -281,6 +281,9 @@ h1, h2, h3, h4, h5 { text-transform: uppercase; }
 .bouclier img.yeux-loup.braise { opacity: 0; animation-name: yeux-braise; }
 @keyframes yeux-eclat { 0%, 52.9% { opacity: 1; } 63.1%, 81.7% { opacity: 0; } 92.9%, 100% { opacity: 1; } }
 @keyframes yeux-braise { 0%, 52.9% { opacity: 0; } 57.6% { opacity: 1; } 68.6%, 75.7% { opacity: 0; } 87.7% { opacity: 1; } 92.9%, 100% { opacity: 0; } }
+// Clic sur le logo : yeux éteints (calques invisibles, animation arrêtée) ou rallumés.
+.bouclier { cursor: pointer; -webkit-tap-highlight-color: transparent; &:focus-visible { outline: 2px solid $lime; outline-offset: 8px; border-radius: 50%; } }
+.bouclier.yeux-eteints img.yeux-loup { animation: none; opacity: 0 !important; }
 @media (prefers-reduced-motion: reduce) { .bouclier img.yeux-loup { animation: none; will-change: auto; } .bouclier img.yeux-loup.eclat { opacity: 1; } .bouclier img.yeux-loup.braise { opacity: 0; } }
 // Bouclier 3D : le canvas déborde du cadre pour laisser de la place aux anneaux et aux points en orbite.
 .bouclier {

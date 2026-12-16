@@ -9,7 +9,7 @@ Les étudiants découvrent le club, ses domaines et ses événements, puis envoi
 ## Fonctionnalités
 
 **Site public**
-- Page d'accueil avec le bouclier CYGNOS en 3D (Three.js) qui suit le pointeur
+- Page d’accueil avec le loup CYGNOS en 3D (Three.js) qui suit le pointeur ; un clic sur le logo allume ou éteint ses yeux
 - Sections : À propos, Nos domaines, Événements, Cyber Arena (mini-défi CTF), Cyber Lab (terminal simulé), Notre équipe
 - Formulaire « Rejoindre CYGNOS » avec validation en français, côté navigateur et côté serveur
 - Interface adaptée aux ordinateurs et aux téléphones
@@ -24,7 +24,7 @@ Les étudiants découvrent le club, ses domaines et ses événements, puis envoi
 ## Technologies
 - Next.js 15 (App Router), React 19, TypeScript
 - Bootstrap 5 et React-Bootstrap (thème Sass personnalisé)
-- Three.js pour le bouclier 3D
+- Three.js pour le loup 3D
 - SQLite pour les données
 - Zod pour la validation des formulaires
 

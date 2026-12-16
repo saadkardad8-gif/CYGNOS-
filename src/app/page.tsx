@@ -26,7 +26,7 @@ const DONNEES_STRUCTUREES = {
   name: 'CYGNOS',
   alternateName: 'CYGNOS – Club de cybersécurité de l’ISGA',
   url: SITE_URL,
-  logo: `${SITE_URL}/images/cygnos-bouclier.png`,
+  logo: `${SITE_URL}/images/cygnos-loup-logo.png`,
   description: 'Club de cybersécurité de l’Institut supérieur d’ingénierie et des affaires (ISGA).',
   parentOrganization: { '@type': 'CollegeOrUniversity', name: 'ISGA – Institut supérieur d’ingénierie et des affaires' },
   member: [{ '@type': 'Person', name: 'Saad Kardad', jobTitle: 'Designer, membre du bureau de CYGNOS', url: SITE_URL }]

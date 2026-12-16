@@ -7,8 +7,11 @@ import { appareilLeger, auRepos } from '@/lib/perf';
  * Il suit le pointeur. Three.js n'est chargé qu'à la demande ; si le 3D n'est pas possible
  * (téléphone, WebGL absent), on garde simplement l'image plate du hero.
  */
-export default function Bouclier3D({ cible, onPret, onAbandon }: { cible: React.RefObject<HTMLElement | null>; onPret: () => void; onAbandon: () => void }) {
+export default function Bouclier3D({ cible, onPret, onAbandon, yeux }: { cible: React.RefObject<HTMLElement | null>; onPret: () => void; onAbandon: () => void; yeux: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
+  const yeuxRef = useRef(yeux);   // l'état des yeux (clic sur le logo) est lu à chaque image sans relancer la scène
+  const majRef = useRef<() => void>(() => {});
+  useEffect(() => { yeuxRef.current = yeux; majRef.current(); }, [yeux]);
 
   useEffect(() => {
     const cv = ref.current, hero = cible.current;
@@ -132,8 +135,11 @@ export default function Bouclier3D({ cible, onPret, onAbandon }: { cible: React.
         else regler(1 - (e - alluMs - SORTIE - PAUSE) / ENTREE);
       };
 
+      let niv = yeuxRef.current ? 1 : 0;   // 1 = yeux allumés, 0 = éteints ; rejoint sa cible en douceur
       const image = (t: number) => {
         yeuxAnimes(t);
+        niv += ((yeuxRef.current ? 1 : 0) - niv) * 0.08;
+        matEclat.opacity *= niv; matBraise.opacity *= niv;
         const s = t / 1000;
         rot.x += (but.x - rot.x) * 0.1; rot.y += (but.y - rot.y) * 0.1;
         groupe.rotation.y = rot.y + Math.sin(s * 0.6) * 0.12;
@@ -174,7 +180,9 @@ export default function Bouclier3D({ cible, onPret, onAbandon }: { cible: React.
         for (const t of tex) { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; }
         matFacade.map = tex[0]; matBraise.map = tex[1]; matEclat.map = tex[2];
         [matFacade, matBraise, matEclat].forEach(m => { m.needsUpdate = true; });
-        if (reduit) { groupe.rotation.y = -0.25; groupe.rotation.x = 0.06; rd.render(scene, camera); }
+        // Mouvement réduit : pas d'animation, mais le clic sur le logo doit quand même allumer ou éteindre les yeux.
+        majRef.current = () => { if (reduit) { matEclat.opacity = yeuxRef.current ? 1 : 0; matBraise.opacity = 0; rd.render(scene, camera); } };
+        if (reduit) { groupe.rotation.y = -0.25; groupe.rotation.x = 0.06; majRef.current(); }
         else { hero.addEventListener('pointermove', bouge); hero.addEventListener('pointerleave', quitte); hero.addEventListener('touchmove', touche, { passive: true }); hero.addEventListener('touchend', quitte); raf = requestAnimationFrame(boucle); }
         onPret();
       }).catch(() => { /* chargement impossible : l'image plate du hero reste affichée */ });

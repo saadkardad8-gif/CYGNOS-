@@ -5,11 +5,13 @@
   var etat = document.getElementById('etat');
   var barre = document.getElementById('barre');
   var message = document.getElementById('message');
+  var titre = document.getElementById('titre');
   var bouton = document.getElementById('reessayer');
   var restant = 0, total = 0, minuteur = null, enCours = false;
 
   var delai = function () { return MIN + Math.floor(Math.random() * (MAX - MIN + 1)); };
   var texteMessage = function () {
+    titre.textContent = navigator.onLine === false ? 'Pas de connexion : j’attends le retour du Wi-Fi' : 'Le site est momentanément injoignable';
     message.textContent = navigator.onLine === false
       ? 'Votre appareil semble hors connexion. Vérifiez votre Wi-Fi ou vos données mobiles : la page se rechargera toute seule au retour de la connexion.'
       : 'Le site du club redémarre ou est en maintenance. Cette page se recharge toute seule dès qu’il répond de nouveau : vous n’avez rien à faire.';
