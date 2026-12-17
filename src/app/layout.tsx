@@ -46,7 +46,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="fr" data-bs-theme="dark" suppressHydrationWarning className={`${titre.variable} ${corps.variable} ${mono.variable}`}>
       <head>
         {/* Applique le thème clair choisi avant l'affichage, pour éviter un flash sombre. */}
-        <script dangerouslySetInnerHTML={{ __html: "try{if(localStorage.getItem('cygnos-theme')==='light')document.documentElement.dataset.theme='light';if(localStorage.getItem('cygnos-effets')==='off')document.documentElement.dataset.effets='off'}catch(e){}if(location.pathname==='/'){var v=0;try{v=sessionStorage.getItem('cygnos-loup-vu')?1:0}catch(e){}document.documentElement.setAttribute('data-chargement',v?'2':'1')}" }} />
+        <script dangerouslySetInnerHTML={{ __html: "try{if(localStorage.getItem('cygnos-theme')==='light')document.documentElement.dataset.theme='light';var ef=localStorage.getItem('cygnos-effets');document.documentElement.dataset.effets=ef==='on'||ef==='off'?ef:(matchMedia('(prefers-reduced-motion: reduce)').matches?'off':'on')}catch(e){}if(location.pathname==='/'){var v=0;try{v=sessionStorage.getItem('cygnos-loup-vu')?1:0}catch(e){}document.documentElement.setAttribute('data-chargement',v?'2':'1')}" }} />
       </head>
       <body suppressHydrationWarning>
         <a className="passer-au-contenu" href="#contenu">Aller au contenu principal</a>

@@ -16,7 +16,7 @@ export default function BoutonEffets({ className = '' }: { className?: string })
   }, []);
   const basculer = () => {
     const suivant = !actifs();
-    if (suivant) delete document.documentElement.dataset.effets; else document.documentElement.dataset.effets = 'off';
+    document.documentElement.dataset.effets = suivant ? 'on' : 'off';
     try { localStorage.setItem(CLE, suivant ? 'on' : 'off'); } catch { /* navigation privée : choix non mémorisé */ }
     window.dispatchEvent(new Event(EVENEMENT));
   };

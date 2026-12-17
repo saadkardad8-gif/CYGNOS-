@@ -4,7 +4,7 @@ import { useEffect } from 'react';
 
 export default function CurseurCyber() {
   useEffect(() => {
-    const media = window.matchMedia('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)');
+    const media = window.matchMedia('(hover: hover) and (pointer: fine)');
     if (!media.matches) return;
 
     const curseur = document.createElement('div');

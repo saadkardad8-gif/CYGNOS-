@@ -6,7 +6,7 @@ const CARS = '01{}<>/;=$#%&ABCDEF';
 const PAS = 26;       // espace entre deux colonnes (px) : peu de colonnes, donc discret
 const IMAGES = 24;    // images par seconde, largement suffisant pour une pluie lente
 
-/** Pluie de code très discrète en fond de page. Elle s'arrête si les effets sont coupés, si les animations sont réduites,
+/** Pluie de code très discrète en fond de page. Elle s'arrête si les effets sont coupés, si l'appareil est réglé sur moins d'animations (sauf choix contraire du visiteur),
  *  si l'onglet est caché, à l'impression et dans l'administration. Aucun travail n'est fait quand elle est arrêtée. */
 export default function PluieDeCode() {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -17,7 +17,6 @@ export default function PluieDeCode() {
     const canvas = ref.current;
     const ctx = canvas?.getContext('2d');
     if (!canvas || !ctx || admin) return;
-    const reduit = window.matchMedia('(prefers-reduced-motion: reduce)');
     let colonnes: number[] = [];
     let raf = 0, dernier = 0, largeur = 0, hauteur = 0;
 
@@ -30,7 +29,7 @@ export default function PluieDeCode() {
       const n = Math.ceil(largeur / PAS);
       colonnes = Array.from({ length: n }, (_, i) => colonnes[i] ?? -Math.random() * (hauteur / 16));
     };
-    const voulu = () => document.documentElement.dataset.effets !== 'off' && !reduit.matches && !document.hidden;
+    const voulu = () => document.documentElement.dataset.effets !== 'off' && !document.hidden;
 
     const image = (t: number) => {
       raf = requestAnimationFrame(image);
@@ -56,13 +55,11 @@ export default function PluieDeCode() {
     window.addEventListener('resize', dimensionner);
     window.addEventListener('cygnos-effets', maj);
     document.addEventListener('visibilitychange', maj);
-    reduit.addEventListener('change', maj);
     return () => {
       cancelAnimationFrame(raf);
       window.removeEventListener('resize', dimensionner);
       window.removeEventListener('cygnos-effets', maj);
       document.removeEventListener('visibilitychange', maj);
-      reduit.removeEventListener('change', maj);
     };
   }, [admin]);
 

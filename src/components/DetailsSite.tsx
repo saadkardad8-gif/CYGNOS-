@@ -12,6 +12,17 @@ export default function DetailsSite() {
   const barre = useRef<HTMLDivElement>(null);
   const [haut, setHaut] = useState(false);
 
+  // Appareil réglé sur « moins d'animations » : les effets sont coupés par défaut ; on le dit une fois et on indique comment les activer.
+  useEffect(() => {
+    if (admin) return;
+    try {
+      if (document.documentElement.dataset.effets === 'off' && !localStorage.getItem('cygnos-effets') && !localStorage.getItem('cygnos-effets-info')) {
+        localStorage.setItem('cygnos-effets-info', '1');
+        notifier('Ton appareil demande moins d’animations : les effets sont coupés. Touche « Effets » en haut pour les activer.', 'alerte');
+      }
+    } catch { /* stockage indisponible */ }
+  }, [admin, notifier]);
+
   // Barre de lecture + bouton « retour en haut » (une seule écoute du défilement, une mise à jour par image).
   useEffect(() => {
     if (admin) return;

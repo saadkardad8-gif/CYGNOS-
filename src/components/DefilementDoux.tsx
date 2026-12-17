@@ -5,13 +5,12 @@ import { usePathname } from 'next/navigation';
 const facile = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2); // départ et arrivée lents (« ralenti »)
 
 /** Clic sur un lien d'ancre (menu, pied de page, boutons) : défilement lent et progressif vers la section, puis courte
- *  animation d'arrivée (titre et blocs qui se posent, trait vert). Désactivé si le visiteur a demandé moins d'animations ;
+ *  animation d'arrivée (titre et blocs qui se posent, trait vert). Désactivé quand les effets sont coupés (bouton « Effets », ou appareil réglé sur moins d'animations) ;
  *  toute action de sa part (molette, toucher, clavier) interrompt le défilement. */
 export default function DefilementDoux() {
   const chemin = usePathname();
   useEffect(() => {
     if (chemin.startsWith('/admin')) return;
-    const reduit = window.matchMedia('(prefers-reduced-motion: reduce)');
     const racine = document.documentElement;
     let raf = 0, minuteur = 0, courant: HTMLElement | null = null;
 
@@ -45,7 +44,7 @@ export default function DefilementDoux() {
     };
 
     const clic = (e: MouseEvent) => {
-      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || reduit.matches) return;
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || racine.dataset.effets === 'off') return;
       const a = (e.target as Element | null)?.closest('a[href^="#"]') as HTMLAnchorElement | null;
       if (!a || a.target === '_blank' || a.hasAttribute('download')) return;
       const hash = a.getAttribute('href') ?? '';

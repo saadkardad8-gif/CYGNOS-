@@ -99,3 +99,7 @@ Une pluie de code très discrète et le point lumineux du curseur sont actifs pa
 ## Défilement au ralenti
 
 `DefilementDoux.tsx` : un clic sur un lien d'ancre (menu, pied de page, boutons) fait défiler la page lentement (1,2 à 2,6 s selon la distance, départ et arrivée très doux), puis le titre de la section se pose et un trait vert se dessine. Pour changer la vitesse, modifier `duree` dans ce fichier. Désactivé si le visiteur a demandé moins d'animations ; la molette, le toucher ou le clavier interrompent le défilement.
+
+## Effets et appareils « moins d'animations »
+
+Un appareil réglé sur « réduire les animations » (fréquent sur téléphone, ou Windows avec les effets coupés) reçoit les effets coupés par défaut. Un message l'explique une fois, et le bouton « Effets » les active : ce choix est mémorisé (`cygnos-effets` = `on`) et prime sur le réglage de l'appareil. L'état se lit sur `<html data-effets="on|off">`.

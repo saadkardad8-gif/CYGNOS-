@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react';
 export default function TitreFrappe({ texte, delai = 700, vitesse = 42 }: { texte: string; delai?: number; vitesse?: number }) {
   const [n, setN] = useState(texte.length);
   useEffect(() => {
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (document.documentElement.dataset.effets === 'off') return;
     let i = 0; let t: ReturnType<typeof setTimeout>;
     setN(0);
     const pas = () => { i++; setN(i); if (i < texte.length) t = setTimeout(pas, vitesse + (texte[i - 1] === '.' ? 260 : 0)); };

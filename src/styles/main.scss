@@ -570,7 +570,7 @@ button.membre-clic { border: 0; width: 100%; text-align: left; color: inherit; f
 }
 .titre-mouvant { translate: var(--mvt-x, 0) var(--mvt-y, 0); font-variation-settings: 'wght' var(--mvt-poids, 800); transition: translate 120ms ease-out, font-variation-settings 120ms ease-out; }
 .pied-texte-mouvant { translate: var(--mvt-x, 0) var(--mvt-y, 0); font-weight: var(--mvt-poids, 500); transition: translate 120ms ease-out, font-weight 120ms ease-out; }
-@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+@media (hover: hover) and (pointer: fine) {
   html:not([data-effets='off']) { &, body, a, button, input, select, textarea, [role='button'] { cursor: none !important; } }
 }
 // Effets coupés par le visiteur : plus de point lumineux, plus de titres qui suivent le pointeur, plus de pluie de code.
@@ -581,7 +581,7 @@ html[data-effets='off'] { .curseur-cyber, .pluie-code { display: none !important
   > .container > :nth-child(2) { animation-delay: 0.15s; } > .container > :nth-child(3) { animation-delay: 0.3s; } > .container > :nth-child(n + 4) { animation-delay: 0.4s; } }
 @keyframes arrivee-bloc { from { opacity: 0.25; transform: translateY(22px); } to { opacity: 1; transform: none; } }
 @keyframes arrivee-trait { 0% { transform: scaleX(0); opacity: 1; } 55% { transform: scaleX(1); opacity: 1; } 100% { transform: scaleX(1); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .sec.arrivee .tete::after, .sec.arrivee > .container > * { animation: none; } }
+html[data-effets='off'] .sec.arrivee { .tete::after, > .container > * { animation: none; } }
 // Détails : sélection verte, barre de lecture, retour en haut, bouton « Copier », mode hacker (code Konami).
 ::selection { background: rgba(148, 225, 65, 0.85); color: #06120a; }
 .barre-lecture { position: fixed; top: 0; left: 0; right: 0; height: 3px; z-index: 1045; pointer-events: none; div { height: 100%; background: linear-gradient(90deg, $lime, #d8ffb0); transform: scaleX(0); transform-origin: left; will-change: transform; } }
@@ -597,7 +597,7 @@ html[data-hacker] { .calque-hacker { display: block; } body, button, input, text
   i { width: 9px; height: 9px; border-radius: 50%; background: $ambre; flex: none; }
   &.ouvert i { background: $lime-vif; box-shadow: 0 0 0 0 rgba(148, 225, 65, 0.6); animation: statut-pouls 2.4s ease-out infinite; } }
 @keyframes statut-pouls { 70%, 100% { box-shadow: 0 0 0 8px rgba(148, 225, 65, 0); } }
-@media (prefers-reduced-motion: reduce) { .statut-lab.ouvert i { animation: none; } }
+html[data-effets='off'] .statut-lab.ouvert i { animation: none; }
 // Bouton « Effets » : atténué quand les effets sont coupés.
 .bouton-effets[aria-pressed='false'] { opacity: 0.55; }
 // Pluie de code : très discrète, derrière le texte lisible, jamais cliquable, absente à l'impression.
@@ -612,7 +612,7 @@ html[data-theme='light'] .pluie-code { opacity: 0.07; filter: brightness(0.55); 
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; scroll-behavior: auto !important; }
+  html:not([data-effets='on']) { &, *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; scroll-behavior: auto !important; } }
   .entree { opacity: 1; transform: none; }
 }
 
@@ -828,4 +828,4 @@ html[data-chargement='2'] .chargement-loup { --v: 0.4; }
 .page-404-sous { color: var(--cy-brume); }
 .terminal-404 { text-align: left; margin: 20px 0; padding: 16px 18px; background: #050913; border: 1px solid rgba(148, 224, 76, 0.25); color: #b9ff70; font: 0.85rem/1.7 var(--font-mono); white-space: pre-wrap; overflow-x: auto; }
 // Mouvement réduit : le loup s'affiche fixe, yeux allumés, sans animation, puis disparaît.
-@media (prefers-reduced-motion: reduce) { html[data-chargement] .chargement-loup { --v: 0.3; } .chargement-loup, .chargement-loup-corps::before, .chargement-loup-corps b, .chargement-loup-corps small, .chargement-loup-corps i::after, .chargement-loup-image, .chargement-loup-image .yeux { animation-name: none; } html[data-chargement] .chargement-loup { animation: loup-sortie 0.4s linear 1.4s forwards, loup-secours 0s linear 6s forwards; } .chargement-loup-corps b, .chargement-loup-corps small, .chargement-loup-image, .chargement-loup-image .yeux { opacity: 1; } .chargement-loup-corps::before { opacity: 1; } .chargement-loup-corps i::after { transform: none; } }
+html[data-effets='off'] { &[data-chargement] .chargement-loup { --v: 0.3; } .chargement-loup, .chargement-loup-corps::before, .chargement-loup-corps b, .chargement-loup-corps small, .chargement-loup-corps i::after, .chargement-loup-image, .chargement-loup-image .yeux { animation-name: none; } &[data-chargement] .chargement-loup { animation: loup-sortie 0.4s linear 1.4s forwards, loup-secours 0s linear 6s forwards; } .chargement-loup-corps b, .chargement-loup-corps small, .chargement-loup-image, .chargement-loup-image .yeux { opacity: 1; } .chargement-loup-corps::before { opacity: 1; } .chargement-loup-corps i::after { transform: none; } }
