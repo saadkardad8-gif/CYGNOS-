@@ -5,6 +5,7 @@ import { ToastProvider } from '@/components/ToastProvider';
 import CurseurCyber from '@/components/CurseurCyber';
 import DefilementDoux from '@/components/DefilementDoux';
 import DetailsSite from '@/components/DetailsSite';
+import AssistantIA from '@/components/AssistantIA';
 import TitreOnglet from '@/components/TitreOnglet';
 import PluieDeCode from '@/components/PluieDeCode';
 import EnregistrerHorsLigne from '@/components/EnregistrerHorsLigne';
@@ -54,6 +55,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           {children}
           <DefilementDoux />
           <DetailsSite />
+          <AssistantIA />
           <TitreOnglet />
           <PluieDeCode />
           <CurseurCyber />

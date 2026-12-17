@@ -837,3 +837,27 @@ html[data-chargement='2'] .chargement-loup { --v: 0.4; }
 .terminal-404 { text-align: left; margin: 20px 0; padding: 16px 18px; background: #050913; border: 1px solid rgba(148, 224, 76, 0.25); color: #b9ff70; font: 0.85rem/1.7 var(--font-mono); white-space: pre-wrap; overflow-x: auto; }
 // Mouvement réduit : le loup s'affiche fixe, yeux allumés, sans animation, puis disparaît.
 html[data-effets='off'] { &[data-chargement] .chargement-loup { --v: 0.3; } .chargement-loup, .chargement-loup-corps::before, .chargement-loup-corps b, .chargement-loup-corps small, .chargement-loup-corps i::after, .chargement-loup-image, .chargement-loup-image .yeux { animation-name: none; } &[data-chargement] .chargement-loup { animation: loup-sortie 0.4s linear 1.4s forwards, loup-secours 0s linear 6s forwards; } .chargement-loup-corps b, .chargement-loup-corps small, .chargement-loup-image, .chargement-loup-image .yeux { opacity: 1; } .chargement-loup-corps::before { opacity: 1; } .chargement-loup-corps i::after { transform: none; } }
+
+// Assistant IA : bulle en bas à droite et panneau de discussion.
+.assistant-bulle { position: fixed; right: 18px; bottom: 18px; z-index: 1041; display: inline-flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 16px; border: 1px solid $lime; background: var(--cy-ardoise); color: $lime; font: inherit; font-weight: 600; cursor: pointer; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+  transition: background-color 0.2s, color 0.2s, transform 0.2s; &:hover, &:focus-visible, &.ouvert { background: $lime; color: #06120a; } }
+.assistant-panneau { position: fixed; right: 18px; bottom: 76px; z-index: 1042; width: min(380px, calc(100vw - 24px)); height: min(560px, calc(100dvh - 100px)); display: flex; flex-direction: column; background: var(--cy-ardoise); border: 1px solid var(--cy-bord-fort); border-top: 3px solid $lime; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5); color: var(--cy-os);
+  animation: assistant-entree 0.25s ease both;
+  header { display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; border-bottom: 1px solid var(--cy-bord-fort); div { display: flex; flex-direction: column; line-height: 1.25; } small { color: var(--cy-brume); font-size: 0.78rem; } }
+  .assistant-fermer { background: none; border: 0; color: inherit; font-size: 1.6rem; line-height: 1; padding: 0 6px; cursor: pointer; &:hover, &:focus-visible { color: $lime; } }
+  .assistant-fil { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+  .m { margin: 0; max-width: 88%; padding: 9px 12px; font-size: 0.92rem; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .m.bot { align-self: flex-start; background: rgba(148, 225, 65, 0.08); border-left: 2px solid $lime; }
+  .m.moi { align-self: flex-end; background: rgba(255, 255, 255, 0.08); }
+  .m.erreur { align-self: stretch; max-width: none; background: rgba(255, 107, 107, 0.1); border-left: 2px solid #ff6b6b; }
+  .m.attente { display: flex; gap: 5px; i { width: 7px; height: 7px; border-radius: 50%; background: $lime; animation: sans-wifi-pouls 1.2s ease-in-out infinite; &:nth-child(2) { animation-delay: 0.2s; } &:nth-child(3) { animation-delay: 0.4s; } } }
+  .assistant-suggestions { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; button { background: transparent; border: 1px solid var(--cy-bord-fort); color: inherit; padding: 6px 10px; font-size: 0.85rem; text-align: left; cursor: pointer; &:hover, &:focus-visible { border-color: $lime; color: $lime; } } }
+  form { display: flex; gap: 8px; padding: 10px 12px; border-top: 1px solid var(--cy-bord-fort);
+    textarea { flex: 1; resize: none; min-height: 40px; max-height: 96px; padding: 8px 10px; background: transparent; color: inherit; border: 1px solid var(--cy-bord-fort); font: inherit; font-size: 0.92rem; &:focus-visible { outline: 2px solid $lime; outline-offset: 1px; } }
+    button { padding: 0 14px; background: $lime; color: #06120a; border: 0; font-weight: 700; cursor: pointer; &:disabled { opacity: 0.45; cursor: default; } } }
+  .assistant-note { margin: 0; padding: 0 14px 10px; font-size: 0.72rem; color: var(--cy-brume); }
+}
+@keyframes assistant-entree { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+html[data-effets='off'] .assistant-panneau { animation: none; }
+@media (max-width: 575.98px) { .assistant-bulle span { display: none; } .assistant-bulle { min-width: 46px; justify-content: center; padding: 0; } .assistant-panneau { right: 12px; bottom: 72px; } }
+@media print { .assistant-bulle, .assistant-panneau { display: none !important; } }

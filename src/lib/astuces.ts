@@ -27,8 +27,13 @@ export const ASTUCES: { titre: string; texte: string }[] = [
   { titre: 'Signale, ne transfère pas', texte: 'Reçu un e-mail de phishing ? Ne le fais pas suivre à tout le monde. Signale-le dans ta messagerie, puis supprime-le.' },
 ];
 
-/** Astuce du jour : change chaque jour à minuit (heure du Maroc), la même pour tous les visiteurs. */
-export function astuceDuJour(aujourdhui: string) {
+export type Astuce = { titre: string; texte: string };
+/** Astuce du jour : change chaque jour à minuit (heure du Maroc), la même pour tous les visiteurs.
+ *  Avec une série du mois (écrite par l'IA), la numérotation repart à 1 le jour où la série commence ; sans série, on utilise les astuces ci-dessus. */
+export function astuceDuJour(aujourdhui: string, serie?: { debut: string; astuces: Astuce[] } | null) {
+  const liste = serie?.astuces.length ? serie.astuces : ASTUCES;
   const jours = Math.floor(Date.parse(aujourdhui + 'T00:00:00Z') / 86400000);
-  return { ...ASTUCES[((jours % ASTUCES.length) + ASTUCES.length) % ASTUCES.length], numero: ((jours % ASTUCES.length) + ASTUCES.length) % ASTUCES.length + 1, total: ASTUCES.length };
+  const depart = serie ? Math.floor(Date.parse(serie.debut + 'T00:00:00Z') / 86400000) : 0;
+  const i = (((jours - depart) % liste.length) + liste.length) % liste.length;
+  return { ...liste[i], numero: i + 1, total: liste.length };
 }

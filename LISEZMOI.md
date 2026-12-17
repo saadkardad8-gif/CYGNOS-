@@ -126,3 +126,13 @@ Un appareil réglé sur « réduire les animations » (fréquent sur téléphone
 - Seule la clé **publique** est stockée (table `cles_acces`). Défis à usage unique de 5 minutes, vérification utilisateur obligatoire, compteur anti-clonage, 10 clés au plus par compte.
 - Une clé d'accès est liée au **nom de domaine** défini par `SITE_URL` (ou `WEBAUTHN_ORIGIN` / `WEBAUTHN_RP_ID`) : si le site change de domaine, il faut la recréer.
 - Réinitialiser la 2FA d'un compte (Comptes du bureau) supprime aussi ses clés.
+
+## Assistant IA et astuces écrites par l'IA
+
+Les deux fonctions utilisent l'API Claude. Elles s'activent avec **une seule variable** sur Railway (onglet Variables) : `ANTHROPIC_API_KEY` (clé créée sur console.anthropic.com). Sans clé, la bulle d'assistant n'apparaît pas et les astuces restent celles écrites à la main : rien d'autre ne change.
+
+- **Assistant** (bulle en bas à droite) : agent Claude qui répond sur le club et la cybersécurité. Il peut consulter, en lecture seule, les événements, actualités et ressources publiés. Il ne voit ni candidatures, ni messages, ni comptes, et ne peut rien écrire ni envoyer. Il ne donne jamais les drapeaux CTF. Les conversations restent dans l'onglet du visiteur et ne sont pas enregistrées sur le serveur.
+- **Limites (anti-abus et coût)** : 12 messages / 10 min et 60 / jour par visiteur, 400 / jour pour tout le site (`ASSISTANT_MAX_JOUR`). Message de 500 caractères au plus.
+- **Astuces** : une par jour. Toutes les 4 semaines, l'IA écrit 28 nouvelles astuces (stockées dans la table `meta`, clé `astuces_serie`) ; la série est vérifiée (28 uniques, sans lien) avant d'être utilisée. En cas d'échec, la série actuelle continue, puis les 25 astuces de `src/lib/astuces.ts`.
+- Variables facultatives : `ANTHROPIC_MODEL` (assistant, défaut `claude-haiku-5-5`), `ANTHROPIC_MODEL_ASTUCES` (défaut `claude-sonnet-5-5`), `ASSISTANT_IA=0` (coupe l'assistant), `ASTUCES_IA=0` (coupe la génération des astuces).
+- Relis de temps en temps les astuces du mois : ce sont des textes générés.
