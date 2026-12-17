@@ -153,3 +153,11 @@ export function erreursParChamp(err: z.ZodError): Erreurs {
   for (const i of err.issues) { const k = String(i.path[0] ?? 'general'); if (!out[k]) out[k] = i.message; }
   return out;
 }
+
+/** Bandeau d'annonce : texte court, lien facultatif (adresse https, ou ancre du site comme #rejoindre). */
+export const annonceSchema = z.object({
+  actif: z.boolean({ error: 'Valeur invalide.' }),
+  texte: z.string({ error: 'Texte invalide.' }).trim().max(160, 'Le texte ne peut pas dépasser 160 caractères.'),
+  lien: z.string({ error: 'Lien invalide.' }).trim().max(300, 'Le lien est trop long.')
+    .refine(v => v === '' || /^https:\/\/[^\s]+$/i.test(v) || /^#[a-z0-9-]{1,40}$/i.test(v), 'Le lien doit commencer par https:// ou être une ancre du site, par exemple #rejoindre.')
+}).refine(a => !a.actif || a.texte.length >= 3, { message: 'Écrivez un texte d’au moins 3 caractères pour afficher le bandeau.', path: ['texte'] });

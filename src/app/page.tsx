@@ -14,8 +14,10 @@ import Candidature from '@/components/JoinForm';
 import PiedDePage from '@/components/Footer';
 import Inclinaison from '@/components/Inclinaison';
 import CompteurVisite from '@/components/CompteurVisite';
+import BandeauAnnonce from '@/components/BandeauAnnonce';
+import ChargementLoup from '@/components/ChargementLoup';
 import { SITE_URL } from '@/lib/data';
-import { listerQuestionsFaq, listerActualites, listerEquipe, listerEvenements, listerRessources } from '@/lib/db';
+import { listerQuestionsFaq, listerActualites, listerEquipe, listerEvenements, listerRessources, lireAnnonce } from '@/lib/db';
 
 export const dynamic = 'force-dynamic'; // événements, actualités, défis, ressources et équipe viennent de la base de données
 
@@ -37,11 +39,14 @@ export default function Accueil() {
   const equipe = listerEquipe().map(m => ({ nom: m.nom, role: m.role }));
   const evenements = listerEvenements().map(e => ({ titre: e.titre, type: e.type, date: e.date, lieu: e.lieu }));
   const ressources = listerRessources();
+  const annonce = lireAnnonce();
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(DONNEES_STRUCTUREES) }} />
+      <ChargementLoup />
       <CompteurVisite />
       <BarreNavigation />
+      {annonce.actif && annonce.texte && <BandeauAnnonce texte={annonce.texte} lien={annonce.lien} modifieLe={annonce.modifieLe} />}
       <main id="contenu">
         <Heros />
         <SectionTerminal equipe={equipe} evenements={evenements} nbRessources={ressources.length} />

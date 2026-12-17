@@ -6,6 +6,7 @@ import { Container } from 'react-bootstrap';
 import type { EvenementListe } from '@/lib/db';
 import { aujourdhuiMaroc } from '@/lib/dates';
 import { appel } from '@/lib/client';
+import PartageWhatsApp from './PartageWhatsApp';
 
 const dateFr = (iso: string) => {
   const d = new Date(iso + 'T00:00:00Z');
@@ -98,7 +99,7 @@ export default function Evenements({ evenements }: { evenements: EvenementListe[
             return (
               <li className="evt" key={e.id}>
                 <div className={`evt-date${d ? '' : ' tbd'}`}>{d || 'Date à confirmer'}{e.lieu && <small>{e.lieu}</small>}</div>
-                <div><h3>{e.titre}</h3>{e.description && <p>{e.description}</p>}{e.date && <a className="evt-ics" href={`/api/evenements/${e.id}/calendrier`} download>Ajouter à mon calendrier (.ics)</a>}{inscriptionsOuvertes && <Inscription e={e} />}</div>
+                <div><h3>{e.titre}</h3>{e.description && <p>{e.description}</p>}{e.date && <a className="evt-ics" href={`/api/evenements/${e.id}/calendrier`} download>Ajouter à mon calendrier (.ics)</a>}{inscriptionsOuvertes && <Inscription e={e} />}<PartageWhatsApp titre={e.titre} resume={e.description} ancre="evenements" genre="événement" /></div>
                 <span className="tag">{e.type}</span>
               </li>
             );

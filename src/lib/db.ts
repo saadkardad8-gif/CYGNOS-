@@ -1064,3 +1064,19 @@ export function listerAbonnementsPush(): { id: string; endpoint: string; p256dh:
   }
   return sortie;
 }
+
+// Bandeau d'annonce affiché en haut de l'accueil (modifiable depuis l'administration). Stocké dans la table meta.
+export type Annonce = { actif: boolean; texte: string; lien: string; modifieLe: string };
+export function lireAnnonce(): Annonce {
+  const vide: Annonce = { actif: false, texte: '', lien: '', modifieLe: '' };
+  try {
+    const l = db().prepare("SELECT valeur FROM meta WHERE cle = 'annonce'").get() as { valeur: string } | undefined;
+    if (!l) return vide;
+    const a = JSON.parse(l.valeur) as Partial<Annonce>;
+    return { actif: a.actif === true, texte: String(a.texte ?? '').slice(0, 160), lien: String(a.lien ?? '').slice(0, 300), modifieLe: String(a.modifieLe ?? '') };
+  } catch { return vide; }
+}
+export function ecrireAnnonce(a: { actif: boolean; texte: string; lien: string }): void {
+  db().prepare("INSERT INTO meta (cle, valeur) VALUES ('annonce', ?) ON CONFLICT(cle) DO UPDATE SET valeur = excluded.valeur")
+    .run(JSON.stringify({ ...a, modifieLe: new Date().toISOString() }));
+}

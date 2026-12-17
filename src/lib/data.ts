@@ -86,3 +86,6 @@ export const SITE_URL = (process.env.SITE_URL || 'https://cygnos-production.up.r
 /** Seul l'encadrant peut créer le premier compte du site (il reçoit le rôle « encadrant », droits complets). */
 export const estEncadrant = (role: string) => role.trim().toLowerCase() === 'encadrant';
 
+
+/** Numéro WhatsApp du club (format international, sans + ni espaces) : sert au bouton « Écrire au club ». */
+export const WHATSAPP_CLUB = '212615307782';

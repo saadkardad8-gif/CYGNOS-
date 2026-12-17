@@ -21,11 +21,12 @@ import CtfAdmin from './CtfAdmin';
 import NewsletterAdmin from './NewsletterAdmin';
 import SondageAdmin from './SondageAdmin';
 import EquipeAdmin from './EquipeAdmin';
+import AnnonceAdmin from './AnnonceAdmin';
 
 // [identifiant, libellé, droit nécessaire]. Le serveur revérifie chaque droit : masquer un onglet n'est qu'un confort.
 const ONGLETS: readonly (readonly [string, string, Permission | null])[] = [
   ['tableau', 'Tableau de bord', null], ['candidatures', 'Candidatures', 'candidatures'], ['messages', 'Messages', 'messages'], ['newsletter', 'Newsletter', 'newsletter'],
-  ['evenements', 'Événements', 'evenements'], ['sondage', 'Sondage', 'evenements'], ['equipe', 'Équipe', 'equipe'], ['actualites', 'Actualités', 'actualites'], ['ctf', 'Défis CTF', 'ctf'], ['ressources', 'Ressources', 'ressources'],
+  ['evenements', 'Événements', 'evenements'], ['sondage', 'Sondage', 'evenements'], ['equipe', 'Équipe', 'equipe'], ['actualites', 'Actualités', 'actualites'], ['annonce', 'Bandeau d’annonce', 'actualites'], ['ctf', 'Défis CTF', 'ctf'], ['ressources', 'Ressources', 'ressources'],
   ['parametres', 'Paramètres', 'parametres'], ['compte', 'Mon compte', null]
 ];
 
@@ -154,6 +155,7 @@ export default function AdminApp({ moiInitial }: { moiInitial: Moi }) {
               {onglet === 'equipe' && <EquipeAdmin equipe={equipe} recharger={recharger} />}
               {onglet === 'sondage' && <SondageAdmin />}
               {onglet === 'actualites' && <ActualitesAdmin actualites={actualites} recharger={recharger} />}
+              {onglet === 'annonce' && <AnnonceAdmin />}
               {onglet === 'ctf' && <CtfAdmin defis={defis} recharger={recharger} />}
               {onglet === 'ressources' && <RessourcesAdmin ressources={ressources} recharger={recharger} />}
               {onglet === 'parametres' && <Parametres nombre={candidatures.length} recharger={recharger} tick={tick} />}

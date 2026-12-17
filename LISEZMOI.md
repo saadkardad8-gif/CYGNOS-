@@ -77,3 +77,10 @@ Rôles : président et encadrant (tout), chef CTF (événements, actualités, CT
 - Validation de toutes les entrées côté serveur, requêtes SQL préparées, affichage échappé par React.
 - Export CSV protégé contre l'injection de formules Excel.
 - Les données personnelles des candidats sont stockées dans `data/cygnos.db` : protégez ce dossier et ne le publiez jamais.
+
+## Détails ajoutés (décembre 2026)
+- Écran de démarrage avec le loup (première visite de la session, sur l'accueil seulement ; désactivé si le mouvement réduit est demandé).
+- Titre de l'accueil écrit lettre par lettre.
+- Bandeau d'annonce : administration, onglet « Bandeau d'annonce » (droit « actualités »). Stocké dans la table `meta` (clé `annonce`).
+- Boutons WhatsApp sur chaque actualité et événement : partager, ou écrire au club. Numéro : `WHATSAPP_CLUB` dans `src/lib/data.ts`.
+- Page 404 « Accès refusé ».

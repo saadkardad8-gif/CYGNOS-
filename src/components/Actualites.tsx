@@ -1,5 +1,6 @@
 import { Container } from 'react-bootstrap';
 import type { Actualite } from '@/lib/db';
+import PartageWhatsApp from './PartageWhatsApp';
 
 const dateFr = (iso: string) => { const d = new Date(iso); return isNaN(d.getTime()) ? '' : d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }); };
 
@@ -18,6 +19,7 @@ export default function Actualites({ actualites }: { actualites: Actualite[] }) 
                 <time dateTime={a.creeLe.slice(0, 10)}>{dateFr(a.creeLe)}</time>
                 <h3>{a.titre}</h3>
                 <p>{a.contenu}</p>
+                <PartageWhatsApp titre={a.titre} resume={a.contenu} ancre="actualites" genre="actualité" />
               </article>
             ))}
           </div>

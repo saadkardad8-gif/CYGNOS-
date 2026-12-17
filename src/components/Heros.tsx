@@ -3,6 +3,7 @@ import Image from 'next/image';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Col, Container, Row } from 'react-bootstrap';
 import Bouclier3D from './Bouclier3D';
+import TitreFrappe from './TitreFrappe';
 import { appareilLeger } from '@/lib/perf';
 
 /** Maillage en facettes : écho au loup du logo, réagit au pointeur. Une seule séquence d’apparition au chargement.
@@ -161,7 +162,7 @@ export default function Heros() {
       <Container>
         <Row className="align-items-center gx-lg-5 gy-4">
           <Col lg={8}>
-            <h1 id="titre-heros" className="entree">Le monde numérique a besoin de défenseurs.<span className="curseur" aria-hidden="true" /></h1>
+            <h1 id="titre-heros" className="entree"><TitreFrappe texte="Le monde numérique a besoin de défenseurs." /><span className="curseur" aria-hidden="true" /></h1>
             <p className="sous-titre entree e2">Explorez la cybersécurité. Maîtrisez la technologie. Protégez l’avenir.</p>
             <div className="actions entree e3">
               <a className="btn btn-primary btn-facette" href="#apropos">Découvrir CYGNOS</a>

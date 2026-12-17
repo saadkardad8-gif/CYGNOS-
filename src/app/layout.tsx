@@ -42,7 +42,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="fr" data-bs-theme="dark" suppressHydrationWarning className={`${titre.variable} ${corps.variable} ${mono.variable}`}>
       <head>
         {/* Applique le thème clair choisi avant l'affichage, pour éviter un flash sombre. */}
-        <script dangerouslySetInnerHTML={{ __html: "try{if(localStorage.getItem('cygnos-theme')==='light')document.documentElement.dataset.theme='light'}catch(e){}" }} />
+        <script dangerouslySetInnerHTML={{ __html: "try{if(localStorage.getItem('cygnos-theme')==='light')document.documentElement.dataset.theme='light'}catch(e){}try{if(location.pathname==='/'&&!sessionStorage.getItem('cygnos-loup-vu')&&!matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.setAttribute('data-chargement','1')}catch(e){}" }} />
       </head>
       <body suppressHydrationWarning>
         <a className="passer-au-contenu" href="#contenu">Aller au contenu principal</a>
