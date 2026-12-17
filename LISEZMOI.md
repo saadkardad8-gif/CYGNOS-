@@ -110,3 +110,7 @@ Un appareil réglé sur « réduire les animations » (fréquent sur téléphone
 - **Décompte des événements** (« Dans 5 jours », « Demain », « Terminé ») dans `Evenements.tsx`.
 - **Partager le site** (pied de page) : feuille de partage du téléphone, ou copie du lien sur ordinateur.
 - **Numéro de version** en bas de page (fourni par Railway) pour vérifier les mises à jour.
+
+## Micro-détails
+
+- **Salutation** dans le terminal de l'accueil (selon l'heure du visiteur), **yeux du loup** qui s'embrasent au survol du logo, **effet d'appui** sur les boutons, **flèche ↗** sur les liens qui ouvrent un autre site (styles « Micro-détails » de `main.scss`).

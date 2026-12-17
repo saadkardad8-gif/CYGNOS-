@@ -25,7 +25,7 @@ export default function BarreNavigation() {
       <Container>
         <div className="d-flex align-items-center">
           <a className="marque" href="#accueil" aria-label="CYGNOS – retour à l’accueil">
-            <Image src="/images/cygnos-loup-logo.webp" alt="" width={300} height={292} priority /><span>CYGNOS</span>
+            <span className="marque-loup"><Image src="/images/cygnos-loup-logo.webp" alt="" width={300} height={292} priority /><Image className="marque-yeux" src="/images/cygnos-loup-yeux-braise.webp" alt="" width={160} height={156} /></span><span>CYGNOS</span>
           </a>
         </div>
         <div className="d-flex align-items-center gap-2 ms-auto order-xl-last d-xl-none">

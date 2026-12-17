@@ -43,6 +43,14 @@ export default function TerminalAccueil({ equipe, evenements, nbRessources }: Do
   const champ = useRef<HTMLInputElement>(null);
   const routeur = useRouter();
 
+  // Salutation selon l'heure du visiteur (calculée après l'affichage pour ne pas créer de différence avec le serveur).
+  useEffect(() => {
+    const h = new Date().getHours();
+    const salut = h < 5 ? 'Bonne nuit' : h < 12 ? 'Bonjour' : h < 18 ? 'Bon après-midi' : 'Bonsoir';
+    setLignes(l => l.length === accueil.length ? [{ t: 'out', texte: `${salut}, visiteur.`, c: 'ok' }, ...l] : l);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   useEffect(() => { const el = corps.current; if (el) el.scrollTop = el.scrollHeight; }, [lignes, occupe]);
 
   const sortie = (...l: (string | [string, Ligne['c']])[]): Ligne[] => l.map(x => typeof x === 'string' ? { t: 'out', texte: x } : { t: 'out', texte: x[0], c: x[1] });
