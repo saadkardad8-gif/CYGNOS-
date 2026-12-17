@@ -2,13 +2,15 @@
 import Image from 'next/image';
 import { useEffect } from 'react';
 
-/** Écran de démarrage : le loup aux yeux qui s'allument, à chaque ouverture de l'accueil (page complète, pas les changements de section).
- *  Le script du <head> (layout) décide avant l'affichage ; ici on le retire après 1,5 s. Une animation CSS le retire aussi si JavaScript échoue. */
+/** Écran de démarrage : le loup aux yeux qui s'allument, version lente la première fois de la session, courte ensuite (page complète de l'accueil uniquement).
+ *  Le script du <head> (layout) décide avant l'affichage ; ici on le retire en fin de séquence. Une animation CSS le retire aussi si JavaScript échoue. */
 export default function ChargementLoup() {
   useEffect(() => {
     const racine = document.documentElement;
     if (!racine.hasAttribute('data-chargement')) return;
-    const t = setTimeout(() => racine.removeAttribute('data-chargement'), 1400);
+    const court = racine.getAttribute('data-chargement') === '2';
+    const t = setTimeout(() => racine.removeAttribute('data-chargement'), court ? 1900 : 4500);
+    try { sessionStorage.setItem('cygnos-loup-vu', '1'); } catch { /* stockage indisponible */ }
     return () => clearTimeout(t);
   }, []);
   return (
@@ -19,6 +21,7 @@ export default function ChargementLoup() {
           <Image className="yeux" src="/images/cygnos-loup-yeux-braise.webp" alt="" width={640} height={623} priority />
         </div>
         <b>CYGNOS</b>
+        <small>Club de cybersécurité · ISGA</small>
         <i />
       </div>
     </div>
