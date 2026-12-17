@@ -7,6 +7,7 @@ import { appel, dateHeureFr } from '@/lib/client';
 import { lienGmail } from '@/lib/gmail';
 import { useToast } from '../ToastProvider';
 import ConfirmationModal from './ConfirmationModal';
+import AccueilMembre from './AccueilMembre';
 
 export default function Candidatures({ candidatures, recharger }: { candidatures: Candidature[]; recharger: () => Promise<void> }) {
   const notifier = useToast();
@@ -38,6 +39,7 @@ export default function Candidatures({ candidatures, recharger }: { candidatures
   return (
     <>
       <h2>Candidatures</h2>
+      <AccueilMembre />
       <div className="stat-puces" role="group" aria-label="Candidatures par statut">
         {([['', 'Toutes', candidatures.length], ['nouvelle', 'Nouvelles', nb('nouvelle')], ['en_cours', 'En cours', nb('en_cours')], ['acceptee', 'Acceptées', nb('acceptee')], ['refusee', 'Refusées', nb('refusee')]] as [string, string, number][]).map(([k, nom, n]) => (
           <button key={k} type="button" className={`stat-puce${k ? ` sp-${k}` : ''}${statut === k ? ' actif' : ''}`} aria-pressed={statut === k} onClick={() => setStatut(k)}>

@@ -9,12 +9,13 @@ const propre = (v: string, max: number) => v.replace(/[\u0000-\u001f\u007f]+/g, 
 
 export const courrielConfigure = () => !!(process.env.BREVO_API_KEY && process.env.COURRIEL_EXPEDITEUR);
 
-async function envoyer(email: string, nom: string, sujet: string, texte: string): Promise<void> {
+/** Envoie l'e-mail ; renvoie true seulement si le service l'a accepté. */
+async function envoyerEtat(email: string, nom: string, sujet: string, texte: string): Promise<boolean> {
   try {
-    if (!courrielConfigure()) return;
+    if (!courrielConfigure()) return false;
     // Plafonds : pas plus de 100 e-mails par jour au total, ni 2 par jour vers la même adresse (le formulaire est public).
-    if (!limiter('courriel:jour', 100, JOUR).ok) return;
-    if (!limiter('courriel:' + email.toLowerCase(), 2, JOUR).ok) return;
+    if (!limiter('courriel:jour', 100, JOUR).ok) return false;
+    if (!limiter('courriel:' + email.toLowerCase(), 2, JOUR).ok) return false;
     const reponse = propre(process.env.COURRIEL_REPONSE ?? '', 120);
     const res = await fetch(API, {
       method: 'POST',
@@ -28,11 +29,17 @@ async function envoyer(email: string, nom: string, sujet: string, texte: string)
       }),
       signal: AbortSignal.timeout(8000)
     });
-    if (!res.ok) console.error(`[courriel] envoi refusé (HTTP ${res.status}).`);
+    if (!res.ok) { console.error(`[courriel] envoi refusé (HTTP ${res.status}).`); return false; }
+    return true;
   } catch (e) {
     console.error('[courriel] envoi impossible :', e instanceof Error ? e.name : 'erreur inconnue');
+    return false;
   }
 }
+async function envoyer(email: string, nom: string, sujet: string, texte: string): Promise<void> { await envoyerEtat(email, nom, sujet, texte); }
+
+/** Message de bienvenue écrit par le bureau (texte déjà construit par bienvenue.ts). */
+export const envoyerBienvenue = (email: string, nom: string, sujet: string, texte: string) => envoyerEtat(email, nom, sujet, texte);
 
 const SIGNATURE = '\n\nCeci est un message automatique.\nClub CYGNOS – Club de cybersécurité de l’ISGA';
 

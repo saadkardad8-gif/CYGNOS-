@@ -118,6 +118,10 @@ Un appareil réglé sur « réduire les animations » (fréquent sur téléphone
 
 `PartagerStory.tsx` (pied de page) crée dans le navigateur une image 1080 × 1920 (loup, nom du club, adresse du site, compte Instagram `INSTAGRAM_CLUB` dans `src/lib/data.ts`). Sur téléphone, elle s'ouvre dans la feuille de partage (Instagram › Story) ; sur ordinateur, elle est enregistrée. Un lien « Instagram » mène au profil.
 
+## Message de bienvenue
+
+Administration → Candidatures → « Accueillir un nouveau membre » : le bureau saisit le nom et l'e-mail lus dans le fichier TXT du candidat, choisit son niveau (et un domaine), et le site compose le message : WhatsApp, prochain événement à venir, trois ressources adaptées, Cyber Arena, Instagram. On peut le **copier**, l'**ouvrir dans Gmail**, ou l'**envoyer depuis le site** si `BREVO_API_KEY` et `COURRIEL_EXPEDITEUR` sont définies (30 envois par jour au plus, journalisés). Variable facultative `WHATSAPP_GROUPE_URL` : lien d'invitation du groupe des membres (sinon le message renvoie vers le numéro du club).
+
 ## Hébergement gratuit sur Oracle Cloud
 
 Le dossier `deploy/oracle/` contient le script d'installation, HTTPS automatique (Caddy), la sauvegarde nocturne et le guide pas à pas (`deploy/oracle/LISEZMOI.md`). Administration → Paramètres → « Télécharger le fichier de la base (.db) » sert à déménager le site sans perdre les candidatures (même `DATA_KEY` obligatoire).
