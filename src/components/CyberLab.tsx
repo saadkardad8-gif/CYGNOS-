@@ -1,6 +1,7 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Col, Container, Row } from 'react-bootstrap';
+import StatutLab from './StatutLab';
 
 type Ligne = { cmd?: string; o?: string; c?: string };
 const SCRIPT: Ligne[] = [
@@ -85,6 +86,7 @@ export default function CyberLab() {
         <div className="tete">
           <h2 className="h2" id="t-lab">Laboratoire de cybersécurité</h2>
           <p className="chapo">Un espace de travail isolé où l’on expérimente, on casse, on répare et on documente.</p>
+          <StatutLab />
         </div>
         <Row className="gx-lg-5 gy-5">
           <Col lg={7}><Terminal /></Col>

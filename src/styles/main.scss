@@ -575,6 +575,12 @@ button.membre-clic { border: 0; width: 100%; text-align: left; color: inherit; f
 }
 // Effets coupés par le visiteur : plus de point lumineux, plus de titres qui suivent le pointeur, plus de pluie de code.
 html[data-effets='off'] { .curseur-cyber, .pluie-code { display: none !important; } .titre-mouvant, .pied-texte-mouvant { translate: none; transition: none; } }
+// Statut du Cyber Lab : pastille verte (ouvert) ou ambre (fermé).
+.statut-lab { display: inline-flex; align-items: center; gap: 10px; margin: 14px 0 0; padding: 6px 14px; border: 1px solid var(--cy-bord-fort); font-size: 0.88rem; font-weight: 600; min-height: 34px;
+  i { width: 9px; height: 9px; border-radius: 50%; background: $ambre; flex: none; }
+  &.ouvert i { background: $lime-vif; box-shadow: 0 0 0 0 rgba(148, 225, 65, 0.6); animation: statut-pouls 2.4s ease-out infinite; } }
+@keyframes statut-pouls { 70%, 100% { box-shadow: 0 0 0 8px rgba(148, 225, 65, 0); } }
+@media (prefers-reduced-motion: reduce) { .statut-lab.ouvert i { animation: none; } }
 // Bouton « Effets » : atténué quand les effets sont coupés.
 .bouton-effets[aria-pressed='false'] { opacity: 0.55; }
 // Pluie de code : très discrète, derrière le texte lisible, jamais cliquable, absente à l'impression.

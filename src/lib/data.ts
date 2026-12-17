@@ -89,3 +89,8 @@ export const estEncadrant = (role: string) => role.trim().toLowerCase() === 'enc
 
 /** Numéro WhatsApp du club (format international, sans + ni espaces) : sert au bouton « Écrire au club ». */
 export const WHATSAPP_CLUB = '212615307782';
+
+/** Horaires d'ouverture du Cyber Lab (heure du Maroc). Index 0 = dimanche … 6 = samedi ; null = fermé.
+ *  Valeurs par défaut à ajuster par le bureau : modifier ce tableau suffit, le statut du site suit. */
+export const FUSEAU_LAB = 'Africa/Casablanca';
+export const HORAIRES_LAB: ([number, number] | null)[] = [null, [9, 18], [9, 18], [9, 18], [9, 18], [9, 18], null];
