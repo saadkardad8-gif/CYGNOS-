@@ -1068,10 +1068,12 @@ export function listerAbonnementsPush(): { id: string; endpoint: string; p256dh:
 // Bandeau d'annonce affiché en haut de l'accueil (modifiable depuis l'administration). Stocké dans la table meta.
 export type Annonce = { actif: boolean; texte: string; lien: string; modifieLe: string };
 export function lireAnnonce(): Annonce {
+  // Par défaut (aucune annonce enregistrée) : « Inscriptions ouvertes ». L'admin peut la modifier ou la retirer.
+  const parDefaut: Annonce = { actif: true, texte: 'Inscriptions ouvertes : rejoins CYGNOS !', lien: '#rejoindre', modifieLe: 'defaut' };
   const vide: Annonce = { actif: false, texte: '', lien: '', modifieLe: '' };
   try {
     const l = db().prepare("SELECT valeur FROM meta WHERE cle = 'annonce'").get() as { valeur: string } | undefined;
-    if (!l) return vide;
+    if (!l) return parDefaut;
     const a = JSON.parse(l.valeur) as Partial<Annonce>;
     return { actif: a.actif === true, texte: String(a.texte ?? '').slice(0, 160), lien: String(a.lien ?? '').slice(0, 300), modifieLe: String(a.modifieLe ?? '') };
   } catch { return vide; }
