@@ -11,7 +11,7 @@ const ACTIONS: Record<string, string> = {
   premier_compte_cree: 'Premier compte créé', initialisation_echec: 'Initialisation refusée', compte_cree: 'Compte créé', compte_supprime: 'Compte supprimé',
   membre_cree: 'Membre ajouté', membre_modifie: 'Membre modifié', membre_supprime: 'Membre supprimé', equipe_importee: 'Bureau importé',
   candidature_nouvelle: 'Statut : nouvelle', candidature_en_cours: 'Statut : en cours', candidature_acceptee: 'Statut : acceptée', candidature_refusee: 'Statut : refusée',
-  candidature_supprimee: 'Candidature supprimée', candidatures_purgees: 'Toutes les candidatures supprimées', export_csv: 'Export CSV', export_txt: 'Export du fichier texte des candidatures', sauvegarde_json: 'Sauvegarde téléchargée', journal_reinitialise: 'Journal réinitialisé par l’encadrant',
+  candidature_supprimee: 'Candidature supprimée', candidatures_purgees: 'Toutes les candidatures supprimées', export_csv: 'Export CSV', export_txt: 'Export du fichier texte des candidatures', sauvegarde_json: 'Sauvegarde téléchargée', sauvegarde_base: 'Base de données téléchargée', journal_reinitialise: 'Journal réinitialisé par l’encadrant',
   candidatures_refusees_purgees: 'Candidatures refusées supprimées (6 mois)', visites_reinitialisees: 'Compteur de visites remis à zéro', notification_push: 'Notification envoyée aux abonnés', connexion_2fa_echec: 'Code de double authentification refusé', acces_refuse: 'Accès refusé (droits insuffisants)', compte_active: 'Compte créé à partir de son empreinte', newsletter_export: 'Liste de la newsletter exportée', faq_question_modifiee: 'Question de la FAQ ajoutée ou modifiée', faq_question_supprimee: 'Question de la FAQ supprimée', faq_reponse_supprimee: 'Réponse à la FAQ supprimée', inscrit_supprime: 'Inscrit à un événement supprimé', inscrits_export: 'Liste des inscrits exportée', sondage_modifie: 'Sondage modifié', sondage_raz: 'Votes du sondage remis à zéro', newsletter_supprime: 'Abonné à la newsletter supprimé'
 };
 
@@ -89,12 +89,13 @@ export default function Parametres({ nombre, recharger, tick = 0 }: { nombre: nu
       <p className="sous">Sauvegarde et gestion des données.</p>
       <div className="bloc h-auto mb-3" style={{ maxWidth: 760 }}>
         <h3>Comptes et mots de passe</h3>
-        <p className="text-brume mb-0">L’accès à l’administration est réservé à l’encadrant, au président et au webmaster. Chaque mot de passe contient au moins 14 caractères et est haché avant son stockage. Le mot de passe de démarrage, défini dans la variable <code>ADMIN_PASSWORD</code> de Railway, sert uniquement à créer le premier compte.</p>
+        <p className="text-brume mb-0">L’accès à l’administration est réservé à l’encadrant, au président et au webmaster. Chaque mot de passe contient au moins 14 caractères et est haché avant son stockage. Le mot de passe de démarrage, défini dans la variable <code>ADMIN_PASSWORD</code> du serveur, sert uniquement à créer le premier compte.</p>
       </div>
       <div className="bloc h-auto" style={{ maxWidth: 760 }}>
         <h3>Données</h3>
-        <p className="text-brume">Le site est hébergé en ligne sur Railway. Les candidatures sont conservées dans une base SQLite stockée sur un volume persistant (<code>/data</code>) : elles restent en place à chaque mise à jour du site. Les candidatures refusées sont supprimées automatiquement 6 mois après leur refus. Téléchargez régulièrement une sauvegarde.</p>
-        <a className="btn btn-ligne btn-sm" href="/api/admin/sauvegarde" download>Télécharger une sauvegarde complète (JSON)</a>
+        <p className="text-brume">Les candidatures sont conservées dans une base SQLite, sur le disque du serveur : elles restent en place à chaque mise à jour du site. Les candidatures refusées sont supprimées automatiquement 6 mois après leur refus. Téléchargez régulièrement une sauvegarde.</p>
+        <a className="btn btn-ligne btn-sm me-2" href="/api/admin/sauvegarde" download>Télécharger une sauvegarde complète (JSON)</a>
+        <a className="btn btn-ligne btn-sm" href="/api/admin/sauvegarde-base" download>Télécharger le fichier de la base (.db)</a>
         <div className="zone-danger">
           <b>Zone sensible</b>
           <p className="text-brume mt-1 mb-3">Supprime toutes les candidatures. Cette action est irréversible.</p>

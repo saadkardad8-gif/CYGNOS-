@@ -1,0 +1,24 @@
+[Unit]
+Description=Site CYGNOS (Next.js)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=cygnos
+WorkingDirectory=/opt/cygnos/site
+Environment=NODE_ENV=production
+Environment=PORT=3000
+Environment=HOSTNAME=127.0.0.1
+EnvironmentFile=/opt/cygnos/site/.env.local
+EnvironmentFile=-/opt/cygnos/version.env
+ExecStart=/usr/bin/node node_modules/next/dist/bin/next start -H 127.0.0.1 -p 3000
+Restart=always
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ReadWritePaths=/opt/cygnos
+
+[Install]
+WantedBy=multi-user.target

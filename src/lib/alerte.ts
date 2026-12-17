@@ -13,6 +13,7 @@ const EVENEMENTS: Record<string, string> = {
   compte_active: 'Compte administrateur créé',
   journal_reinitialise: 'Journal de sécurité remis à zéro',
   sauvegarde_json: 'Sauvegarde complète téléchargée',
+  sauvegarde_base: 'Fichier de base de données téléchargé',
   candidatures_purgees: 'Toutes les candidatures supprimées',
   candidatures_refusees_purgees: 'Candidatures refusées supprimées automatiquement'
 };

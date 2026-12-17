@@ -1,0 +1,10 @@
+# Remplacé par install.sh : NOM_DE_DOMAINE devient ton adresse (par exemple cygnos.duckdns.org).
+# Caddy obtient et renouvelle seul le certificat HTTPS (Let's Encrypt).
+NOM_DE_DOMAINE {
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:3000 {
+		# Le site se fie à X-Real-IP pour les limites anti-abus : on l'écrase pour qu'un visiteur ne puisse pas la falsifier.
+		header_up X-Real-IP {remote_host}
+		header_up X-Forwarded-For {remote_host}
+	}
+}

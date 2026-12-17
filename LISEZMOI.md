@@ -118,6 +118,10 @@ Un appareil réglé sur « réduire les animations » (fréquent sur téléphone
 
 `PartagerStory.tsx` (pied de page) crée dans le navigateur une image 1080 × 1920 (loup, nom du club, adresse du site, compte Instagram `INSTAGRAM_CLUB` dans `src/lib/data.ts`). Sur téléphone, elle s'ouvre dans la feuille de partage (Instagram › Story) ; sur ordinateur, elle est enregistrée. Un lien « Instagram » mène au profil.
 
+## Hébergement gratuit sur Oracle Cloud
+
+Le dossier `deploy/oracle/` contient le script d'installation, HTTPS automatique (Caddy), la sauvegarde nocturne et le guide pas à pas (`deploy/oracle/LISEZMOI.md`). Administration → Paramètres → « Télécharger le fichier de la base (.db) » sert à déménager le site sans perdre les candidatures (même `DATA_KEY` obligatoire).
+
 ## Assistant IA et astuces écrites par l'IA
 
 Les deux fonctions utilisent l'API Claude. Elles s'activent avec **une seule variable** sur Railway (onglet Variables) : `ANTHROPIC_API_KEY` (clé créée sur console.anthropic.com). Sans clé, la bulle d'assistant n'apparaît pas et les astuces restent celles écrites à la main : rien d'autre ne change.
