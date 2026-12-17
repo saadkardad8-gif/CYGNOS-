@@ -247,7 +247,7 @@ export default function MonCompte({ moi, rechargerMoi }: { moi: Moi; rechargerMo
                 {cleSupportee ? (
                   <Form onSubmit={ajouterCle}>
                     <Form.Group className="mb-3" controlId="mc-cle-nom"><Form.Label>Nom de la clé (par exemple « Téléphone »)</Form.Label>
-                      <Form.Control maxLength={40} value={nomCle} onChange={e => setNomCle(e.target.value)} /></Form.Group>
+                      <Form.Control maxLength={40} autoComplete="off" name="nom-cle-acces" value={nomCle} onChange={e => setNomCle(e.target.value)} /></Form.Group>
                     <Form.Group className="mb-3" controlId="mc-cle-mdp"><Form.Label>Mot de passe, pour confirmer</Form.Label>
                       <Form.Control type="password" autoComplete="current-password" required value={mdpCle} onChange={e => setMdpCle(e.target.value)} /></Form.Group>
                     <Button type="submit" size="sm" className="btn-facette" disabled={occupe}>Ajouter une clé d’accès</Button>
