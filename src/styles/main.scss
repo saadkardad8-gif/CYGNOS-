@@ -575,6 +575,13 @@ button.membre-clic { border: 0; width: 100%; text-align: left; color: inherit; f
 }
 // Effets coupés par le visiteur : plus de point lumineux, plus de titres qui suivent le pointeur, plus de pluie de code.
 html[data-effets='off'] { .curseur-cyber, .pluie-code { display: none !important; } .titre-mouvant, .pied-texte-mouvant { translate: none; transition: none; } }
+// Arrivée sur une section après un clic dans le menu : le titre et les blocs se posent doucement, un trait vert se dessine.
+.sec.arrivee { .tete { position: relative; &::after { content: ''; position: absolute; left: 0; bottom: -22px; height: 2px; width: 140px; background: $lime; transform-origin: left; transform: scaleX(0); animation: arrivee-trait 2.2s cubic-bezier(0.22, 0.61, 0.36, 1) forwards; } }
+  > .container > *, > .container-fluid > * { animation: arrivee-bloc 1.4s cubic-bezier(0.22, 0.61, 0.36, 1) both; }
+  > .container > :nth-child(2) { animation-delay: 0.15s; } > .container > :nth-child(3) { animation-delay: 0.3s; } > .container > :nth-child(n + 4) { animation-delay: 0.4s; } }
+@keyframes arrivee-bloc { from { opacity: 0.25; transform: translateY(22px); } to { opacity: 1; transform: none; } }
+@keyframes arrivee-trait { 0% { transform: scaleX(0); opacity: 1; } 55% { transform: scaleX(1); opacity: 1; } 100% { transform: scaleX(1); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .sec.arrivee .tete::after, .sec.arrivee > .container > * { animation: none; } }
 // Détails : sélection verte, barre de lecture, retour en haut, bouton « Copier », mode hacker (code Konami).
 ::selection { background: rgba(148, 225, 65, 0.85); color: #06120a; }
 .barre-lecture { position: fixed; top: 0; left: 0; right: 0; height: 3px; z-index: 1045; pointer-events: none; div { height: 100%; background: linear-gradient(90deg, $lime, #d8ffb0); transform: scaleX(0); transform-origin: left; will-change: transform; } }

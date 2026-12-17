@@ -95,3 +95,7 @@ Une pluie de code très discrète et le point lumineux du curseur sont actifs pa
 - **Statut du Cyber Lab** : `StatutLab.tsx`, horaires dans `HORAIRES_LAB` (`src/lib/data.ts`, heure du Maroc).
 - **Barre de lecture, bouton retour en haut, message dans la console, code Konami** : `DetailsSite.tsx`. Code Konami : ↑ ↑ ↓ ↓ ← → ← → B A (Échap pour sortir du mode hacker).
 - **Bouton « Copier »** à côté de l'e-mail dans la fiche d'un membre, et sélection de texte en vert.
+
+## Défilement au ralenti
+
+`DefilementDoux.tsx` : un clic sur un lien d'ancre (menu, pied de page, boutons) fait défiler la page lentement (1,2 à 2,6 s selon la distance, départ et arrivée très doux), puis le titre de la section se pose et un trait vert se dessine. Pour changer la vitesse, modifier `duree` dans ce fichier. Désactivé si le visiteur a demandé moins d'animations ; la molette, le toucher ou le clavier interrompent le défilement.
