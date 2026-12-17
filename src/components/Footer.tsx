@@ -1,6 +1,8 @@
 import Image from 'next/image';
 import { Col, Container, Row } from 'react-bootstrap';
 import PartagerSite from './PartagerSite';
+import PartagerStory from './PartagerStory';
+import { INSTAGRAM_CLUB } from '@/lib/data';
 
 export default function PiedDePage() {
   const annee = new Date().getFullYear();
@@ -49,6 +51,8 @@ export default function PiedDePage() {
           <nav className="pied-bas-liens" aria-label="Informations">
             <a href="#accueil">Retour en haut</a>
             <PartagerSite />
+            <PartagerStory />
+            <a href={`https://www.instagram.com/${INSTAGRAM_CLUB}/`} target="_blank" rel="noopener noreferrer">Instagram</a>
           </nav>
           <span className="pied-charte">Pratiquez la cybersécurité de façon éthique et légale.</span>
           {version && <span className="pied-version">Version {version}</span>}

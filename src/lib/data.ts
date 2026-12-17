@@ -94,3 +94,6 @@ export const WHATSAPP_CLUB = '212615307782';
  *  Valeurs par défaut à ajuster par le bureau : modifier ce tableau suffit, le statut du site suit. */
 export const FUSEAU_LAB = 'Africa/Casablanca';
 export const HORAIRES_LAB: ([number, number] | null)[] = [null, [9, 18], [9, 18], [9, 18], [9, 18], [9, 18], null];
+
+/** Compte Instagram affiché sur l'image de story et dans le pied de page. */
+export const INSTAGRAM_CLUB = 'Sa3doooch1ia';

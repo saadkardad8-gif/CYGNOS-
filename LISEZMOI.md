@@ -114,3 +114,7 @@ Un appareil réglé sur « réduire les animations » (fréquent sur téléphone
 ## Micro-détails
 
 - **Salutation** dans le terminal de l'accueil (selon l'heure du visiteur), **yeux du loup** qui s'embrasent au survol du logo, **effet d'appui** sur les boutons, **flèche ↗** sur les liens qui ouvrent un autre site (styles « Micro-détails » de `main.scss`).
+
+## Partager en story
+
+`PartagerStory.tsx` (pied de page) crée dans le navigateur une image 1080 × 1920 (loup, nom du club, adresse du site, compte Instagram `INSTAGRAM_CLUB` dans `src/lib/data.ts`). Sur téléphone, elle s'ouvre dans la feuille de partage (Instagram › Story) ; sur ordinateur, elle est enregistrée. Un lien « Instagram » mène au profil.
