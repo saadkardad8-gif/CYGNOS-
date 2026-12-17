@@ -5,7 +5,7 @@ const CLE = 'cygnos-effets';
 const EVENEMENT = 'cygnos-effets';
 const actifs = () => document.documentElement.dataset.effets !== 'off';
 
-/** Active ou coupe les effets décoratifs (pluie de code, curseur lumineux). Le choix reste dans ce navigateur uniquement. */
+/** Active ou coupe les effets décoratifs (pluie de code, défilement lent, animations de l’accueil). Le choix reste dans ce navigateur uniquement. */
 export default function BoutonEffets({ className = '' }: { className?: string }) {
   const [on, setOn] = useState<boolean | null>(null);
   useEffect(() => {

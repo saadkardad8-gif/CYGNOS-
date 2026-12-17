@@ -87,7 +87,7 @@ Rôles : président et encadrant (tout), chef CTF (événements, actualités, CT
 
 ## Effets visuels
 
-Une pluie de code très discrète et le point lumineux du curseur sont actifs par défaut. Le bouton « Effets » de la barre du haut les coupe ; le choix est mémorisé dans le navigateur du visiteur (`localStorage`, clé `cygnos-effets`). La pluie s'arrête aussi si le visiteur a demandé moins d'animations, si l'onglet est caché, à l'impression, et elle n'apparaît pas dans l'administration. Fichiers : `PluieDeCode.tsx`, `BoutonEffets.tsx`, `CurseurCyber.tsx`.
+Une pluie de code très discrète est active par défaut. Le bouton « Effets » de la barre du haut la coupe ; le choix est mémorisé dans le navigateur du visiteur (`localStorage`, clé `cygnos-effets`). La pluie s'arrête aussi si le visiteur a demandé moins d'animations, si l'onglet est caché, à l'impression, et elle n'apparaît pas dans l'administration. Fichiers : `PluieDeCode.tsx`, `BoutonEffets.tsx`, `CurseurCyber.tsx`.
 
 ## Petits détails (suite)
 

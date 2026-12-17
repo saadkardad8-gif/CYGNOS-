@@ -2,38 +2,12 @@
 
 import { useEffect } from 'react';
 
+/** Titres qui suivent doucement le pointeur (le point lumineux du curseur a été retiré : le curseur normal reste affiché). */
 export default function CurseurCyber() {
   useEffect(() => {
     const media = window.matchMedia('(hover: hover) and (pointer: fine)');
     if (!media.matches) return;
 
-    const curseur = document.createElement('div');
-    curseur.className = 'curseur-cyber';
-    curseur.setAttribute('aria-hidden', 'true');
-    document.body.appendChild(curseur);
-
-    let x = -100;
-    let y = -100;
-    let cibleX = x;
-    let cibleY = y;
-    let animation = 0;
-
-    const suivre = () => {
-      x += (cibleX - x) * 0.22;
-      y += (cibleY - y) * 0.22;
-      curseur.style.transform = `translate3d(${x}px, ${y}px, 0)`;
-      // Arrêt de la boucle quand le point a rejoint le pointeur : plus aucun travail au repos.
-      animation = Math.abs(cibleX - x) + Math.abs(cibleY - y) > 0.3 ? requestAnimationFrame(suivre) : 0;
-    };
-    const deplacer = (event: PointerEvent) => {
-      cibleX = event.clientX;
-      cibleY = event.clientY;
-      curseur.classList.add('visible');
-      if (!animation) animation = requestAnimationFrame(suivre);
-    };
-    const surCible = (event: PointerEvent) => {
-      curseur.classList.toggle('actif', Boolean((event.target as Element | null)?.closest('a, button, input, select, textarea, [role="button"]')));
-    };
     // Titres qui suivent le pointeur : seuls ceux qui sont à l'écran sont traités, une seule fois par image (rAF), lectures de mise en page
     // regroupées avant les écritures (pas de recalcul forcé), et rien n'est réécrit tant que la valeur n'a pas vraiment changé.
     const visibles = new Set<HTMLElement>();
@@ -57,22 +31,12 @@ export default function CurseurCyber() {
       });
     };
     const animerTitres = (event: PointerEvent) => { ptr = { x: event.clientX, y: event.clientY }; if (!attente) attente = requestAnimationFrame(appliquer); };
-    const quitter = () => curseur.classList.remove('visible');
 
-    window.addEventListener('pointermove', deplacer, { passive: true });
     window.addEventListener('pointermove', animerTitres, { passive: true });
-    document.addEventListener('pointerover', surCible);
-    document.addEventListener('pointerout', surCible);
-    document.addEventListener('pointerleave', quitter);
 
     return () => {
-      cancelAnimationFrame(animation); cancelAnimationFrame(attente); obs.disconnect();
-      window.removeEventListener('pointermove', deplacer);
+      cancelAnimationFrame(attente); obs.disconnect();
       window.removeEventListener('pointermove', animerTitres);
-      document.removeEventListener('pointerover', surCible);
-      document.removeEventListener('pointerout', surCible);
-      document.removeEventListener('pointerleave', quitter);
-      curseur.remove();
     };
   }, []);
 
