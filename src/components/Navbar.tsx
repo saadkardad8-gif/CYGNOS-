@@ -3,6 +3,7 @@ import Image from 'next/image';
 import { useEffect, useState } from 'react';
 import { Container, Nav, NavDropdown, Navbar } from 'react-bootstrap';
 import BoutonTheme from './BoutonTheme';
+import BoutonEffets from './BoutonEffets';
 
 const LIENS = [
   ['accueil', 'Accueil'], ['apropos', 'À propos'], ['domaines', 'Nos domaines'], ['evenements', 'Événements'], ['cyberlab', 'Cyber Lab'], ['equipe', 'Notre équipe']
@@ -28,6 +29,7 @@ export default function BarreNavigation() {
           </a>
         </div>
         <div className="d-flex align-items-center gap-2 ms-auto order-xl-last d-xl-none">
+          <BoutonEffets />
           <BoutonTheme />
           <Navbar.Toggle aria-controls="menu-principal" aria-label={ouvert ? 'Fermer le menu' : 'Ouvrir le menu'} />
         </div>
@@ -39,6 +41,7 @@ export default function BarreNavigation() {
             </NavDropdown>
             <Nav.Item className="nav-cta"><Nav.Link href="#rejoindre" className={actif === 'rejoindre' ? 'actif' : ''}>Rejoindre CYGNOS</Nav.Link></Nav.Item>
           </Nav>
+          <BoutonEffets className="d-none d-xl-inline-flex" />
           <BoutonTheme className="d-none d-xl-inline-flex" />
         </Navbar.Collapse>
       </Container>

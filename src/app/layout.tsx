@@ -3,6 +3,7 @@ import localFont from 'next/font/local';
 import '@/styles/main.scss';
 import { ToastProvider } from '@/components/ToastProvider';
 import CurseurCyber from '@/components/CurseurCyber';
+import PluieDeCode from '@/components/PluieDeCode';
 import EnregistrerHorsLigne from '@/components/EnregistrerHorsLigne';
 import SansWifi from '@/components/SansWifi';
 import { SITE_URL } from '@/lib/data';
@@ -42,12 +43,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="fr" data-bs-theme="dark" suppressHydrationWarning className={`${titre.variable} ${corps.variable} ${mono.variable}`}>
       <head>
         {/* Applique le thème clair choisi avant l'affichage, pour éviter un flash sombre. */}
-        <script dangerouslySetInnerHTML={{ __html: "try{if(localStorage.getItem('cygnos-theme')==='light')document.documentElement.dataset.theme='light'}catch(e){}if(location.pathname==='/')document.documentElement.setAttribute('data-chargement','1');" }} />
+        <script dangerouslySetInnerHTML={{ __html: "try{if(localStorage.getItem('cygnos-theme')==='light')document.documentElement.dataset.theme='light';if(localStorage.getItem('cygnos-effets')==='off')document.documentElement.dataset.effets='off'}catch(e){}if(location.pathname==='/')document.documentElement.setAttribute('data-chargement','1');" }} />
       </head>
       <body suppressHydrationWarning>
         <a className="passer-au-contenu" href="#contenu">Aller au contenu principal</a>
         <ToastProvider>
           {children}
+          <PluieDeCode />
           <CurseurCyber />
           <EnregistrerHorsLigne />
           <SansWifi />

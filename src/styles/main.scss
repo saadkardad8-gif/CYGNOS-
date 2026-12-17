@@ -571,8 +571,16 @@ button.membre-clic { border: 0; width: 100%; text-align: left; color: inherit; f
 .titre-mouvant { translate: var(--mvt-x, 0) var(--mvt-y, 0); font-variation-settings: 'wght' var(--mvt-poids, 800); transition: translate 120ms ease-out, font-variation-settings 120ms ease-out; }
 .pied-texte-mouvant { translate: var(--mvt-x, 0) var(--mvt-y, 0); font-weight: var(--mvt-poids, 500); transition: translate 120ms ease-out, font-weight 120ms ease-out; }
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  html, body, a, button, input, select, textarea, [role='button'] { cursor: none !important; }
+  html:not([data-effets='off']) { &, body, a, button, input, select, textarea, [role='button'] { cursor: none !important; } }
 }
+// Effets coupés par le visiteur : plus de point lumineux, plus de titres qui suivent le pointeur, plus de pluie de code.
+html[data-effets='off'] { .curseur-cyber, .pluie-code { display: none !important; } .titre-mouvant, .pied-texte-mouvant { translate: none; transition: none; } }
+// Bouton « Effets » : atténué quand les effets sont coupés.
+.bouton-effets[aria-pressed='false'] { opacity: 0.55; }
+// Pluie de code : très discrète, derrière le texte lisible, jamais cliquable, absente à l'impression.
+.pluie-code { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; opacity: 0.1; }
+html[data-theme='light'] .pluie-code { opacity: 0.07; filter: brightness(0.55); }
+@media print { .pluie-code, .curseur-cyber { display: none !important; } }
 @media (max-width: 991.98px) {
   .bo-corps { grid-template-columns: 1fr; }
   .bo-nav { display: flex; flex-direction: row !important; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--cy-trait-2); padding: 0; flex-wrap: nowrap;

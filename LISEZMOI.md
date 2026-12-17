@@ -84,3 +84,7 @@ Rôles : président et encadrant (tout), chef CTF (événements, actualités, CT
 - Bandeau d'annonce : administration, onglet « Bandeau d'annonce » (droit « actualités »). Stocké dans la table `meta` (clé `annonce`).
 - Boutons WhatsApp sur chaque actualité et événement : partager, ou écrire au club. Numéro : `WHATSAPP_CLUB` dans `src/lib/data.ts`.
 - Page 404 « Accès refusé ».
+
+## Effets visuels
+
+Une pluie de code très discrète et le point lumineux du curseur sont actifs par défaut. Le bouton « Effets » de la barre du haut les coupe ; le choix est mémorisé dans le navigateur du visiteur (`localStorage`, clé `cygnos-effets`). La pluie s'arrête aussi si le visiteur a demandé moins d'animations, si l'onglet est caché, à l'impression, et elle n'apparaît pas dans l'administration. Fichiers : `PluieDeCode.tsx`, `BoutonEffets.tsx`, `CurseurCyber.tsx`.
