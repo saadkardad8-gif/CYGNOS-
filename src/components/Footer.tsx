@@ -3,6 +3,8 @@ import { Col, Container, Row } from 'react-bootstrap';
 
 export default function PiedDePage() {
   const annee = new Date().getFullYear();
+  // Numéro de la version en ligne (Railway le fournit) : permet de vérifier qu'une mise à jour est bien arrivée.
+  const version = (process.env.RAILWAY_GIT_COMMIT_SHA ?? '').slice(0, 7);
   return (
     <footer className="pied">
       <Container>
@@ -47,6 +49,7 @@ export default function PiedDePage() {
             <a href="#accueil">Retour en haut</a>
           </nav>
           <span className="pied-charte">Pratiquez la cybersécurité de façon éthique et légale.</span>
+          {version && <span className="pied-version">Version {version}</span>}
         </div>
         </Container>
     </footer>

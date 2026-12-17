@@ -583,6 +583,8 @@ html[data-effets='off'] .sec.arrivee { .tete::after, > .container > * { animatio
 .calque-hacker { display: none; position: fixed; inset: 0; z-index: 9990; pointer-events: none; background: #19ff4a; mix-blend-mode: multiply; }
 html[data-hacker] { .calque-hacker { display: block; } body, button, input, textarea, select { font-family: var(--font-mono) !important; } .pluie-code { opacity: 0.4; } }
 @media print { .barre-lecture, .retour-haut, .calque-hacker { display: none !important; } }
+// Version en ligne, discrète, dans le pied de page.
+.pied-version { font: 400 0.72rem/1 var(--font-mono); color: var(--cy-brume); opacity: 0.7; }
 // Statut du Cyber Lab : pastille verte (ouvert) ou ambre (fermé).
 .statut-lab { display: inline-flex; align-items: center; gap: 10px; margin: 14px 0 0; padding: 6px 14px; border: 1px solid var(--cy-bord-fort); font-size: 0.88rem; font-weight: 600; min-height: 34px;
   i { width: 9px; height: 9px; border-radius: 50%; background: $ambre; flex: none; }
