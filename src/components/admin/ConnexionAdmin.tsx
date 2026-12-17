@@ -2,8 +2,10 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Alert, Button, Form } from 'react-bootstrap';
+import { browserSupportsWebAuthn, startAuthentication } from '@simplewebauthn/browser';
+import type { PublicKeyCredentialRequestOptionsJSON } from '@simplewebauthn/browser';
 import type { Membre } from '@/lib/db';
 import { appel } from '@/lib/client';
 import { emailBureauValide } from '@/lib/data';
@@ -23,6 +25,22 @@ export default function ConnexionAdmin({ configure, individuel, equipe = [] }: {
   const [confirmation, setConfirmation] = useState('');
   const [erreur, setErreur] = useState('');
   const [envoi, setEnvoi] = useState(false);
+  const [cleDisponible, setCleDisponible] = useState(false);
+  useEffect(() => { setCleDisponible(browserSupportsWebAuthn()); }, []);
+
+  /** Connexion avec une clé d'accès : l'appareil demande l'empreinte, le visage ou le code PIN, sans mot de passe. */
+  const connecterAvecCle = async () => {
+    setErreur(''); setEnvoi(true);
+    const debut = await appel<{ options: PublicKeyCredentialRequestOptionsJSON; defiId: string }>('/api/admin/connexion-cle', 'POST', { action: 'options' });
+    if (!debut.ok) { setEnvoi(false); return setErreur(debut.data.erreur ?? 'Connexion par clé d’accès impossible.'); }
+    let preuve;
+    try { preuve = await startAuthentication({ optionsJSON: debut.data.options }); }
+    catch { setEnvoi(false); return setErreur('Clé d’accès non utilisée. Réessayez, ou connectez-vous avec votre mot de passe.'); }
+    const fin = await appel('/api/admin/connexion-cle', 'POST', { action: 'verifier', defiId: debut.data.defiId, reponse: preuve, souvenir });
+    setEnvoi(false);
+    if (fin.ok) { routeur.refresh(); return; }
+    setErreur(fin.data.erreur ?? 'Connexion par clé d’accès impossible.');
+  };
 
   const liste = equipe;
   const membreChoisi = membreId || liste[0]?.id || '';
@@ -110,6 +128,12 @@ export default function ConnexionAdmin({ configure, individuel, equipe = [] }: {
                   <Button type="submit" className="btn-facette" disabled={envoi}>{envoi ? 'Connexion…' : 'Se connecter'}</Button>
                   <Link className="btn btn-ligne" href="/">Retour au site</Link>
                 </div>
+                {cleDisponible && (
+                  <div className="mt-3">
+                    <Button type="button" variant="ligne" onClick={() => void connecterAvecCle()} disabled={envoi}>Se connecter avec Face ID / une clé d’accès</Button>
+                    <Form.Text className="text-brume d-block mt-1">Face ID, empreinte ou code PIN de cet appareil, sans mot de passe.</Form.Text>
+                  </div>
+                )}
               </>
             )}
           </>

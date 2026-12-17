@@ -118,3 +118,11 @@ Un appareil réglé sur « réduire les animations » (fréquent sur téléphone
 ## Partager en story
 
 `PartagerStory.tsx` (pied de page) crée dans le navigateur une image 1080 × 1920 (loup, nom du club, adresse du site, compte Instagram `INSTAGRAM_CLUB` dans `src/lib/data.ts`). Sur téléphone, elle s'ouvre dans la feuille de partage (Instagram › Story) ; sur ordinateur, elle est enregistrée. Un lien « Instagram » mène au profil.
+
+## Face ID et clés d'accès (passkeys)
+
+- **Ajouter** : Administration → Mon compte → « Face ID et clés d'accès » (la double authentification doit être activée ; le mot de passe est redemandé). Sur iPhone, Safari propose Face ID et enregistre la clé dans le trousseau iCloud.
+- **Se connecter** : bouton « Se connecter avec Face ID / une clé d'accès » sur la page de connexion, sans mot de passe ni code. Le mot de passe + code reste la solution de secours.
+- Seule la clé **publique** est stockée (table `cles_acces`). Défis à usage unique de 5 minutes, vérification utilisateur obligatoire, compteur anti-clonage, 10 clés au plus par compte.
+- Une clé d'accès est liée au **nom de domaine** défini par `SITE_URL` (ou `WEBAUTHN_ORIGIN` / `WEBAUTHN_RP_ID`) : si le site change de domaine, il faut la recréer.
+- Réinitialiser la 2FA d'un compte (Comptes du bureau) supprime aussi ses clés.
