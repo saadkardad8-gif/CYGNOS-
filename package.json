@@ -14,8 +14,6 @@
     "db:verifier": "node scripts/base-verifier.mjs"
   },
   "dependencies": {
-    "@simplewebauthn/browser": "^14.0.0",
-    "@simplewebauthn/server": "^14.1.0",
     "better-sqlite3": "^11.10.0",
     "bootstrap": "^5.3.9",
     "next": "^16.5.0",
@@ -39,6 +37,6 @@
     "typescript": "^5.9.3"
   },
   "engines": {
-    "node": ">=22"
+    "node": ">=20.9.0"
   }
 }

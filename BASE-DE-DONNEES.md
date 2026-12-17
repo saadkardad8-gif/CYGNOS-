@@ -66,8 +66,6 @@ Le journal enregistre : connexions réussies, refusées et bloquées, création 
 | `ADMIN_EMPREINTE_PRESIDENT`, `ADMIN_EMPREINTE_WEBMASTER` | Empreinte du mot de passe du président et du webmaster, calculée par chacun avec `npm run empreinte`. Le compte est créé automatiquement à la première connexion ; le mot de passe n'est jamais communiqué. |
 | `ALERTE_TELEGRAM_TOKEN`, `ALERTE_TELEGRAM_CHAT` | Facultatif. Un bot Telegram qui prévient le webmaster : connexions admin, blocages, codes 2FA refusés, accès refusés, sauvegardes, suppressions. Aucun message ne contient d'adresse IP ni de donnée de candidature. |
 | `ALERTE_WEBHOOK_URL` | Facultatif. Même chose avec un webhook Discord ou Slack. |
-| `SITE_URL` | Facultatif. Adresse publique du site, par exemple `https://cygnos.isga.ma` une fois le nom de domaine acheté. Elle sert aussi aux clés d'accès : une clé d'accès est liée au nom de domaine et doit être recréée si le domaine change. |
-| `WEBAUTHN_ORIGIN`, `WEBAUTHN_RP_ID` | Facultatif, pour le développement local seulement (par exemple `http://localhost:3000`). Sinon les clés d'accès utilisent `SITE_URL`. |
 
 > **Sauvegardez `DATA_KEY` à part** (gestionnaire de mots de passe, clé USB). Si elle est perdue, les candidatures sont **définitivement illisibles**. Ne la mettez jamais dans git, ni dans `.env.example`, ni dans un message.
 
@@ -105,14 +103,3 @@ Une base de version 2 est migrée automatiquement vers la version 3 au premier l
 - Le chiffrement protège contre le vol du **fichier de base** seul. Si quelqu'un obtient aussi `.env.local`, il peut tout déchiffrer. Gardez les deux séparés.
 - Le campus, la filière, l'année et le niveau ne sont pas chiffrés (ils servent aux statistiques).
 - Pour protéger aussi le disque, activez BitLocker sur Windows.
-
-## Clés d'accès (passkeys)
-
-Dans « Mon compte », un membre qui a activé la double authentification peut ajouter une clé d'accès (empreinte, visage ou code PIN de son appareil, jusqu'à 10 par compte). Il se connecte ensuite avec le bouton « Se connecter avec une clé d'accès », sans mot de passe ni code : la clé prouve déjà les deux.
-
-- Seule la clé **publique** est conservée (table `cles_acces`), avec un compteur de signatures qui détecte une clé clonée. La clé privée ne quitte jamais l'appareil.
-- Ajouter ou supprimer une clé demande le mot de passe, pour qu'une session volée ne puisse pas installer de clé « porte dérobée ».
-- La vérification de l'empreinte, du visage ou du PIN est obligatoire (`userVerification: required`). Les défis (table `defis_webauthn`) durent 5 minutes et ne servent qu'une fois.
-- Le mot de passe et le code de double authentification restent la solution de secours.
-- Quand un président ou l'encadrant réinitialise la double authentification d'un compte, ses clés d'accès sont supprimées aussi.
-- Node 22 ou plus est requis (bibliothèque `@simplewebauthn/server`).

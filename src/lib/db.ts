@@ -145,22 +145,9 @@ const SCHEMA = `
     PRIMARY KEY (compte_id, empreinte)
   ) WITHOUT ROWID;
   CREATE UNIQUE INDEX IF NOT EXISTS idx_comptes_admin_email ON comptes_admin(email COLLATE NOCASE) WHERE email <> '';
-  /* Clés d'accès (passkeys, WebAuthn) : seule la clé PUBLIQUE est conservée, la clé privée ne quitte jamais l'appareil du membre. */
-  CREATE TABLE IF NOT EXISTS cles_acces (
-    id TEXT PRIMARY KEY,                                    /* identifiant de la clé (base64url) */
-    compte_id TEXT NOT NULL REFERENCES comptes_admin(id) ON DELETE CASCADE,
-    cle_publique TEXT NOT NULL,                             /* base64url */
-    compteur INTEGER NOT NULL DEFAULT 0,                    /* compteur de signatures : un compteur qui recule trahit une clé clonée */
-    transports TEXT NOT NULL DEFAULT '',
-    nom TEXT NOT NULL,
-    cree_le TEXT NOT NULL,
-    dernier_usage TEXT NOT NULL DEFAULT ''
-  );
-  CREATE INDEX IF NOT EXISTS idx_cles_acces_compte ON cles_acces (compte_id);
-  /* Défis WebAuthn : valables 5 minutes et une seule fois (supprimés dès qu'ils servent). */
-  CREATE TABLE IF NOT EXISTS defis_webauthn (
-    id TEXT PRIMARY KEY, defi TEXT NOT NULL, objet TEXT NOT NULL, compte_id TEXT NOT NULL DEFAULT '', expire INTEGER NOT NULL
-  );
+  /* Les clés d'accès (passkeys) ont été retirées du site : leurs tables sont supprimées, avec les clés publiques qu'elles contenaient. */
+  DROP TABLE IF EXISTS cles_acces;
+  DROP TABLE IF EXISTS defis_webauthn;
 
   /* Journal de sécurité : ajout seul, chaque ligne est signée (HMAC) et chaînée à la précédente. */
   CREATE TABLE IF NOT EXISTS journal_audit (
@@ -939,56 +926,6 @@ export const consommerCodeSecours = (id: string, empreinte: string) =>
   db().prepare('DELETE FROM codes_secours WHERE compte_id = ? AND empreinte = ?').run(id, empreinte).changes > 0;
 export const compterCodesSecours = (id: string) =>
   (db().prepare('SELECT COUNT(*) AS n FROM codes_secours WHERE compte_id = ?').get(id) as { n: number }).n;
-
-/* ---------- Clés d'accès (passkeys) ---------- */
-export type CleAcces = { id: string; nom: string; creeLe: string; dernierUsage: string };
-export type CleAccesComplete = CleAcces & { compteId: string; clePublique: string; compteur: number; transports: string[] };
-export const MAX_CLES_ACCES = 10;
-export const listerClesAcces = (compteId: string): CleAcces[] =>
-  db().prepare('SELECT id, nom, cree_le AS creeLe, dernier_usage AS dernierUsage FROM cles_acces WHERE compte_id = ? ORDER BY cree_le').all(compteId) as CleAcces[];
-export const compterClesAcces = (compteId: string) =>
-  (db().prepare('SELECT COUNT(*) AS n FROM cles_acces WHERE compte_id = ?').get(compteId) as { n: number }).n;
-export function lireCleAcces(id: string): CleAccesComplete | undefined {
-  const l = db().prepare('SELECT id, compte_id AS compteId, cle_publique AS clePublique, compteur, transports, nom, cree_le AS creeLe, dernier_usage AS dernierUsage FROM cles_acces WHERE id = ?').get(id) as
-    (Omit<CleAccesComplete, 'transports'> & { transports: string }) | undefined;
-  return l && { ...l, transports: l.transports ? l.transports.split(',') : [] };
-}
-export const identifiantsClesAcces = (compteId: string): { id: string; transports: string[] }[] =>
-  (db().prepare('SELECT id, transports FROM cles_acces WHERE compte_id = ?').all(compteId) as { id: string; transports: string }[]).map(l => ({ id: l.id, transports: l.transports ? l.transports.split(',') : [] }));
-/** Ajoute une clé, sauf si le compte en a déjà trop ou si la clé existe déjà. */
-export function ajouterCleAcces(c: { id: string; compteId: string; clePublique: string; compteur: number; transports: string[]; nom: string }): 'ok' | 'trop' | 'doublon' {
-  return db().transaction(() => {
-    if (compterClesAcces(c.compteId) >= MAX_CLES_ACCES) return 'trop' as const;
-    if (db().prepare('SELECT 1 FROM cles_acces WHERE id = ?').get(c.id)) return 'doublon' as const;
-    db().prepare('INSERT INTO cles_acces (id, compte_id, cle_publique, compteur, transports, nom, cree_le) VALUES (?,?,?,?,?,?,?)')
-      .run(c.id, c.compteId, c.clePublique, c.compteur, c.transports.join(','), c.nom, new Date().toISOString());
-    return 'ok' as const;
-  })();
-}
-export const noterUsageCleAcces = (id: string, compteur: number) =>
-  db().prepare('UPDATE cles_acces SET compteur = ?, dernier_usage = ? WHERE id = ?').run(compteur, new Date().toISOString(), id).changes > 0;
-export const supprimerCleAcces = (compteId: string, id: string) =>
-  db().prepare('DELETE FROM cles_acces WHERE id = ? AND compte_id = ?').run(id, compteId).changes > 0;
-export const supprimerClesAcces = (compteId: string) => db().prepare('DELETE FROM cles_acces WHERE compte_id = ?').run(compteId).changes;
-const VALIDITE_DEFI_MS = 5 * 60 * 1000;
-/** Enregistre un défi à usage unique et renvoie son identifiant. Les défis périmés sont effacés au passage. */
-export function creerDefiWebauthn(objet: 'enregistrement' | 'connexion', defi: string, compteId = ''): string {
-  const id = randomUUID();
-  db().transaction(() => {
-    db().prepare('DELETE FROM defis_webauthn WHERE expire < ?').run(Date.now());
-    db().prepare('INSERT INTO defis_webauthn (id, defi, objet, compte_id, expire) VALUES (?,?,?,?,?)').run(id, defi, objet, compteId, Date.now() + VALIDITE_DEFI_MS);
-  })();
-  return id;
-}
-/** Lit ET supprime le défi : un défi ne sert jamais deux fois. Renvoie null s'il est inconnu, périmé ou destiné à un autre usage. */
-export function consommerDefiWebauthn(id: string, objet: 'enregistrement' | 'connexion'): { defi: string; compteId: string } | null {
-  return db().transaction(() => {
-    const l = db().prepare('SELECT defi, objet, compte_id AS compteId, expire FROM defis_webauthn WHERE id = ?').get(id) as { defi: string; objet: string; compteId: string; expire: number } | undefined;
-    if (!l) return null;
-    db().prepare('DELETE FROM defis_webauthn WHERE id = ?').run(id);
-    return l.objet === objet && l.expire >= Date.now() ? { defi: l.defi, compteId: l.compteId } : null;
-  })();
-}
 
 /* ---------- Actualités ---------- */
 type LigneActu = { id: string; titre: string; contenu: string; publie: number; creeLe: string; auteur: string };
