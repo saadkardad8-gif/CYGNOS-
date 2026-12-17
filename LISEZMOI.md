@@ -103,3 +103,10 @@ Une pluie de code très discrète est active par défaut. Le bouton « Effets »
 ## Effets et appareils « moins d'animations »
 
 Un appareil réglé sur « réduire les animations » (fréquent sur téléphone, ou Windows avec les effets coupés) reçoit les effets coupés par défaut. Un message l'explique une fois, et le bouton « Effets » les active : ce choix est mémorisé (`cygnos-effets` = `on`) et prime sur le réglage de l'appareil. L'état se lit sur `<html data-effets="on|off">`.
+
+## Autres détails
+
+- **Astuce cyber du jour** : `AstuceDuJour.tsx`, textes dans `src/lib/astuces.ts` (une astuce par jour, la même pour tous, changement à minuit heure du Maroc). Ajouter une astuce = ajouter une ligne au tableau.
+- **Décompte des événements** (« Dans 5 jours », « Demain », « Terminé ») dans `Evenements.tsx`.
+- **Partager le site** (pied de page) : feuille de partage du téléphone, ou copie du lien sur ordinateur.
+- **Numéro de version** en bas de page (fourni par Railway) pour vérifier les mises à jour.

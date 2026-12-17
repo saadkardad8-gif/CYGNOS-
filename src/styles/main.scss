@@ -585,6 +585,12 @@ html[data-hacker] { .calque-hacker { display: block; } body, button, input, text
 @media print { .barre-lecture, .retour-haut, .calque-hacker { display: none !important; } }
 // Version en ligne, discrète, dans le pied de page.
 .pied-version { font: 400 0.72rem/1 var(--font-mono); color: var(--cy-brume); opacity: 0.7; }
+// Astuce du jour, décompte des événements, bouton « Partager le site ».
+.astuce-jour { padding: 34px 0; background: var(--cy-ardoise); border-block: 1px solid var(--cy-bord);
+  .astuce-etiquette { margin: 0 0 10px; font: 600 0.82rem/1 var(--font-mono); color: var(--cy-vert-t); span { margin-left: 10px; color: var(--cy-brume); font-weight: 400; } }
+  h3 { margin: 0 0 8px; font: 700 1.25rem/1.3 var(--font-titre); max-width: 46ch; text-transform: none; letter-spacing: 0; } p:last-child { margin: 0; max-width: 62ch; color: var(--cy-brume); } }
+.evt-decompte { display: block; margin-top: 4px; font-style: normal; font-size: 0.8rem; font-weight: 700; color: var(--cy-vert-vif-t); &.passe { color: var(--cy-brume); font-weight: 400; } }
+.pied-partage { background: none; border: 0; padding: 0; color: inherit; font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; &:hover, &:focus-visible { color: $lime; } }
 // Statut du Cyber Lab : pastille verte (ouvert) ou ambre (fermé).
 .statut-lab { display: inline-flex; align-items: center; gap: 10px; margin: 14px 0 0; padding: 6px 14px; border: 1px solid var(--cy-bord-fort); font-size: 0.88rem; font-weight: 600; min-height: 34px;
   i { width: 9px; height: 9px; border-radius: 50%; background: $ambre; flex: none; }

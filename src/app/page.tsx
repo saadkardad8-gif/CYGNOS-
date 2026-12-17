@@ -11,6 +11,7 @@ import Ressources from '@/components/Ressources';
 import CyberLab from '@/components/CyberLab';
 import Equipe from '@/components/Equipe';
 import Candidature from '@/components/JoinForm';
+import AstuceDuJour from '@/components/AstuceDuJour';
 import PiedDePage from '@/components/Footer';
 import Inclinaison from '@/components/Inclinaison';
 import CompteurVisite from '@/components/CompteurVisite';
@@ -58,6 +59,7 @@ export default function Accueil() {
         <Quiz />
         <Ressources ressources={ressources} />
         <CyberLab />
+        <AstuceDuJour />
         <Equipe equipe={listerEquipe()} />
         <Candidature questions={listerQuestionsFaq()} />
       </main>

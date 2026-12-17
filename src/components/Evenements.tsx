@@ -8,6 +8,16 @@ import { aujourdhuiMaroc } from '@/lib/dates';
 import { appel } from '@/lib/client';
 import PartageWhatsApp from './PartageWhatsApp';
 
+/** « Aujourd'hui », « Demain », « Dans 5 jours » ou « Terminé », d'après la date du jour au Maroc. */
+const decompte = (iso: string, aujourdhui: string) => {
+  const n = Math.round((Date.parse(iso + 'T00:00:00Z') - Date.parse(aujourdhui + 'T00:00:00Z')) / 86400000);
+  if (isNaN(n)) return '';
+  if (n < 0) return 'Terminé';
+  if (n === 0) return 'Aujourd’hui';
+  if (n === 1) return 'Demain';
+  return `Dans ${n} jours`;
+};
+
 const dateFr = (iso: string) => {
   const d = new Date(iso + 'T00:00:00Z');
   return isNaN(d.getTime()) ? '' : d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
@@ -98,7 +108,7 @@ export default function Evenements({ evenements }: { evenements: EvenementListe[
             const inscriptionsOuvertes = e.places > 0 && !(e.date && e.date < aujourdhui);
             return (
               <li className="evt" key={e.id}>
-                <div className={`evt-date${d ? '' : ' tbd'}`}>{d || 'Date à confirmer'}{e.lieu && <small>{e.lieu}</small>}</div>
+                <div className={`evt-date${d ? '' : ' tbd'}`}>{d || 'Date à confirmer'}{e.date && <em className={`evt-decompte${e.date < aujourdhui ? ' passe' : ''}`}>{decompte(e.date, aujourdhui)}</em>}{e.lieu && <small>{e.lieu}</small>}</div>
                 <div><h3>{e.titre}</h3>{e.description && <p>{e.description}</p>}{e.date && <a className="evt-ics" href={`/api/evenements/${e.id}/calendrier`} download>Ajouter à mon calendrier (.ics)</a>}{inscriptionsOuvertes && <Inscription e={e} />}<PartageWhatsApp titre={e.titre} resume={e.description} ancre="evenements" genre="événement" /></div>
                 <span className="tag">{e.type}</span>
               </li>

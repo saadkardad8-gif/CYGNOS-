@@ -1,5 +1,6 @@
 import Image from 'next/image';
 import { Col, Container, Row } from 'react-bootstrap';
+import PartagerSite from './PartagerSite';
 
 export default function PiedDePage() {
   const annee = new Date().getFullYear();
@@ -47,6 +48,7 @@ export default function PiedDePage() {
           <span>© {annee} CYGNOS – Club de cybersécurité de l’ISGA. Tous droits réservés.</span>
           <nav className="pied-bas-liens" aria-label="Informations">
             <a href="#accueil">Retour en haut</a>
+            <PartagerSite />
           </nav>
           <span className="pied-charte">Pratiquez la cybersécurité de façon éthique et légale.</span>
           {version && <span className="pied-version">Version {version}</span>}
