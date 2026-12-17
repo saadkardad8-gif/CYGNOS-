@@ -2,14 +2,13 @@
 import Image from 'next/image';
 import { useEffect } from 'react';
 
-/** Écran de démarrage : le loup aux yeux qui s'allument, une seule fois par visite et seulement sur l'accueil.
+/** Écran de démarrage : le loup aux yeux qui s'allument, à chaque ouverture de l'accueil (page complète, pas les changements de section).
  *  Le script du <head> (layout) décide avant l'affichage ; ici on le retire après 1,5 s. Une animation CSS le retire aussi si JavaScript échoue. */
 export default function ChargementLoup() {
   useEffect(() => {
     const racine = document.documentElement;
     if (!racine.hasAttribute('data-chargement')) return;
-    try { sessionStorage.setItem('cygnos-loup-vu', '1'); } catch { /* stockage indisponible */ }
-    const t = setTimeout(() => racine.removeAttribute('data-chargement'), 1500);
+    const t = setTimeout(() => racine.removeAttribute('data-chargement'), 1400);
     return () => clearTimeout(t);
   }, []);
   return (
