@@ -88,3 +88,10 @@ Rôles : président et encadrant (tout), chef CTF (événements, actualités, CT
 ## Effets visuels
 
 Une pluie de code très discrète et le point lumineux du curseur sont actifs par défaut. Le bouton « Effets » de la barre du haut les coupe ; le choix est mémorisé dans le navigateur du visiteur (`localStorage`, clé `cygnos-effets`). La pluie s'arrête aussi si le visiteur a demandé moins d'animations, si l'onglet est caché, à l'impression, et elle n'apparaît pas dans l'administration. Fichiers : `PluieDeCode.tsx`, `BoutonEffets.tsx`, `CurseurCyber.tsx`.
+
+## Petits détails (suite)
+
+- **Titre d'onglet vivant** : `TitreOnglet.tsx`.
+- **Statut du Cyber Lab** : `StatutLab.tsx`, horaires dans `HORAIRES_LAB` (`src/lib/data.ts`, heure du Maroc).
+- **Barre de lecture, bouton retour en haut, message dans la console, code Konami** : `DetailsSite.tsx`. Code Konami : ↑ ↑ ↓ ↓ ← → ← → B A (Échap pour sortir du mode hacker).
+- **Bouton « Copier »** à côté de l'e-mail dans la fiche d'un membre, et sélection de texte en vert.

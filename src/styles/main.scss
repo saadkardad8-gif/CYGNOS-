@@ -575,6 +575,16 @@ button.membre-clic { border: 0; width: 100%; text-align: left; color: inherit; f
 }
 // Effets coupés par le visiteur : plus de point lumineux, plus de titres qui suivent le pointeur, plus de pluie de code.
 html[data-effets='off'] { .curseur-cyber, .pluie-code { display: none !important; } .titre-mouvant, .pied-texte-mouvant { translate: none; transition: none; } }
+// Détails : sélection verte, barre de lecture, retour en haut, bouton « Copier », mode hacker (code Konami).
+::selection { background: rgba(148, 225, 65, 0.85); color: #06120a; }
+.barre-lecture { position: fixed; top: 0; left: 0; right: 0; height: 3px; z-index: 1045; pointer-events: none; div { height: 100%; background: linear-gradient(90deg, $lime, #d8ffb0); transform: scaleX(0); transform-origin: left; will-change: transform; } }
+.retour-haut { position: fixed; left: 18px; bottom: 18px; z-index: 1040; width: 44px; height: 44px; display: grid; place-items: center; border: 1px solid var(--cy-bord-fort); background: var(--cy-ardoise); color: var(--cy-os); cursor: pointer;
+  opacity: 0; transform: translateY(12px); visibility: hidden; transition: opacity 0.3s ease, transform 0.3s ease, visibility 0.3s, border-color 0.2s, color 0.2s;
+  svg { width: 20px; height: 20px; } &.visible { opacity: 1; transform: none; visibility: visible; } &:hover, &:focus-visible { border-color: $lime; color: $lime; } }
+.btn-copier { margin-left: 8px; padding: 1px 10px; font-size: 0.78rem; background: transparent; color: var(--cy-os); border: 1px solid var(--cy-bord-fort); cursor: pointer; &:hover, &:focus-visible { border-color: $lime; color: $lime; } }
+.calque-hacker { display: none; position: fixed; inset: 0; z-index: 9990; pointer-events: none; background: #19ff4a; mix-blend-mode: multiply; }
+html[data-hacker] { .calque-hacker { display: block; } body, button, input, textarea, select { font-family: var(--font-mono) !important; } .pluie-code { opacity: 0.4; } }
+@media print { .barre-lecture, .retour-haut, .calque-hacker { display: none !important; } }
 // Statut du Cyber Lab : pastille verte (ouvert) ou ambre (fermé).
 .statut-lab { display: inline-flex; align-items: center; gap: 10px; margin: 14px 0 0; padding: 6px 14px; border: 1px solid var(--cy-bord-fort); font-size: 0.88rem; font-weight: 600; min-height: 34px;
   i { width: 9px; height: 9px; border-radius: 50%; background: $ambre; flex: none; }

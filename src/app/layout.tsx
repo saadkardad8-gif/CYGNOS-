@@ -3,6 +3,7 @@ import localFont from 'next/font/local';
 import '@/styles/main.scss';
 import { ToastProvider } from '@/components/ToastProvider';
 import CurseurCyber from '@/components/CurseurCyber';
+import DetailsSite from '@/components/DetailsSite';
 import TitreOnglet from '@/components/TitreOnglet';
 import PluieDeCode from '@/components/PluieDeCode';
 import EnregistrerHorsLigne from '@/components/EnregistrerHorsLigne';
@@ -50,6 +51,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <a className="passer-au-contenu" href="#contenu">Aller au contenu principal</a>
         <ToastProvider>
           {children}
+          <DetailsSite />
           <TitreOnglet />
           <PluieDeCode />
           <CurseurCyber />
