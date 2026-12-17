@@ -78,6 +78,17 @@ function JournalSecurite({ tick = 0 }: { tick?: number }) {
 export default function Parametres({ nombre, recharger, tick = 0 }: { nombre: number; recharger: () => Promise<void>; tick?: number }) {
   const notifier = useToast();
   const [confirmer, setConfirmer] = useState(false);
+  // Rappel de sauvegarde : date de la dernière copie téléchargée (undefined = en cours de lecture, null = jamais).
+  const [derniere, setDerniere] = useState<string | null | undefined>(undefined);
+  const lireDerniere = useCallback(async () => {
+    const r = await appel('/api/admin/sauvegarde?statut=1');
+    if (r.ok) setDerniere((r.data as { derniere: string | null }).derniere);
+  }, []);
+  useEffect(() => { void lireDerniere(); }, [lireDerniere]);
+  const jours = derniere ? Math.floor((Date.now() - Date.parse(derniere)) / 86400000) : null;
+  const rappel = derniere === undefined ? null
+    : derniere === null ? { ancien: true, texte: 'Aucune sauvegarde n’a encore été téléchargée.' }
+    : { ancien: jours! >= 7, texte: `Dernière sauvegarde téléchargée : ${new Date(derniere).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })} (${jours === 0 ? 'aujourd’hui' : `il y a ${jours} jour${jours! > 1 ? 's' : ''}`}).` };
   const purger = async () => {
     setConfirmer(false);
     const r = await appel('/api/admin/candidatures', 'DELETE', { confirmer: true });
@@ -94,8 +105,9 @@ export default function Parametres({ nombre, recharger, tick = 0 }: { nombre: nu
       <div className="bloc h-auto" style={{ maxWidth: 760 }}>
         <h3>Données</h3>
         <p className="text-brume">Les candidatures sont conservées dans une base SQLite, sur le disque du serveur : elles restent en place à chaque mise à jour du site. Les candidatures refusées sont supprimées automatiquement 6 mois après leur refus. Téléchargez régulièrement une sauvegarde.</p>
-        <a className="btn btn-ligne btn-sm me-2" href="/api/admin/sauvegarde" download>Télécharger une sauvegarde complète (JSON)</a>
-        <a className="btn btn-ligne btn-sm" href="/api/admin/sauvegarde-base" download>Télécharger le fichier de la base (.db)</a>
+        {rappel && <p className={rappel.ancien ? 'text-danger' : 'text-brume'} role={rappel.ancien ? 'alert' : undefined}>{rappel.texte}{rappel.ancien && ' Pensez à en télécharger une.'}</p>}
+        <a className="btn btn-ligne btn-sm me-2" href="/api/admin/sauvegarde" download onClick={() => setTimeout(() => void lireDerniere(), 2500)}>Télécharger une sauvegarde complète (JSON)</a>
+        <a className="btn btn-ligne btn-sm" href="/api/admin/sauvegarde-base" download onClick={() => setTimeout(() => void lireDerniere(), 2500)}>Télécharger le fichier de la base (.db)</a>
         <div className="zone-danger">
           <b>Zone sensible</b>
           <p className="text-brume mt-1 mb-3">Supprime toutes les candidatures. Cette action est irréversible.</p>
