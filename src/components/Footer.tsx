@@ -1,6 +1,5 @@
 import Image from 'next/image';
 import { Col, Container, Row } from 'react-bootstrap';
-import PartagerSite from './PartagerSite';
 import PartagerStory from './PartagerStory';
 import { INSTAGRAM_CLUB } from '@/lib/data';
 
@@ -50,7 +49,6 @@ export default function PiedDePage() {
           <span>© {annee} CYGNOS – Club de cybersécurité de l’ISGA. Tous droits réservés.</span>
           <nav className="pied-bas-liens" aria-label="Informations">
             <a href="#accueil">Retour en haut</a>
-            <PartagerSite />
             <PartagerStory />
             <a href={`https://www.instagram.com/${INSTAGRAM_CLUB}/`} target="_blank" rel="noopener noreferrer">Instagram</a>
           </nav>
