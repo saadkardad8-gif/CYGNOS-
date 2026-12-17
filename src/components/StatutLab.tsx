@@ -1,10 +1,10 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { FUSEAU_LAB, HORAIRES_LAB } from '@/lib/data';
+import { FUSEAU_LAB, HORAIRES_LAB, formatHeure } from '@/lib/data';
 
 const JOURS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
 const SEMAINE: Record<string, number> = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
-const h = (n: number) => `${n} h`;
+const h = formatHeure;
 
 /** Heure actuelle au Maroc, quel que soit le fuseau du visiteur. */
 function maintenant() {

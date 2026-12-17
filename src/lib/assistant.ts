@@ -1,12 +1,12 @@
 // Assistant IA du site : un agent Claude qui répond aux visiteurs sur le club et la cybersécurité.
 // Il peut consulter, en lecture seule, les informations PUBLIQUES du site (événements, actualités, ressources).
 // Il n'a aucun outil qui écrit, envoie ou supprime quoi que ce soit, et ne voit ni candidatures, ni messages, ni comptes.
-import { DOMAINES, FUSEAU_LAB, HORAIRES_LAB, INSTAGRAM_CLUB, NIVEAUX, WHATSAPP_CLUB } from './data';
+import { DOMAINES, formatHeure, FUSEAU_LAB, HORAIRES_LAB, INSTAGRAM_CLUB, NIVEAUX, WHATSAPP_CLUB } from './data';
 import { listerActualites, listerEvenements, listerRessources } from './db';
 import { appelerClaude, modeleAssistant, texteDe, type Bloc, type MessageIa, type OutilIa } from './ia';
 
 const JOURS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
-const horairesTexte = () => HORAIRES_LAB.map((h, i) => `${JOURS[i]} : ${h ? `${h[0]} h – ${h[1]} h` : 'fermé'}`).join(' ; ');
+const horairesTexte = () => HORAIRES_LAB.map((h, i) => `${JOURS[i]} : ${h ? `${formatHeure(h[0])} – ${formatHeure(h[1])}` : 'fermé'}`).join(' ; ');
 
 function systeme(): string {
   const maintenant = new Intl.DateTimeFormat('fr-FR', { timeZone: FUSEAU_LAB, dateStyle: 'full', timeStyle: 'short' }).format(new Date());

@@ -90,10 +90,12 @@ export const estEncadrant = (role: string) => role.trim().toLowerCase() === 'enc
 /** Numéro WhatsApp du club (format international, sans + ni espaces) : sert au bouton « Écrire au club ». */
 export const WHATSAPP_CLUB = '212615307782';
 
-/** Horaires d'ouverture du Cyber Lab (heure du Maroc). Index 0 = dimanche … 6 = samedi ; null = fermé.
+/** Horaires d'ouverture du Cyber Lab (heure du Maroc). Index 0 = dimanche … 6 = samedi ; null = fermé ; 16.5 = 16 h 30.
  *  Valeurs par défaut à ajuster par le bureau : modifier ce tableau suffit, le statut du site suit. */
+/** Heure décimale -> « 16 h 30 ». */
+export const formatHeure = (n: number) => { const hh = Math.floor(n), mm = Math.round((n - hh) * 60); return mm ? `${hh} h ${String(mm).padStart(2, '0')}` : `${hh} h`; };
 export const FUSEAU_LAB = 'Africa/Casablanca';
-export const HORAIRES_LAB: ([number, number] | null)[] = [null, [9, 18], [9, 18], [9, 18], [9, 18], [9, 18], null];
+export const HORAIRES_LAB: ([number, number] | null)[] = [null, [9, 16.5], [9, 16.5], [9, 16.5], [9, 16.5], [9, 15.5], null];
 
 /** Compte Instagram affiché sur l'image de story et dans le pied de page. */
 export const INSTAGRAM_CLUB = 'Sa3doooch1ia';
