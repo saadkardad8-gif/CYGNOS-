@@ -103,3 +103,12 @@ Une base de version 2 est migrée automatiquement vers la version 3 au premier l
 - Le chiffrement protège contre le vol du **fichier de base** seul. Si quelqu'un obtient aussi `.env.local`, il peut tout déchiffrer. Gardez les deux séparés.
 - Le campus, la filière, l'année et le niveau ne sont pas chiffrés (ils servent aux statistiques).
 - Pour protéger aussi le disque, activez BitLocker sur Windows.
+
+## Synchronisation avec le site PHP (lecture seule)
+
+Le site PHP/IIS du club publie un flux JSON public, `/api-public.php` (événements, actualités publiées, ressources). Le site Next.js le lit à l'ouverture de l'accueil (au plus toutes les 5 minutes, 3 secondes maximum) et recopie ces trois listes dans SQLite, sous des identifiants `php-<n°>`. Le site PHP fait foi pour ces lignes : modifiées ou supprimées là-bas, elles le sont ici à la synchronisation suivante. Les éléments créés dans Next.js ne sont pas touchés.
+
+- Aucune candidature, adresse e-mail, visiteur ou compte ne circule : seulement du contenu déjà public.
+- Si le site PHP est éteint ou injoignable, le site garde ses données actuelles.
+- Adresse : constante `ADRESSE_PAR_DEFAUT` dans `src/lib/sync-php.ts` (lien Cloudflare, il change à chaque redémarrage du tunnel), ou variable `PHP_SYNC_URL` ; `off` désactive.
+- Version statique GitHub Pages (`build:pages`) : non concernée, elle utilise `contenu-pages/vitrine.json`.

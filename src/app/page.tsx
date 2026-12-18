@@ -18,6 +18,7 @@ import CompteurVisite from '@/components/CompteurVisite';
 import BandeauAnnonce from '@/components/BandeauAnnonce';
 import ChargementLoup from '@/components/ChargementLoup';
 import { SITE_URL } from '@/lib/data';
+import { synchroniserDepuisPhp } from '@/lib/sync-php';
 import { listerQuestionsFaq, listerActualites, listerEquipe, listerEvenements, listerRessources, lireAnnonce } from '@/lib/db';
 
 export const dynamic = 'force-dynamic'; // événements, actualités, défis, ressources et équipe viennent de la base de données
@@ -35,7 +36,8 @@ const DONNEES_STRUCTUREES = {
   member: [{ '@type': 'Person', name: 'Saad Kardad', jobTitle: 'Designer, membre du bureau de CYGNOS', url: SITE_URL }]
 };
 
-export default function Accueil() {
+export default async function Accueil() {
+  await synchroniserDepuisPhp(); // événements, actualités et ressources du site PHP (au plus toutes les 5 min, 3 s maximum)
   // Le terminal ne reçoit que des informations déjà publiques sur le site (jamais d'e-mail ni de présentation).
   const equipe = listerEquipe().map(m => ({ nom: m.nom, role: m.role }));
   const evenements = listerEvenements().map(e => ({ titre: e.titre, type: e.type, date: e.date, lieu: e.lieu }));
