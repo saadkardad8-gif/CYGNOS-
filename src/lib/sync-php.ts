@@ -61,7 +61,9 @@ function appliquer(flux: Record<string, unknown>): { evenements: number; actuali
   const locEvt = cles(`SELECT titre, date FROM evenements WHERE id NOT LIKE 'php-%'`, l => `${cle(l.titre)}|${l.date}`);
   const locAct = cles(`SELECT titre FROM actualites WHERE id NOT LIKE 'php-%'`, l => cle(l.titre));
   const locRes = cles(`SELECT url FROM ressources WHERE id NOT LIKE 'php-%'`, l => l.url.replace(/\/+$/, '').toLowerCase());
-  const evenements = evenementsTous.filter(e => !locEvt.has(`${cle(e.titre)}|${e.date}`));
+  // Même titre et même date, ou même titre quand le site PHP n'a pas de date (« date à confirmer ») : c'est la même séance, on ne la recopie pas.
+  const locTitres = new Set([...locEvt].map(k => k.split('|')[0]));
+  const evenements = evenementsTous.filter(e => e.date ? !locEvt.has(`${cle(e.titre)}|${e.date}`) : !locTitres.has(cle(e.titre)));
   const actualites = actualitesToutes.filter(a => !locAct.has(cle(a.titre)));
   const ressources = ressourcesToutes.filter(r => !locRes.has(r.url.replace(/\/+$/, '').toLowerCase()));
 
