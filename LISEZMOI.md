@@ -135,3 +135,11 @@ Les deux fonctions utilisent une IA. Elles s'activent avec **une seule variable*
 - **Astuces** : une par jour. Toutes les 4 semaines, l'IA écrit 28 nouvelles astuces (stockées dans la table `meta`, clé `astuces_serie`) ; la série est vérifiée (28 uniques, sans lien) avant d'être utilisée. En cas d'échec, la série actuelle continue, puis les 25 astuces de `src/lib/astuces.ts`.
 - Variables facultatives : `ANTHROPIC_MODEL` (assistant, défaut `claude-haiku-5-5`), `ANTHROPIC_MODEL_ASTUCES` (défaut `claude-sonnet-5-5`), `GEMINI_MODEL` (défaut `gemini-2.5-flash-lite`), `GEMINI_MODEL_ASTUCES` (défaut `gemini-2.5-flash`), `ASSISTANT_IA=0` (coupe l'assistant), `ASTUCES_IA=0` (coupe la génération des astuces).
 - Relis de temps en temps les astuces du mois : ce sont des textes générés.
+
+
+## Version GitHub Pages (site statique, sans serveur)
+
+`npm run build:pages` fabrique `out-pages/` : le site sans administration ni API. Les formulaires qui enregistrent sont remplacés par des liens WhatsApp ; l'assistant IA, le compteur de visites et les notifications sont retirés ; la candidature reste le fichier TXT.
+- **Publication :** le workflow `.github/workflows/pages.yml` construit et publie le site à chaque envoi sur `main`, à la demande, et chaque nuit (pour changer l'astuce du jour). Réglage unique, dans GitHub : Settings → Pages → Source : **GitHub Actions** (dépôt public, ou offre payante).
+- **Adresse :** `https://<compte>.github.io/CYGNOS-/` (variables `PAGES_BASE` et `PAGES_SITE` pour la changer).
+- **Contenus :** événements, actualités, équipe et ressources viennent de `contenu-pages/vitrine.json`, copie de `/api/vitrine` du site complet. Pour les mettre à jour : ouvrir `/api/vitrine` sur le site complet, enregistrer le résultat dans ce fichier, puis envoyer sur `main`.

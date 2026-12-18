@@ -1,6 +1,7 @@
 'use client';
 import { usePathname } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { MODE_PAGES } from '@/lib/pages';
 
 type Tour = { role: 'user' | 'assistant'; content: string };
 const CLE = 'cygnos-assistant';
@@ -8,7 +9,7 @@ const SUGGESTIONS = ['Comment rejoindre le club ?', 'Quels sont les prochains é
 const ACCUEIL = 'Salut ! Je suis l’assistant IA de CYGNOS. Pose-moi une question sur le club, les événements ou la cybersécurité.';
 
 /** Bulle d'assistant IA. N'apparaît que si le serveur a une clé API configurée. L'historique reste dans l'onglet (sessionStorage) et n'est jamais enregistré côté serveur. */
-export default function AssistantIA() {
+function AssistantIAInterne() {
   const chemin = usePathname();
   const [actif, setActif] = useState(false);
   const [ouvert, setOuvert] = useState(false);
@@ -84,3 +85,7 @@ export default function AssistantIA() {
     </>
   );
 }
+
+
+/** Désactivé dans la version GitHub Pages (pas de serveur). */
+export default function AssistantIA() { return MODE_PAGES ? null : <AssistantIAInterne />; }

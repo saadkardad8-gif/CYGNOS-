@@ -7,3 +7,6 @@ data/*.db-*
 .env.local
 *.tsbuildinfo
 next-env.d.ts
+
+.pages-build
+out-pages

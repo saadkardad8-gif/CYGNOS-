@@ -11,7 +11,8 @@
     "equipe": "node scripts/equipe.mjs",
     "empreinte": "node scripts/empreinte-compte.mjs",
     "lint": "tsc --noEmit",
-    "db:verifier": "node scripts/base-verifier.mjs"
+    "db:verifier": "node scripts/base-verifier.mjs",
+    "build:pages": "node scripts/build-pages.mjs"
   },
   "dependencies": {
     "better-sqlite3": "^11.10.0",

@@ -2,6 +2,7 @@ import Image from 'next/image';
 import { Col, Container, Row } from 'react-bootstrap';
 import PartagerStory from './PartagerStory';
 import { INSTAGRAM_CLUB } from '@/lib/data';
+import { MODE_PAGES } from '@/lib/pages';
 
 export default function PiedDePage() {
   const annee = new Date().getFullYear();
@@ -41,7 +42,7 @@ export default function PiedDePage() {
               <li><a href="#rejoindre">Nous contacter</a></li>
               <li><a href="#cyberlab">Laboratoire de cybersécurité</a></li>
               <li><a href="#rejoindre">Envoyer ma candidature</a></li>
-              <li><a href="/admin" rel="nofollow">Administration</a></li>
+              {!MODE_PAGES && <li><a href="/admin" rel="nofollow">Administration</a></li>}
             </ul>
           </Col>
         </Row>

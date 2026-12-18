@@ -1,6 +1,7 @@
 'use client';
 import Image from 'next/image';
 import { useEffect, useState } from 'react';
+import { MODE_PAGES } from '@/lib/pages';
 
 // Le navigateur répond souvent « en ligne » même sans Wi-Fi (cartes virtuelles, VPN) : on vérifie donc
 // vraiment l'accès à Internet toutes les 2 s (une seule requête vers gstatic.com, autorisée dans la CSP).
@@ -8,7 +9,7 @@ const SONDE = 'https://www.gstatic.com/generate_204';
 
 /** Écran « Pas de connexion » : il couvre la page tant que la connexion manque, puis disparaît tout seul
  *  quand elle revient. La page reste en mémoire : rien n'est rechargé ni perdu. */
-export default function SansWifi() {
+function SansWifiInterne() {
   const [hors, setHors] = useState(false);
 
   useEffect(() => {
@@ -64,3 +65,7 @@ export default function SansWifi() {
     </div>
   );
 }
+
+
+/** Désactivé dans la version GitHub Pages : le test de connexion passe par le serveur du club. */
+export default function SansWifi() { return MODE_PAGES ? null : <SansWifiInterne />; }

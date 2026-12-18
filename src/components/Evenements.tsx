@@ -6,6 +6,8 @@ import { Container } from 'react-bootstrap';
 import type { EvenementListe } from '@/lib/db';
 import { aujourdhuiMaroc } from '@/lib/dates';
 import { appel } from '@/lib/client';
+import { MODE_PAGES } from '@/lib/pages';
+import { WHATSAPP_CLUB } from '@/lib/data';
 import PartageWhatsApp from './PartageWhatsApp';
 
 /** « Aujourd'hui », « Demain », « Dans 5 jours » ou « Terminé », d'après la date du jour au Maroc. */
@@ -86,6 +88,24 @@ function Inscription({ e }: { e: EvenementListe }) {
   );
 }
 
+/** Version GitHub Pages : pas de serveur pour garder les inscriptions, on renvoie vers WhatsApp avec un message prêt à envoyer. */
+const InscriptionWhatsApp = ({ e }: { e: EvenementListe }) => (
+  <div className="evt-ins">
+    <a className="btn btn-primary btn-facette btn-sm" target="_blank" rel="noopener noreferrer"
+      href={`https://wa.me/${WHATSAPP_CLUB}?text=${encodeURIComponent(`Bonjour, je souhaite participer à l’événement « ${e.titre} »${e.date ? ' du ' + dateFr(e.date) : ''}.`)}`}>Je participe (par WhatsApp)</a>
+  </div>
+);
+
+/** Fichier .ics fabriqué dans le navigateur (version GitHub Pages : pas de serveur pour le générer). */
+const icsDonnees = (e: EvenementListe) => {
+  const t = (x: string) => x.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n|\r/g, '\\n');
+  const debut = e.date.replace(/-/g, '');
+  const fin = new Date(new Date(`${e.date}T00:00:00Z`).getTime() + 86_400_000).toISOString().slice(0, 10).replace(/-/g, '');
+  const l = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//CYGNOS//Evenements//FR', 'BEGIN:VEVENT', `UID:evenement-${e.id}@cygnos`, `DTSTAMP:${debut}T000000Z`, `DTSTART;VALUE=DATE:${debut}`, `DTEND;VALUE=DATE:${fin}`,
+    `SUMMARY:${t('CYGNOS : ' + e.titre)}`, `DESCRIPTION:${t((e.description ? e.description + '\n\n' : '') + 'Club CYGNOS, ISGA.')}`, ...(e.lieu.trim() ? [`LOCATION:${t(e.lieu)}`] : []), 'END:VEVENT', 'END:VCALENDAR'];
+  return 'data:text/calendar;charset=utf-8,' + encodeURIComponent(l.join('\r\n') + '\r\n');
+};
+
 export default function Evenements({ evenements }: { evenements: EvenementListe[] }) {
   const [filtre, setFiltre] = useState('Tous');
   const aujourdhui = aujourdhuiMaroc();
@@ -97,7 +117,7 @@ export default function Evenements({ evenements }: { evenements: EvenementListe[
         <div className="tete">
           <h2 className="h2" id="t-evts">Au programme</h2>
           <p className="chapo">Ateliers, conférences et compétitions ouverts aux membres du club.</p>
-          <AppMobile />
+          {!MODE_PAGES && <AppMobile />}
         </div>
         {types.length > 0 && <div className="evt-filtres" role="group" aria-label="Filtrer les événements par type">
           {['Tous', ...types].map(type => <button key={type} type="button" className={`tag evt-filtre${filtre === type ? ' actif' : ''}`} aria-pressed={filtre === type} onClick={() => setFiltre(type)}>{type}</button>)}
@@ -109,7 +129,7 @@ export default function Evenements({ evenements }: { evenements: EvenementListe[
             return (
               <li className="evt" key={e.id}>
                 <div className={`evt-date${d ? '' : ' tbd'}`}>{d || 'Date à confirmer'}{e.date && <em className={`evt-decompte${e.date < aujourdhui ? ' passe' : ''}`}>{decompte(e.date, aujourdhui)}</em>}{e.lieu && <small>{e.lieu}</small>}</div>
-                <div><h3>{e.titre}</h3>{e.description && <p>{e.description}</p>}{e.date && <a className="evt-ics" href={`/api/evenements/${e.id}/calendrier`} download>Ajouter à mon calendrier (.ics)</a>}{inscriptionsOuvertes && <Inscription e={e} />}<PartageWhatsApp titre={e.titre} resume={e.description} ancre="evenements" genre="événement" /></div>
+                <div><h3>{e.titre}</h3>{e.description && <p>{e.description}</p>}{e.date && <a className="evt-ics" href={MODE_PAGES && /^\d{4}-\d{2}-\d{2}$/.test(e.date) ? icsDonnees(e) : `/api/evenements/${e.id}/calendrier`} download="cygnos-evenement.ics">Ajouter à mon calendrier (.ics)</a>}{inscriptionsOuvertes && (MODE_PAGES ? <InscriptionWhatsApp e={e} /> : <Inscription e={e} />)}<PartageWhatsApp titre={e.titre} resume={e.description} ancre="evenements" genre="événement" /></div>
                 <span className="tag">{e.type}</span>
               </li>
             );
