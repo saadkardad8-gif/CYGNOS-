@@ -16,6 +16,8 @@ const TAILLE_MAX = 500_000;
 export type ResultatSync = { ok: boolean; evenements?: number; actualites?: number; ressources?: number; raison?: string };
 
 const texte = (v: unknown, max: number): string => (typeof v === 'string' ? v.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').trim().slice(0, max) : '');
+// Clé de comparaison : sans accents, apostrophes droites ou courbes équivalentes, espaces et majuscules ignorés.
+const cle = (t: string): string => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’‘`´]/g, "'").replace(/\s+/g, ' ').trim().toLowerCase();
 const entier = (v: unknown): number | null => (typeof v === 'number' && Number.isInteger(v) && v >= 0 && v < 1_000_000 ? v : null);
 const liste = (v: unknown, max: number): Record<string, unknown>[] =>
   Array.isArray(v) ? (v.slice(0, max).filter(x => x && typeof x === 'object') as Record<string, unknown>[]) : [];
@@ -56,11 +58,11 @@ function appliquer(flux: Record<string, unknown>): { evenements: number; actuali
   // Un élément déjà présent côté Next.js (créé ici, ou données de départ identiques) n'est pas recopié : pas de doublon à l'écran.
   const cles = (sql: string, f: (l: Record<string, string>) => string) =>
     new Set((d.prepare(sql).all() as Record<string, string>[]).map(f));
-  const locEvt = cles(`SELECT titre, date FROM evenements WHERE id NOT LIKE 'php-%'`, l => `${l.titre.toLowerCase()}|${l.date}`);
-  const locAct = cles(`SELECT titre FROM actualites WHERE id NOT LIKE 'php-%'`, l => l.titre.toLowerCase());
+  const locEvt = cles(`SELECT titre, date FROM evenements WHERE id NOT LIKE 'php-%'`, l => `${cle(l.titre)}|${l.date}`);
+  const locAct = cles(`SELECT titre FROM actualites WHERE id NOT LIKE 'php-%'`, l => cle(l.titre));
   const locRes = cles(`SELECT url FROM ressources WHERE id NOT LIKE 'php-%'`, l => l.url.replace(/\/+$/, '').toLowerCase());
-  const evenements = evenementsTous.filter(e => !locEvt.has(`${e.titre.toLowerCase()}|${e.date}`));
-  const actualites = actualitesToutes.filter(a => !locAct.has(a.titre.toLowerCase()));
+  const evenements = evenementsTous.filter(e => !locEvt.has(`${cle(e.titre)}|${e.date}`));
+  const actualites = actualitesToutes.filter(a => !locAct.has(cle(a.titre)));
   const ressources = ressourcesToutes.filter(r => !locRes.has(r.url.replace(/\/+$/, '').toLowerCase()));
 
   d.transaction(() => {
