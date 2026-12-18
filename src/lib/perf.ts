@@ -3,11 +3,11 @@ let cache: boolean | null = null;
 export function appareilLeger(): boolean {
   if (cache !== null) return cache;
   if (typeof navigator === 'undefined') return false;
-  const n = navigator as Navigator & { deviceMemory?: number; connection?: { saveData?: boolean; effectiveType?: string } };
+  const n = navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } };
   const c = n.connection;
   cache = Boolean(
-    (n.hardwareConcurrency && n.hardwareConcurrency <= 4) ||
-    (n.deviceMemory && n.deviceMemory <= 4) ||
+    // Le nombre de cœurs et la mémoire ne servent plus de critère : un PC portable à 4 cœurs fait très bien tourner le loup 3D,
+    // et la bascule automatique de Bouclier3D (images trop lentes) protège déjà les vraies machines faibles.
     c?.saveData || (c?.effectiveType && /(^|-)2g|3g/.test(c.effectiveType))
   );
   return cache;

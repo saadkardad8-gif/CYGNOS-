@@ -30,7 +30,8 @@ export default function Bouclier3D({ cible, onPret, onAbandon, yeux }: { cible: 
 
       let renderer: InstanceType<typeof THREE.WebGLRenderer> | null = null;
       try { renderer = new THREE.WebGLRenderer({ canvas: cv, alpha: true, antialias: (devicePixelRatio || 1) < 1.5, powerPreference: 'low-power' }); } catch { renderer = null; }
-      if (!renderer) return; // pas de WebGL : image plate
+      if (!renderer) { try { renderer = new THREE.WebGLRenderer({ canvas: cv, alpha: true, antialias: false }); } catch { renderer = null; } } // deuxième essai, plus simple
+      if (!renderer) { console.info('[CYGNOS 3D] WebGL indisponible : image plate'); return; } // pas de WebGL : image plate
       const rd = renderer;
       rd.setClearColor(0x000000, 0);
 
@@ -155,7 +156,7 @@ export default function Bouclier3D({ cible, onPret, onAbandon, yeux }: { cible: 
       const mediane = (v: number[]) => v.sort((x, y) => x - y)[Math.floor(v.length / 2)];
       const verifier = () => {
         if (couts.length < 40 || rythme.length < 90) return;
-        const lent = mediane(couts) > 12 || mediane(rythme) > 40; couts = []; rythme = [];
+        const lent = mediane(couts) > 18 || mediane(rythme) > 70; couts = []; rythme = [];
         if (!lent) return;
         if (niveau === 0) { niveau = 1; ratio = 0.7; rd.setPixelRatio(ratio); rd.setSize(cv.clientWidth, cv.clientHeight, false); return; }
         cancelAnimationFrame(raf); raf = 0; hero.removeEventListener('pointermove', bouge); onAbandon();
