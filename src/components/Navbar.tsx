@@ -1,5 +1,6 @@
 'use client';
 import Image from 'next/image';
+import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { Container, Nav, NavDropdown, Navbar } from 'react-bootstrap';
 import BoutonTheme from './BoutonTheme';
@@ -29,6 +30,7 @@ export default function BarreNavigation() {
           </a>
         </div>
         <div className="d-flex align-items-center gap-2 ms-auto order-xl-last d-xl-none">
+          <Link href="/connexion" className="btn-isga" aria-label="Connexion ISGA"><span className="d-none d-sm-inline">Connexion ISGA</span><span className="d-sm-none">Connexion</span></Link>
           <BoutonEffets />
           <BoutonTheme />
           <Navbar.Toggle aria-controls="menu-principal" aria-label={ouvert ? 'Fermer le menu' : 'Ouvrir le menu'} />
@@ -41,6 +43,7 @@ export default function BarreNavigation() {
             </NavDropdown>
             <Nav.Item className="nav-cta"><Nav.Link href="#rejoindre" className={actif === 'rejoindre' ? 'actif' : ''}>Rejoindre CYGNOS</Nav.Link></Nav.Item>
           </Nav>
+          <Link href="/connexion" className="btn-isga d-none d-xl-inline-flex" aria-label="Connexion ISGA"><span>Connexion ISGA</span></Link>
           <BoutonEffets className="d-none d-xl-inline-flex" />
           <BoutonTheme className="d-none d-xl-inline-flex" />
         </Navbar.Collapse>

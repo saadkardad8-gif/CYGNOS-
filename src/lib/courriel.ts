@@ -68,3 +68,33 @@ export function confirmerInscriptionEvenement(nom: string, email: string, titre:
   return envoyer(email, nom, 'CYGNOS : votre inscription est enregistrée',
     `Bonjour ${propre(nom, 80)},\n\nVotre inscription à « ${propre(titre, 120)} » est enregistrée.\nQuand : ${quand}${lieu ? `\nOù : ${propre(lieu, 80)}` : ''}\n\nUn empêchement ? Écrivez-nous depuis le formulaire de contact du site pour libérer votre place.${SIGNATURE}`);
 }
+
+/** Code de connexion ISGA. Pas de plafond « 2 par jour » ici (c'est isga.ts qui limite) ; un plafond global protège le quota Brevo. */
+export async function envoyerCodeIsga(email: string, code: string, validiteMin: number): Promise<boolean> {
+  try {
+    if (!courrielConfigure()) return false;
+    if (!limiter('courriel:isga:jour', 250, JOUR).ok) return false;
+    const logo = (process.env.SITE_URL || 'https://cygnos-production.up.railway.app').replace(/\/+$/, '') + '/icons/apple-touch-icon.png';
+    const texte = `Votre code de connexion CYGNOS : ${code}\n\nIl est valable ${validiteMin} minutes et ne peut servir qu'une fois.\nSi vous n'êtes pas à l'origine de cette demande, ignorez ce message : personne ne peut se connecter sans ce code.\n\nClub CYGNOS – Club de cybersécurité de l’ISGA`;
+    const html = `<!doctype html><html lang="fr"><body style="margin:0;padding:0;background:#070c18;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#070c18;padding:28px 12px;"><tr><td align="center">
+<table role="presentation" width="480" cellpadding="0" cellspacing="0" style="max-width:480px;width:100%;background:#0c1526;border:1px solid #1e2c47;font-family:Arial,Helvetica,sans-serif;color:#eaf1fb;">
+<tr><td align="center" style="padding:28px 28px 8px;"><img src="${logo}" width="64" height="64" alt="CYGNOS" style="display:block;border:0;"></td></tr>
+<tr><td align="center" style="padding:6px 28px 0;font-size:22px;font-weight:bold;letter-spacing:2px;color:#9BEA45;">CYGNOS</td></tr>
+<tr><td style="padding:18px 28px 4px;font-size:16px;line-height:1.5;">Voici votre code de connexion :</td></tr>
+<tr><td align="center" style="padding:10px 28px 18px;"><div style="display:inline-block;background:#070c18;border:1px solid #9BEA45;padding:14px 22px;font:bold 34px 'Courier New',monospace;letter-spacing:10px;color:#9BEA45;">${code}</div></td></tr>
+<tr><td style="padding:0 28px 8px;font-size:14px;line-height:1.5;color:#9db0cd;">Il est valable <b style="color:#eaf1fb;">${validiteMin} minutes</b> et ne peut servir qu'une fois.</td></tr>
+<tr><td style="padding:8px 28px 28px;font-size:13px;line-height:1.5;color:#9db0cd;">Vous n'avez rien demandé ? Ignorez ce message : sans ce code, personne ne peut se connecter.<br><br>Club CYGNOS – Club de cybersécurité de l’ISGA</td></tr>
+</table></td></tr></table></body></html>`;
+    const res = await fetch(API, {
+      method: 'POST',
+      headers: { 'api-key': process.env.BREVO_API_KEY as string, 'content-type': 'application/json', accept: 'application/json' },
+      body: JSON.stringify({ sender: { name: 'Club CYGNOS', email: process.env.COURRIEL_EXPEDITEUR }, to: [{ email }], subject: 'CYGNOS – Votre code de connexion', htmlContent: html, textContent: texte }),
+      signal: AbortSignal.timeout(10000)
+    });
+    if (!res.ok) { console.error(`[isga] envoi du code refusé (HTTP ${res.status}).`); return false; }
+    return true;
+  } catch (e) {
+    console.error('[isga] envoi du code impossible :', e instanceof Error ? e.name : 'erreur inconnue');
+    return false;
+  }
+}

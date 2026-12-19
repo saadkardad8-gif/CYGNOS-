@@ -861,3 +861,9 @@ html[data-effets='off'] { &[data-chargement] .chargement-loup { --v: 0.3; } .cha
 html[data-effets='off'] .assistant-panneau { animation: none; }
 @media (max-width: 575.98px) { .assistant-bulle span { display: none; } .assistant-bulle { min-width: 46px; justify-content: center; padding: 0; } .assistant-panneau { right: 12px; bottom: 72px; } }
 @media print { .assistant-bulle, .assistant-panneau { display: none !important; } }
+
+// Bouton « Connexion ISGA » de l'en-tête (texte seul sur grand écran, version compacte sur téléphone).
+.btn-isga { display: inline-flex; align-items: center; justify-content: center; margin-left: 10px; padding: 0.45rem 0.8rem; border: 1px solid var(--cy-bord-fort); color: var(--cy-os); font: 600 0.82rem/1 var(--font-corps); text-decoration: none; white-space: nowrap; transition: border-color 0.2s, color 0.2s;
+  &:hover, &:focus-visible { border-color: $lime; color: $lime; } }
+@media (max-width: 575.98px) { .barre-haut .btn-isga { margin-left: 0; padding: 0.4rem 0.55rem; font-size: 0.74rem; } }
+.bo-log .isga-secours a { color: var(--cy-vert-vif-t); }

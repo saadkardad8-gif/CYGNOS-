@@ -120,3 +120,6 @@ export function synchroniserDepuisPhp(forcer = false): Promise<ResultatSync> {
   })();
   return enCours;
 }
+
+/** Adresse publique du site PHP (pour le lien « connexion de secours »), ou null si la synchronisation est désactivée. */
+export function adresseSitePhp(): string | null { const a = adresseSource(); return a ? a.replace(/\/api-public\.php$/, '') : null; }
