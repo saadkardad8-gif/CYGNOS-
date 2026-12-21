@@ -8,7 +8,7 @@ import { DOMAINE_IDS, TYPES_EVT, TYPES_RESSOURCE } from './data';
  * Les candidatures, e-mails et comptes ne circulent jamais dans ce sens ni dans l'autre.
  * L'adresse se change avec la variable d'environnement PHP_SYNC_URL (valeur « off » = synchronisation désactivée).
  */
-const ADRESSE_PAR_DEFAUT = 'https://tommy-pot-altered-comments.trycloudflare.com';
+const ADRESSE_PAR_DEFAUT = 'https://soccer-characteristics-colours-dans.trycloudflare.com';
 const INTERVALLE_MS = 5 * 60_000;   // au plus une synchronisation toutes les 5 minutes
 const DELAI_MS = 3_000;             // si le site PHP ne répond pas en 3 s, on garde les données locales
 const TAILLE_MAX = 500_000;
