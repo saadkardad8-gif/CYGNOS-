@@ -37,6 +37,7 @@ export default function PiedDePage() {
             <h3>Le club</h3>
             <ul>
               <li><a href="#actualites">Actualités</a></li>
+              {!MODE_PAGES && <li><a href="/statut">Statut du club</a></li>}
               <li><a href="#arene">Cyber Arena</a></li>
               <li><a href="#ressources">Ressources pour apprendre</a></li>
               <li><a href="#rejoindre">Nous contacter</a></li>

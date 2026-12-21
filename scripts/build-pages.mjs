@@ -21,7 +21,7 @@ for (const d of ['src', 'public', 'contenu-pages']) if (fs.existsSync(path.join(
 for (const f of ['package.json', 'tsconfig.json']) fs.copyFileSync(path.join(racine, f), path.join(travail, f));
 
 // 1. Pages et routes qui ont besoin d'un serveur.
-for (const d of ['src/app/api', 'src/app/admin', 'src/app/newsletter', 'src/app/manifest.ts']) fs.rmSync(path.join(travail, d), { recursive: true, force: true });
+for (const d of ['src/app/api', 'src/app/admin', 'src/app/newsletter', 'src/app/statut', 'src/app/manifest.ts']) fs.rmSync(path.join(travail, d), { recursive: true, force: true });
 fs.rmSync(path.join(travail, 'public/sw.js'), { force: true });
 
 // 2. Remplacements ciblés (chacun doit trouver sa cible, sinon la construction s'arrête : le code a changé).

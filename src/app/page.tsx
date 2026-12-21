@@ -17,6 +17,7 @@ import Inclinaison from '@/components/Inclinaison';
 import CompteurVisite from '@/components/CompteurVisite';
 import BandeauAnnonce from '@/components/BandeauAnnonce';
 import ChargementLoup from '@/components/ChargementLoup';
+import RechercheRapide from '@/components/RechercheRapide';
 import { SITE_URL } from '@/lib/data';
 import { synchroniserDepuisPhp } from '@/lib/sync-php';
 import { listerQuestionsFaq, listerActualites, listerEquipe, listerEvenements, listerRessources, lireAnnonce } from '@/lib/db';
@@ -42,6 +43,8 @@ export default async function Accueil() {
   const equipe = listerEquipe().map(m => ({ nom: m.nom, role: m.role }));
   const evenements = listerEvenements().map(e => ({ titre: e.titre, type: e.type, date: e.date, lieu: e.lieu }));
   const ressources = listerRessources();
+  const tousEvenements = listerEvenements();
+  const actusPubliees = listerActualites(true, 6);
   const annonce = lireAnnonce();
   return (
     <>
@@ -55,8 +58,8 @@ export default async function Accueil() {
         <SectionTerminal equipe={equipe} evenements={evenements} nbRessources={ressources.length} />
         <APropos />
         <Domaines />
-        <Actualites actualites={listerActualites(true, 6)} />
-        <Evenements evenements={listerEvenements()} />
+        <Actualites actualites={actusPubliees} />
+        <Evenements evenements={tousEvenements} />
         <Arene />
         <Quiz />
         <Ressources ressources={ressources} />
@@ -67,6 +70,7 @@ export default async function Accueil() {
       </main>
       <PiedDePage />
       <Inclinaison />
+      <RechercheRapide accueil evenements={tousEvenements.map(e => ({ titre: e.titre, date: e.date, type: e.type }))} actualites={actusPubliees.map(a => ({ titre: a.titre }))} ressources={ressources.map(r => ({ titre: r.titre, categorie: r.categorie }))} />
     </>
   );
 }

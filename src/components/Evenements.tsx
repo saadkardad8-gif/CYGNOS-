@@ -9,6 +9,8 @@ import { appel } from '@/lib/client';
 import { MODE_PAGES } from '@/lib/pages';
 import { WHATSAPP_CLUB } from '@/lib/data';
 import PartageWhatsApp from './PartageWhatsApp';
+import CompteARebours from './CompteARebours';
+import { evenementsAVenir } from '@/lib/prochain';
 
 /** « Aujourd'hui », « Demain », « Dans 5 jours » ou « Terminé », d'après la date du jour au Maroc. */
 const decompte = (iso: string, aujourdhui: string) => {
@@ -109,6 +111,7 @@ const icsDonnees = (e: EvenementListe) => {
 export default function Evenements({ evenements }: { evenements: EvenementListe[] }) {
   const [filtre, setFiltre] = useState('Tous');
   const aujourdhui = aujourdhuiMaroc();
+  const prochain = evenementsAVenir(evenements, aujourdhui)[0];
   const types = Array.from(new Set(evenements.map(e => e.type)));
   const visibles = filtre === 'Tous' ? evenements : evenements.filter(e => e.type === filtre);
   return (
@@ -119,6 +122,7 @@ export default function Evenements({ evenements }: { evenements: EvenementListe[
           <p className="chapo">Ateliers, conférences et compétitions ouverts aux membres du club.</p>
           {!MODE_PAGES && <AppMobile />}
         </div>
+        {prochain && <div className="evt-prochain"><div><small>Prochain rendez-vous</small><b>{prochain.titre}</b><span>{dateFr(prochain.date)}{prochain.lieu ? ` · ${prochain.lieu}` : ''}</span></div><CompteARebours date={prochain.date} compact />{!MODE_PAGES && <a className="statut-lien" href="/statut">Statut du club</a>}</div>}
         {types.length > 0 && <div className="evt-filtres" role="group" aria-label="Filtrer les événements par type">
           {['Tous', ...types].map(type => <button key={type} type="button" className={`tag evt-filtre${filtre === type ? ' actif' : ''}`} aria-pressed={filtre === type} onClick={() => setFiltre(type)}>{type}</button>)}
         </div>}

@@ -866,3 +866,49 @@ html[data-effets='off'] { &[data-chargement] .chargement-loup { --v: 0.3; } .cha
 html[data-effets='off'] .assistant-panneau { animation: none; }
 @media (max-width: 575.98px) { .assistant-bulle span { display: none; } .assistant-bulle { min-width: 46px; justify-content: center; padding: 0; } .assistant-panneau { right: 12px; bottom: 72px; } }
 @media print { .assistant-bulle, .assistant-panneau { display: none !important; } }
+
+
+// --- Compte à rebours, bandeau « prochain rendez-vous », page Statut, recherche rapide ---
+.compte { display: flex; gap: 10px; margin: 14px 0; flex-wrap: wrap; }
+.compte-bloc { min-width: 74px; padding: 10px 12px; text-align: center; background: var(--cy-champ); border: 1px solid var(--cy-trait);
+  b { display: block; font: 800 2rem/1 var(--font-titre); color: var(--cy-vert-vif-t); font-variant-numeric: tabular-nums; }
+  small { display: block; margin-top: 4px; font: 400 0.72rem var(--font-mono); color: var(--cy-brume); } }
+.compte.compact { margin: 0; gap: 6px; .compte-bloc { min-width: 56px; padding: 6px 8px; b { font-size: 1.3rem; } small { font-size: 0.64rem; } } }
+.compte-jour { margin: 14px 0; font: 800 1.6rem/1.1 var(--font-titre); color: var(--cy-vert-vif-t); &.compact { margin: 0; font-size: 1.15rem; } }
+.evt-prochain { display: flex; align-items: center; gap: 12px 24px; flex-wrap: wrap; margin: 0 0 22px; padding: 14px 18px; border: 1px solid var(--cy-trait); background: var(--cy-actu-bg);
+  > div:first-child { display: grid; gap: 2px; flex: 1 1 220px; small { font: 400 0.74rem var(--font-mono); color: var(--cy-vert-t); } b { font: 800 1.25rem/1.15 var(--font-titre); } span { font-size: 0.86rem; color: var(--cy-brume); } } }
+.statut-lien { font-size: 0.88rem; color: var(--cy-vert-t); text-decoration: underline; text-underline-offset: 3px; &:hover { color: var(--cy-vert-vif-t); } }
+
+.statut-haut { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 14px clamp(16px, 4vw, 40px); border-bottom: 1px solid var(--cy-trait-2); background: var(--cy-nav-bg);
+  .marque { display: inline-flex; align-items: center; gap: 10px; color: var(--cy-os); text-decoration: none; font: 800 1.4rem/1 var(--font-titre); letter-spacing: 0.08em; } .marque-loup img { width: 38px; height: auto; } }
+.page-statut { max-width: 980px; margin: 0 auto; padding: 40px clamp(16px, 4vw, 40px) 70px;
+  h1 { font: 800 clamp(2.2rem, 6vw, 3.4rem)/1 var(--font-titre); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 8px; }
+  h2 { font: 800 1.15rem/1.1 var(--font-titre); text-transform: uppercase; letter-spacing: 0.08em; color: var(--cy-vert-t); margin-bottom: 12px; }
+  h3 { font: 800 1.7rem/1.1 var(--font-titre); margin-bottom: 8px; } }
+.statut-chapo { color: var(--cy-brume); max-width: 62ch; margin-bottom: 26px; }
+.statut-carte { background: var(--cy-acier); border: 1px solid var(--cy-trait); padding: 24px; margin-bottom: 18px; }
+.statut-prochain { border-color: var(--cy-vert-t); }
+.statut-meta { color: var(--cy-brume); .tag { margin-right: 8px; } }
+.statut-places { font-weight: 600; color: var(--cy-vert-vif-t); }
+.statut-chiffres { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; margin-bottom: 18px; }
+.statut-chiffre { padding: 18px; border: 1px solid var(--cy-trait-2); background: var(--cy-actu-bg); b { display: block; font: 800 2.6rem/1 var(--font-titre); color: var(--cy-vert-vif-t); } span { color: var(--cy-brume); font-size: 0.9rem; } }
+.statut-grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; > .statut-carte { margin-bottom: 0; } margin-bottom: 18px; }
+.statut-horaires { margin: 14px 0 0; display: grid; gap: 4px; > div { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; border-bottom: 1px solid var(--cy-trait-2); } dt { font-weight: 500; } dd { margin: 0; color: var(--cy-brume); font-variant-numeric: tabular-nums; } }
+.statut-actus, .statut-suite { list-style: none; padding: 0; margin: 0 0 12px; display: grid; gap: 14px; }
+.statut-actus li { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; time { font: 400 0.76rem var(--font-mono); color: var(--cy-vert-t); } span { color: var(--cy-brume); font-size: 0.9rem; } }
+.statut-suite li { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; time { font: 400 0.84rem var(--font-mono); color: var(--cy-vert-t); min-width: 150px; } b { flex: 1 1 200px; } }
+
+.bouton-recherche { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; min-width: 40px; padding: 0 12px; background: transparent; color: var(--cy-os); border: 1px solid var(--cy-bord-fort); cursor: pointer; transition: border-color 0.2s, color 0.2s;
+  svg { width: 18px; height: 18px; } kbd { font: 400 0.72rem var(--font-mono); color: var(--cy-brume); background: none; padding: 0; display: none; white-space: nowrap; }
+  &:hover, &:focus-visible { border-color: $lime; color: $lime; } }
+@media (min-width: 1200px) { .bouton-recherche kbd { display: inline; } .barre-haut .bouton-recherche { margin-left: 10px; } }
+.recherche-fond { position: fixed; inset: 0; z-index: 2000; display: flex; justify-content: center; align-items: flex-start; padding: 12vh 14px 14px; background: rgba(3, 6, 14, 0.72); backdrop-filter: blur(3px); }
+.recherche { width: min(640px, 100%); max-height: 76vh; display: flex; flex-direction: column; background: var(--cy-acier); border: 1px solid var(--cy-vert-t); box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5); color: var(--cy-os); }
+.recherche-champ { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-bottom: 1px solid var(--cy-trait-2); svg { width: 20px; height: 20px; flex: none; color: var(--cy-vert-t); }
+  input { flex: 1; min-width: 0; background: transparent; border: 0; outline: 0; color: var(--cy-os); font-size: 1rem; &::placeholder { color: var(--cy-placeholder); } }
+  kbd { font: 400 0.72rem var(--font-mono); color: var(--cy-brume); border: 1px solid var(--cy-trait-2); padding: 2px 6px; background: none; } }
+.recherche-liste { list-style: none; margin: 0; padding: 6px 0; overflow-y: auto;
+  a { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; padding: 9px 18px; color: var(--cy-os); text-decoration: none; border-left: 3px solid transparent; small { color: var(--cy-brume); font-size: 0.8rem; text-align: right; } &.actif { background: var(--cy-survol-2); border-left-color: $lime; } } }
+.recherche-groupe { margin: 8px 18px 2px; font: 400 0.72rem var(--font-mono); text-transform: uppercase; letter-spacing: 0.08em; color: var(--cy-vert-t); }
+.recherche-vide { padding: 20px 18px; color: var(--cy-brume); }
+.recherche-aide { margin: 0; padding: 8px 16px; border-top: 1px solid var(--cy-trait-2); font-size: 0.76rem; color: var(--cy-brume); }

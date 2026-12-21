@@ -4,6 +4,8 @@ import { useEffect, useState } from 'react';
 import { Container, Nav, NavDropdown, Navbar } from 'react-bootstrap';
 import BoutonTheme from './BoutonTheme';
 import BoutonEffets from './BoutonEffets';
+import BoutonRecherche from './BoutonRecherche';
+import { MODE_PAGES } from '@/lib/pages';
 
 const LIENS = [
   ['accueil', 'Accueil'], ['apropos', 'À propos'], ['domaines', 'Nos domaines'], ['evenements', 'Événements'], ['cyberlab', 'Cyber Lab'], ['equipe', 'Notre équipe']
@@ -29,6 +31,7 @@ export default function BarreNavigation() {
           </a>
         </div>
         <div className="d-flex align-items-center gap-2 ms-auto order-xl-last d-xl-none">
+          <BoutonRecherche />
           <BoutonEffets />
           <BoutonTheme />
           <Navbar.Toggle aria-controls="menu-principal" aria-label={ouvert ? 'Fermer le menu' : 'Ouvrir le menu'} />
@@ -38,9 +41,11 @@ export default function BarreNavigation() {
             {LIENS.map(([id, nom]) => <Nav.Link key={id} href={`#${id}`} className={actif === id ? 'actif' : ''}>{nom}</Nav.Link>)}
             <NavDropdown title="Plus" id="menu-plus" menuVariant="dark" className={PLUS.some(([id]) => id === actif) ? 'actif' : ''}>
               {PLUS.map(([id, nom]) => <NavDropdown.Item key={id} href={`#${id}`} active={actif === id}>{nom}</NavDropdown.Item>)}
+              {!MODE_PAGES && <NavDropdown.Item href="/statut">Statut du club</NavDropdown.Item>}
             </NavDropdown>
             <Nav.Item className="nav-cta"><Nav.Link href="#rejoindre" className={actif === 'rejoindre' ? 'actif' : ''}>Rejoindre CYGNOS</Nav.Link></Nav.Item>
           </Nav>
+          <BoutonRecherche className="d-none d-xl-inline-flex" />
           <BoutonEffets className="d-none d-xl-inline-flex" />
           <BoutonTheme className="d-none d-xl-inline-flex" />
         </Navbar.Collapse>
