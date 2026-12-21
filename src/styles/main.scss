@@ -579,7 +579,12 @@ html[data-effets='off'] .sec.arrivee { .tete::after, > .container > * { animatio
 .retour-haut { position: fixed; left: 18px; bottom: 18px; z-index: 1040; width: 44px; height: 44px; display: grid; place-items: center; border: 1px solid var(--cy-bord-fort); background: var(--cy-ardoise); color: var(--cy-os); cursor: pointer;
   opacity: 0; transform: translateY(12px); visibility: hidden; transition: opacity 0.3s ease, transform 0.3s ease, visibility 0.3s, border-color 0.2s, color 0.2s;
   svg { width: 20px; height: 20px; } &.visible { opacity: 1; transform: none; visibility: visible; } &:hover, &:focus-visible { border-color: $lime; color: $lime; } }
-.btn-copier { margin-left: 8px; padding: 1px 10px; font-size: 0.78rem; background: transparent; color: var(--cy-os); border: 1px solid var(--cy-bord-fort); cursor: pointer; &:hover, &:focus-visible { border-color: $lime; color: $lime; } }
+.btn-copier { margin-left: 8px; padding: 1px 10px; min-width: 76px; font-size: 0.78rem; background: transparent; color: var(--cy-os); border: 1px solid var(--cy-bord-fort); cursor: pointer; transition: border-color 0.2s, color 0.2s, background 0.2s; &:hover, &:focus-visible { border-color: $lime; color: $lime; }
+  &:active { transform: scale(0.95); }
+  &.est-copie { border-color: $lime; background: rgba(155, 234, 69, 0.14); color: $lime; animation: copie-rebond 0.35s ease-out; }
+  &.est-echec { border-color: #ff6b6b; color: #ff6b6b; } }
+@keyframes copie-rebond { 0% { transform: scale(0.9); } 60% { transform: scale(1.08); } 100% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .btn-copier.est-copie { animation: none; } }
 .calque-hacker { display: none; position: fixed; inset: 0; z-index: 9990; pointer-events: none; background: #19ff4a; mix-blend-mode: multiply; }
 html[data-hacker] { .calque-hacker { display: block; } body, button, input, textarea, select { font-family: var(--font-mono) !important; } .pluie-code { opacity: 0.4; } }
 @media print { .barre-lecture, .retour-haut, .calque-hacker { display: none !important; } }
