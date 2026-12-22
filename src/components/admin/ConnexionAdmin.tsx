@@ -67,7 +67,7 @@ export default function ConnexionAdmin({ configure, individuel, equipe = [] }: {
         <div className="logos">
           <Image className="sh" src="/images/cygnos-loup-logo.webp" alt="Logo CYGNOS" width={300} height={292} />
         </div>
-        <h1>Espace administration</h1>
+        <h1>ESPACE ADMINISTRATION</h1>
         {!configure ? (
           <>
             <Alert variant="warning" className="rounded-0">

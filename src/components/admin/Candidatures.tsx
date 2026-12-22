@@ -76,7 +76,7 @@ export default function Candidatures({ candidatures, recharger }: { candidatures
             )) : (
               <tr><td colSpan={7} className="text-brume p-4">{candidatures.length
                 ? 'Aucune candidature ne correspond à ces filtres. Modifiez la recherche ou changez les filtres.'
-                : 'Le formulaire est statique : rien n’est enregistré sur le site. Chaque candidat télécharge son propre fichier TXT et le transmet au bureau.'}</td></tr>
+                : 'Aucune candidature enregistrée pour le moment. Les candidatures envoyées depuis le formulaire « Rejoindre CYGNOS » apparaissent ici.'}</td></tr>
             )}
           </tbody>
         </Table>

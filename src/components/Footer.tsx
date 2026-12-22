@@ -43,7 +43,7 @@ export default function PiedDePage() {
               <li><a href="#rejoindre">Nous contacter</a></li>
               <li><a href="#cyberlab">Laboratoire de cybersécurité</a></li>
               <li><a href="#rejoindre">Envoyer ma candidature</a></li>
-              {!MODE_PAGES && <li><a href="/admin" rel="nofollow">Administration</a></li>}
+              {!MODE_PAGES && <li><a href="/admin" rel="nofollow">ESPACE ADMINISTRATION</a></li>}
             </ul>
           </Col>
         </Row>

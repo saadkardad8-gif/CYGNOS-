@@ -69,7 +69,7 @@ export default function Arene() {
       <Container>
         <Row className="gx-lg-5 gy-5 align-items-center">
           <Col lg={6}>
-            <h2 className="h2 arene-titre" id="t-arene">Entrez dans l’arène cyber</h2>
+            <h2 className="h2 arene-titre" id="t-arene">ENTREZ DANS L'ARÈNE CYBER</h2>
             <p className="chapo">La Cyber Arena, ce sont nos défis de type CTF (Capture The Flag) : on cherche une faille, un secret ou un indice caché, et on valide sa trouvaille avec un drapeau.</p>
             <div className="cats" role="group" aria-label="Catégories de défis">
               {CATEGORIES.map(c => <button className={`tag${categorie === c ? ' actif' : ''}`} type="button" key={c} aria-pressed={categorie === c} onClick={() => changer(c)}>{c}</button>)}

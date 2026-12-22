@@ -162,11 +162,11 @@ export default function Heros() {
       <Container>
         <Row className="align-items-center gx-lg-5 gy-4">
           <Col lg={8}>
-            <h1 id="titre-heros" className="entree"><TitreFrappe texte="Le monde numérique a besoin de défenseurs." /><span className="curseur" aria-hidden="true" /></h1>
-            <p className="sous-titre entree e2">Explorez la cybersécurité. Maîtrisez la technologie. Protégez l’avenir.</p>
+            <h1 id="titre-heros" className="entree"><TitreFrappe texte="LE MONDE NUMÉRIQUE A BESOIN DE DÉFENSEURS." /><span className="curseur" aria-hidden="true" /></h1>
+            <p className="sous-titre entree e2">Explorez la cybersécurité. Maîtrisez la technologie. Protégez l'avenir.</p>
             <div className="actions entree e3">
-              <a className="btn btn-primary btn-facette" href="#apropos">Découvrir CYGNOS</a>
-              <a className="btn btn-ligne" href="#rejoindre">Rejoindre le club</a>
+              <a className="btn btn-primary btn-facette" href="#apropos">DÉCOUVRIR CYGNOS</a>
+              <a className="btn btn-ligne" href="#rejoindre">REJOINDRE LE CLUB</a>
             </div>
           </Col>
           <Col lg={4} className="order-first order-lg-last col-loup">

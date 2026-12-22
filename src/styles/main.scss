@@ -445,6 +445,8 @@ button.membre-clic { border: 0; width: 100%; text-align: left; color: inherit; f
   &.invalide span { border-color: $rouge; } }
 .consent .case span { font-size: 0.9rem; color: var(--cy-brume); align-items: flex-start; &::before { margin-top: 2px; } }
 .erreur-champ { color: var(--cy-erreur); font-size: 0.87rem; margin-top: 6px; &::before { content: '! '; font-weight: 700; } }
+.alerte-succes { padding: 16px 18px; border: 1px solid rgba(148, 224, 76, 0.45); background: rgba(148, 224, 76, 0.08); font-size: 0.95rem; line-height: 1.5;
+  b { display: block; color: $lime-vif; letter-spacing: 0.04em; margin-bottom: 4px; } }
 .succes { padding: 14px 0;
   .coche { width: 72px; height: 72px; display: grid; place-items: center; background: $lime; color: #07130a; margin-bottom: 26px; clip-path: polygon(50% 0, 100% 22%, 100% 78%, 50% 100%, 0 78%, 0 22%); }
   h3 { font: 800 clamp(1.9rem, 3.6vw, 2.7rem) / 1 var(--font-titre); text-transform: uppercase; letter-spacing: 0.015em; margin-bottom: 14px; }
