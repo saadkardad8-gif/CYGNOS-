@@ -914,3 +914,46 @@ html[data-effets='off'] .assistant-panneau { animation: none; }
 .recherche-groupe { margin: 8px 18px 2px; font: 400 0.72rem var(--font-mono); text-transform: uppercase; letter-spacing: 0.08em; color: var(--cy-vert-t); }
 .recherche-vide { padding: 20px 18px; color: var(--cy-brume); }
 .recherche-aide { margin: 0; padding: 8px 16px; border-top: 1px solid var(--cy-trait-2); font-size: 0.76rem; color: var(--cy-brume); }
+
+// Page de connexion admin : fond en réseau, bordure qui tourne, balayage lumineux, arrivée en cascade.
+@property --bo-ang { syntax: '<angle>'; initial-value: 0deg; inherits: false; }
+.bo-log.bo-anime { --bo-rgb: 148, 224, 76; position: relative; overflow: hidden; isolation: isolate;
+  &::before { content: ''; position: absolute; inset: -60px 0 0 0; z-index: -1; pointer-events: none;
+    background-image: linear-gradient(rgba(var(--bo-rgb), 0.07) 1px, transparent 1px), linear-gradient(90deg, rgba(var(--bo-rgb), 0.07) 1px, transparent 1px); background-size: 56px 56px;
+    -webkit-mask-image: radial-gradient(ellipse 70% 60% at 50% 45%, #000 20%, transparent 75%); mask-image: radial-gradient(ellipse 70% 60% at 50% 45%, #000 20%, transparent 75%);
+    animation: bo-grille 8s linear infinite; }
+  &::after { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 160px; z-index: -1; pointer-events: none;
+    background: linear-gradient(180deg, transparent, rgba(var(--bo-rgb), 0.09), transparent); animation: bo-balayage 6.5s ease-in-out infinite; }
+  .bo-fond { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
+  form { z-index: 1; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); animation: bo-entree 0.9s cubic-bezier(0.2, 0.75, 0.2, 1) both;
+    &::before { content: ''; position: absolute; inset: -1px; padding: 1px; pointer-events: none;
+      background: conic-gradient(from var(--bo-ang), transparent 0 62%, rgba(var(--bo-rgb), 0.95) 80%, transparent 96%);
+      -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+      animation: bo-tour 5s linear infinite; }
+    &::after { content: ''; position: absolute; inset: 0; pointer-events: none;
+      background: linear-gradient(180deg, transparent 0, rgba(var(--bo-rgb), 0.12) 50%, transparent 100%) 0 -120px / 100% 120px no-repeat; animation: bo-scan 4.2s ease-in-out 1.2s infinite; }
+    > * { animation: bo-monte 0.6s cubic-bezier(0.2, 0.75, 0.2, 1) both; }
+    > :nth-child(1) { animation-delay: 0.25s; } > :nth-child(2) { animation-delay: 0.38s; } > :nth-child(3) { animation-delay: 0.5s; }
+    > :nth-child(4) { animation-delay: 0.6s; } > :nth-child(5) { animation-delay: 0.7s; } > :nth-child(6) { animation-delay: 0.8s; } > :nth-child(n + 7) { animation-delay: 0.9s; }
+    h1 { min-height: 1.1em; font-variant-numeric: tabular-nums; }
+    .logos img.sh { animation: bo-flotte 5s ease-in-out 1s infinite, bo-lueur 3.2s ease-in-out 1s infinite; }
+    .form-control { transition: border-color 0.2s, box-shadow 0.25s, transform 0.2s;
+      &:focus { transform: translateY(-1px); box-shadow: 0 0 0 3px rgba(var(--bo-rgb), 0.18), 0 0 22px rgba(var(--bo-rgb), 0.22); } }
+    .btn-facette { position: relative; overflow: hidden; isolation: isolate; transition: transform 0.15s, box-shadow 0.25s, background-color 0.2s;
+      &::after { content: ''; position: absolute; inset: 0; z-index: -1; transform: translateX(-130%) skewX(-20deg); background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55), transparent); animation: bo-reflet 3.6s ease-in-out 1.6s infinite; }
+      &:hover:not(:disabled) { transform: translateY(-2px); }
+      &:active:not(:disabled) { transform: scale(0.98); } } } }
+html[data-theme='light'] .bo-log.bo-anime { --bo-rgb: 44, 107, 11; }
+@keyframes bo-entree { from { opacity: 0; transform: translateY(26px) scale(0.97); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes bo-monte { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes bo-tour { to { --bo-ang: 360deg; } }
+@keyframes bo-scan { 0% { background-position: 0 -120px; } 60%, 100% { background-position: 0 calc(100% + 120px); } }
+@keyframes bo-grille { to { background-position: 0 56px, 56px 0; } }
+@keyframes bo-balayage { 0% { transform: translateY(-160px); opacity: 0; } 15%, 85% { opacity: 1; } 100% { transform: translateY(100vh); opacity: 0; } }
+@keyframes bo-flotte { 0%, 100% { translate: 0 0; } 50% { translate: 0 -6px; } }
+@keyframes bo-lueur { 0%, 100% { filter: drop-shadow(0 0 4px rgba(148, 224, 76, 0.25)); } 50% { filter: drop-shadow(0 0 16px rgba(148, 224, 76, 0.75)); } }
+@keyframes bo-reflet { 0%, 55% { transform: translateX(-130%) skewX(-20deg); } 85%, 100% { transform: translateX(130%) skewX(-20deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .bo-anime::before, .bo-anime::after, .bo-anime form, .bo-anime form > *, .bo-anime form::before, .bo-anime form::after, .bo-anime .logos img.sh, .bo-anime .btn-facette::after { animation: none; }
+  .bo-anime::after, .bo-anime form::after { display: none; }
+}

@@ -9,6 +9,8 @@ import { appel } from '@/lib/client';
 import { emailBureauValide } from '@/lib/data';
 import { verifierPolitique } from '@/lib/mdp';
 import JaugeMdp from './JaugeMdp';
+import FondConnexion from './FondConnexion';
+import TitreDecode from './TitreDecode';
 
 export default function ConnexionAdmin({ configure, individuel, equipe = [] }: { configure: boolean; individuel: boolean; equipe?: Membre[] }) {
   const routeur = useRouter();
@@ -62,12 +64,13 @@ export default function ConnexionAdmin({ configure, individuel, equipe = [] }: {
   };
 
   return (
-    <main id="contenu" className="bo-log">
+    <main id="contenu" className="bo-log bo-anime">
+      <FondConnexion />
       <Form onSubmit={connecter} noValidate>
         <div className="logos">
           <Image className="sh" src="/images/cygnos-loup-logo.webp" alt="Logo CYGNOS" width={300} height={292} />
         </div>
-        <h1>ESPACE ADMINISTRATION</h1>
+        <h1 aria-label="ESPACE ADMINISTRATION"><TitreDecode texte="ESPACE ADMINISTRATION" /></h1>
         {!configure ? (
           <>
             <Alert variant="warning" className="rounded-0">
