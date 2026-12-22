@@ -29,7 +29,6 @@ export default async function Statut() {
   const actualites = listerActualites(true, 50);
   const equipe = listerEquipe();
   const ressources = listerRessources();
-  const restantes = prochain ? Math.max(0, prochain.places - prochain.inscrits) : 0;
   const chiffres: [number, string][] = [[equipe.length, 'membres du bureau'], [aVenir.length, aVenir.length > 1 ? 'événements à venir' : 'événement à venir'], [actualites.length, actualites.length > 1 ? 'actualités publiées' : 'actualité publiée'], [ressources.length, ressources.length > 1 ? 'ressources pour apprendre' : 'ressource pour apprendre']];
   return (
     <>
@@ -51,9 +50,8 @@ export default async function Statut() {
               <p className="statut-meta"><span className="tag">{prochain.type}</span> {dateFr(prochain.date)}{prochain.lieu ? ` · ${prochain.lieu}` : ''}</p>
               <CompteARebours date={prochain.date} />
               {prochain.description && <p>{prochain.description}</p>}
-              {prochain.places > 0 && <p className="statut-places">{restantes > 0 ? `${restantes} place${restantes > 1 ? 's' : ''} restante${restantes > 1 ? 's' : ''} sur ${prochain.places}` : `Complet${prochain.attente ? ` · ${prochain.attente} en attente` : ''}`}</p>}
               <div className="d-flex gap-2 flex-wrap">
-                <Link className="btn btn-primary btn-facette btn-sm" href="/#evenements">{prochain.places > 0 ? 'Je participe' : 'Voir le programme'}</Link>
+                <Link className="btn btn-primary btn-facette btn-sm" href="/#evenements">Voir le programme</Link>
                 <a className="btn btn-ligne btn-sm" href={`/api/evenements/${prochain.id}/calendrier`} download="cygnos-evenement.ics">Ajouter à mon calendrier</a>
               </div>
             </>
