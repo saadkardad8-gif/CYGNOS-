@@ -12,6 +12,7 @@
     "empreinte": "node scripts/empreinte-compte.mjs",
     "lint": "tsc --noEmit",
     "db:verifier": "node scripts/base-verifier.mjs",
+    "sync:site-reel": "node scripts/synchroniser-site-reel.mjs",
     "build:pages": "node scripts/build-pages.mjs"
   },
   "dependencies": {
