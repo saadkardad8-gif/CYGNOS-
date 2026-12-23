@@ -200,6 +200,12 @@ const SCHEMA = `
     consentement_le TEXT NOT NULL
   );
 
+  /* Appareils déjà utilisés pour se connecter à l'administration : seulement une empreinte du témoin de l'appareil, jamais d'adresse IP. */
+  CREATE TABLE IF NOT EXISTS appareils_admin (
+    compte_id TEXT NOT NULL REFERENCES comptes_admin(id) ON DELETE CASCADE, cle TEXT NOT NULL,
+    premier_le TEXT NOT NULL, dernier_le TEXT NOT NULL, PRIMARY KEY (compte_id, cle)
+  );
+
   /* Une candidature ne peut plus changer d'identité ni de date après sa création. */
   CREATE TRIGGER IF NOT EXISTS candidatures_champs_fixes BEFORE UPDATE OF id, cree_le, email_idx, consentement_le ON candidatures
     BEGIN SELECT RAISE(ABORT, 'candidatures : ce champ ne peut pas être modifié'); END;
@@ -476,7 +482,7 @@ function ouvrir(): Database.Database {
   // Nettoyage unique : supprime les tables vides d'anciennes fonctions retirées (alerte de nouvel appareil, fiche de constats).
   if (!db.prepare("SELECT 1 FROM meta WHERE cle = 'nettoyage_v1'").get()) {
     db.transaction(() => {
-      db.exec('DROP TABLE IF EXISTS appareils_admin; DROP TABLE IF EXISTS constats_securite;');
+      db.exec('DROP TABLE IF EXISTS constats_securite;');
       db.prepare("INSERT INTO meta (cle, valeur) VALUES ('nettoyage_v1', '1')").run();
     })();
   }
@@ -576,6 +582,22 @@ export function reinitialiserJournal(): number {
 }
 export const derniersEvenementsAudit = (n = 30) =>
   db().prepare('SELECT seq, cree_le AS creeLe, acteur, action, cible FROM journal_audit ORDER BY seq DESC LIMIT ?').all(n) as LigneJournal[];
+
+/** Note l'appareil qui vient de se connecter : « connu », « premier » (aucun appareil enregistré avant : pas d'alerte) ou « nouveau » (alerte). Garde les 20 derniers appareils. */
+export function noterAppareil(compteId: string, cle: string): 'connu' | 'premier' | 'nouveau' {
+  const d = db();
+  return d.transaction(() => {
+    const maintenant = new Date().toISOString();
+    if (d.prepare('SELECT 1 FROM appareils_admin WHERE compte_id = ? AND cle = ?').get(compteId, cle)) {
+      d.prepare('UPDATE appareils_admin SET dernier_le = ? WHERE compte_id = ? AND cle = ?').run(maintenant, compteId, cle);
+      return 'connu' as const;
+    }
+    const n = (d.prepare('SELECT COUNT(*) AS n FROM appareils_admin WHERE compte_id = ?').get(compteId) as { n: number }).n;
+    d.prepare('INSERT INTO appareils_admin (compte_id, cle, premier_le, dernier_le) VALUES (?,?,?,?)').run(compteId, cle, maintenant, maintenant);
+    d.prepare('DELETE FROM appareils_admin WHERE compte_id = ? AND cle NOT IN (SELECT cle FROM appareils_admin WHERE compte_id = ? ORDER BY dernier_le DESC LIMIT 20)').run(compteId, compteId);
+    return n === 0 ? 'premier' as const : 'nouveau' as const;
+  })();
+}
 
 /* ---------- Blocage des connexions (conservé sur disque) ---------- */
 export function noterEchecConnexion(cle: string) {

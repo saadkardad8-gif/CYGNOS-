@@ -3,11 +3,13 @@ import { z } from 'zod';
 import { generateAuthenticationOptions, verifyAuthenticationResponse, type AuthenticationResponseJSON } from '@simplewebauthn/server';
 import { adminConfigure, comptesIndividuelsActifs, COOKIE_SESSION, creerJeton, optionsCookie } from '@/lib/auth';
 import { erreur, journaliser, lireJson, origineOk, reponse } from '@/lib/api';
-import { compterEchecsConnexion, consommerDefiWebauthn, creerDefiWebauthn, effacerEchecsConnexion, lireCleAcces, lireCompteAdminParId, noterEchecConnexion, noterUsageCleAcces } from '@/lib/db';
+import { compterEchecsConnexion, consommerDefiWebauthn, creerDefiWebauthn, effacerEchecsConnexion, lireCleAcces, lireCompteAdminParId, noterAppareil, noterEchecConnexion, noterUsageCleAcces } from '@/lib/db';
 import { empreinteCle } from '@/lib/chiffrement';
 import { ipDe, limiter } from '@/lib/limite';
 import { compteAdminAutorise } from '@/lib/acces';
 import { reglagesWebauthn } from '@/lib/webauthn';
+import { alerterNouvelAppareil, decrireAppareil } from '@/lib/courriel';
+import { COOKIE_APPAREIL, appareilDe } from '@/lib/appareil';
 
 export const runtime = 'nodejs';
 
@@ -61,8 +63,13 @@ export async function POST(req: NextRequest) {
   noterUsageCleAcces(cle.id, verifie.authenticationInfo.newCounter);
   effacerEchecsConnexion(cleIp);
   const souvenir = r.data.souvenir === true;
+  const appareil = appareilDe(req);
+  const nouveau = noterAppareil(compte.id, appareil.cle) === 'nouveau';
+  if (nouveau) journaliser(req, 'connexion_nouvel_appareil', compte.id, compte.id);
   journaliser(req, 'connexion_reussie', compte.id, compte.id);
   const res = reponse({ ok: true });
   res.cookies.set(COOKIE_SESSION, creerJeton(compte.id, false, compte.versionSession, souvenir), optionsCookie(souvenir));
+  res.cookies.set(COOKIE_APPAREIL, appareil.id, { ...optionsCookie(), maxAge: 365 * 24 * 3600 });
+  if (nouveau) void alerterNouvelAppareil(compte.email || compte.identifiant, compte.nom, decrireAppareil(req.headers.get('user-agent') ?? ''), ipDe(req), 'clé de sécurité');
   return res;
 }

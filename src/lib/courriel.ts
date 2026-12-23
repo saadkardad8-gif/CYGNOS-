@@ -10,12 +10,12 @@ const propre = (v: string, max: number) => v.replace(/[\u0000-\u001f\u007f]+/g, 
 export const courrielConfigure = () => !!(process.env.BREVO_API_KEY && process.env.COURRIEL_EXPEDITEUR);
 
 /** Envoie l'e-mail ; renvoie true seulement si le service l'a accepté. */
-async function envoyerEtat(email: string, nom: string, sujet: string, texte: string): Promise<boolean> {
+async function envoyerEtat(email: string, nom: string, sujet: string, texte: string, parAdresse = { cle: 'courriel:', max: 2 }): Promise<boolean> {
   try {
     if (!courrielConfigure()) return false;
     // Plafonds : pas plus de 100 e-mails par jour au total, ni 2 par jour vers la même adresse (le formulaire est public).
     if (!limiter('courriel:jour', 100, JOUR).ok) return false;
-    if (!limiter('courriel:' + email.toLowerCase(), 2, JOUR).ok) return false;
+    if (!limiter(parAdresse.cle + email.toLowerCase(), parAdresse.max, JOUR).ok) return false;
     const reponse = propre(process.env.COURRIEL_REPONSE ?? '', 120);
     const res = await fetch(API, {
       method: 'POST',
@@ -67,4 +67,19 @@ export function confirmerInscriptionEvenement(nom: string, email: string, titre:
   const quand = date ? new Date(date + 'T00:00:00Z').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }) : 'date à confirmer';
   return envoyer(email, nom, 'CYGNOS : votre inscription est enregistrée',
     `Bonjour ${propre(nom, 80)},\n\nVotre inscription à « ${propre(titre, 120)} » est enregistrée.\nQuand : ${quand}${lieu ? `\nOù : ${propre(lieu, 80)}` : ''}\n\nUn empêchement ? Écrivez-nous depuis le formulaire de contact du site pour libérer votre place.${SIGNATURE}`);
+}
+
+/** « Chrome sur Windows » à partir de l'en-tête User-Agent, sans bibliothèque. */
+export function decrireAppareil(ua: string): string {
+  const navigateur = /Edg\//.test(ua) ? 'Edge' : /OPR\/|Opera/.test(ua) ? 'Opera' : /Firefox\//.test(ua) ? 'Firefox' : /Chrome\/|CriOS/.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : 'Navigateur inconnu';
+  const systeme = /iPhone|iPad/.test(ua) ? 'iOS' : /Android/.test(ua) ? 'Android' : /Windows/.test(ua) ? 'Windows' : /Mac OS X|Macintosh/.test(ua) ? 'macOS' : /Linux/.test(ua) ? 'Linux' : 'système inconnu';
+  return `${navigateur} sur ${systeme}`;
+}
+
+/** Alerte envoyée au propriétaire du compte quand l'espace administration est ouvert depuis un appareil inconnu. Une panne d'envoi ne bloque jamais la connexion. */
+export function alerterNouvelAppareil(email: string, nom: string, appareil: string, ip: string, moyen = 'mot de passe'): Promise<void> {
+  const quand = new Date().toLocaleString('fr-FR', { timeZone: 'Africa/Casablanca', dateStyle: 'full', timeStyle: 'short' });
+  return envoyerEtat(email, nom, 'CYGNOS : nouvelle connexion à l’espace administration',
+    `Bonjour ${propre(nom, 80)},\n\nVotre compte vient d’être utilisé pour ouvrir l’espace administration de CYGNOS depuis un appareil que nous ne connaissons pas.\n\nQuand : ${quand} (heure du Maroc)\nAppareil : ${propre(appareil, 60)}\nAdresse IP : ${propre(ip, 64)}\nMoyen : ${propre(moyen, 40)}\n\nSi c’est vous, vous pouvez ignorer ce message.\n\nSi ce n’est pas vous :\n1. Changez tout de suite votre mot de passe (Mon compte).\n2. Appuyez sur « Déconnecter mes autres appareils ».\n3. Prévenez le webmaster.${SIGNATURE}`,
+    { cle: 'courriel-alerte:', max: 10 }).then(() => undefined);
 }
