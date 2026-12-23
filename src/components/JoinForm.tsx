@@ -42,13 +42,14 @@ export default function Candidature({ questions }: { questions: QuestionFaq[] })
     lignes.push('', '-'.repeat(40), 'Le bureau du club examine votre dossier et vous répondra par e-mail.', 'Conservez ce reçu : il prouve l’envoi de votre candidature.');
     return lignes.join('\r\n') + '\r\n';
   };
-  const telechargerRecu = () => {
-    const url = URL.createObjectURL(new Blob(['\uFEFF' + recu], { type: 'text/plain;charset=utf-8' }));
+  const telecharger = (texte: string) => {
+    const url = URL.createObjectURL(new Blob(['\uFEFF' + texte], { type: 'text/plain;charset=utf-8' }));
     const a = document.createElement('a');
     a.href = url; a.download = 'recu-candidature-cygnos.txt';
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
+  const telechargerRecu = () => telecharger(recu);
 
   const valider = (valeurs: Valeurs): Erreurs => { const r = candidatureSchema.safeParse(valeurs); return r.success ? {} : erreursParChamp(r.error); };
   // Revalide un seul champ (au départ du champ, ou à chaque frappe si une erreur est déjà affichée).
@@ -84,7 +85,9 @@ export default function Candidature({ questions }: { questions: QuestionFaq[] })
     });
     setEnvoi(false);
     if (r.ok) {
-      setRecu(construireRecu(v));
+      const texteRecu = construireRecu(v);
+      setRecu(texteRecu);
+      telecharger(texteRecu); // le reçu se télécharge tout seul ; le bouton du message de succès permet de le reprendre
       setV(VIDE); setErr({}); setEnvoye(true);
       notifier('VOTRE CANDIDATURE A BIEN ÉTÉ ENREGISTRÉE.');
       return;
@@ -190,7 +193,7 @@ export default function Candidature({ questions }: { questions: QuestionFaq[] })
                       <small className="text-brume" style={{ maxWidth: '26em' }}>Votre candidature est enregistrée sur le site et transmise au bureau du club, qui vous répond par e-mail.</small>
                     </Col>
                   </Row>
-                  {envoye && <p className="alerte-succes mt-4 mb-0" role="status"><b>VOTRE CANDIDATURE A BIEN ÉTÉ ENREGISTRÉE.</b> Le bureau du club la consultera et reviendra vers vous par e-mail.{recu && <>{' '}<Button type="button" variant="outline-primary" size="sm" className="btn-facette ms-2 mt-2" onClick={telechargerRecu}>TÉLÉCHARGER MON REÇU (.TXT)</Button></>}</p>}
+                  {envoye && <p className="alerte-succes mt-4 mb-0" role="status"><b>VOTRE CANDIDATURE A BIEN ÉTÉ ENREGISTRÉE.</b> Votre reçu (.txt) vient d’être téléchargé. Le bureau du club la consultera et reviendra vers vous par e-mail.{recu && <>{' '}<Button type="button" variant="outline-primary" size="sm" className="btn-facette ms-2 mt-2" onClick={telechargerRecu}>TÉLÉCHARGER À NOUVEAU MON REÇU</Button></>}</p>}
                   {erreurEnvoi && <p className="erreur-champ mt-4 mb-0" role="alert">{erreurEnvoi}</p>}
                 </Form>
             </div>
