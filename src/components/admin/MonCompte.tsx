@@ -2,8 +2,6 @@
 import Image from 'next/image';
 import { useEffect, useState } from 'react';
 import { Button, Col, Form, Row } from 'react-bootstrap';
-import { browserSupportsWebAuthn, startRegistration } from '@simplewebauthn/browser';
-import type { PublicKeyCredentialCreationOptionsJSON } from '@simplewebauthn/browser';
 import { appel, dateHeureFr } from '@/lib/client';
 import { PERMISSIONS, type Moi, type Permission } from '@/lib/roles';
 import { useToast } from '../ToastProvider';
@@ -75,39 +73,6 @@ export default function MonCompte({ moi, rechargerMoi }: { moi: Moi; rechargerMo
   const telecharger = () => {
     const blob = new Blob([`Codes de secours CYGNOS (${moi.identifiant})\nChaque code ne sert qu'une fois.\n\n${(codesSecours ?? []).join('\n')}\n`], { type: 'text/plain' });
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'codes-secours-cygnos.txt'; a.click(); URL.revokeObjectURL(a.href);
-  };
-
-  // Clés d'accès (passkeys)
-  type Cle = { id: string; nom: string; creeLe: string; dernierUsage: string };
-  const [cles, setCles] = useState<Cle[] | null>(null);
-  const [cleSupportee, setCleSupportee] = useState(false);
-  const [nomCle, setNomCle] = useState('');
-  const [mdpCle, setMdpCle] = useState('');
-  const [aSupprimer, setASupprimer] = useState<string | null>(null);
-  const [mdpSuppr, setMdpSuppr] = useState('');
-  useEffect(() => { setCleSupportee(browserSupportsWebAuthn()); }, []);
-  useEffect(() => {
-    if (!personnel || !moi.totpActif) return;
-    void appel<{ cles: Cle[] }>('/api/admin/mon-compte/cles').then(r => { if (r.ok) setCles(r.data.cles); });
-  }, [personnel, moi.totpActif]);
-  const ajouterCle = async (e: React.FormEvent) => {
-    e.preventDefault(); setOccupe(true);
-    const debut = await appel<{ options: PublicKeyCredentialCreationOptionsJSON; defiId: string }>('/api/admin/mon-compte/cles', 'POST', { action: 'options', motDePasse: mdpCle });
-    if (!debut.ok) { setOccupe(false); return notifier(debut.data.erreur ?? 'Ajout impossible.', 'erreur'); }
-    let preuve;
-    try { preuve = await startRegistration({ optionsJSON: debut.data.options }); }
-    catch { setOccupe(false); return notifier('Ajout annulé ou refusé par l’appareil. Réessayez en confirmant avec votre empreinte, votre visage ou votre code PIN.', 'erreur'); }
-    const fin = await appel<{ cles: Cle[] }>('/api/admin/mon-compte/cles', 'POST', { action: 'enregistrer', defiId: debut.data.defiId, nom: nomCle, reponse: preuve });
-    setOccupe(false);
-    if (!fin.ok) return notifier(fin.data.erreur ?? 'Ajout impossible.', 'erreur');
-    setCles(fin.data.cles); setMdpCle(''); setNomCle(''); notifier('Clé d’accès ajoutée.');
-  };
-  const supprimerCle = async (e: React.FormEvent) => {
-    e.preventDefault(); if (!aSupprimer) return; setOccupe(true);
-    const r = await appel<{ cles: Cle[] }>('/api/admin/mon-compte/cles', 'POST', { action: 'supprimer', id: aSupprimer, motDePasse: mdpSuppr });
-    setOccupe(false);
-    if (!r.ok) return notifier(r.data.erreur ?? 'Suppression impossible.', 'erreur');
-    setCles(r.data.cles); setASupprimer(null); setMdpSuppr(''); notifier('Clé d’accès supprimée.');
   };
 
   // Sessions
@@ -216,46 +181,6 @@ export default function MonCompte({ moi, rechargerMoi }: { moi: Moi; rechargerMo
               <Button size="sm" className="btn-facette" onClick={preparer} disabled={occupe}>Activer la double authentification</Button>
             </>
           )}
-        </div>
-      </Col>
-
-      <Col xl={6}>
-        <div className="bloc">
-          <h3>Face ID et clés d’accès</h3>
-          {!personnel ? <p className="text-brume mb-0">Disponible avec un compte personnel.</p>
-            : !moi.totpActif ? <p className="text-brume mb-0">Activez d’abord la double authentification : une clé d’accès se rajoute ensuite ici.</p>
-            : (
-              <>
-                <p className="text-brume">Connectez-vous avec Face ID, l’empreinte ou le code PIN de votre appareil, sans mot de passe ni code. Votre mot de passe et vos codes restent votre solution de secours.</p>
-                {cles && (cles.length ? (
-                  <ul className="list-unstyled mb-3">
-                    {cles.map(c => (
-                      <li key={c.id} className="mb-2">
-                        <b>{c.nom}</b> <span className="text-brume">· ajoutée le {dateHeureFr(c.creeLe)}{c.dernierUsage ? ` · utilisée le ${dateHeureFr(c.dernierUsage)}` : ' · jamais utilisée'}</span>{' '}
-                        <Button type="button" variant="ligne" size="sm" onClick={() => { setASupprimer(aSupprimer === c.id ? null : c.id); setMdpSuppr(''); }}>Supprimer</Button>
-                        {aSupprimer === c.id && (
-                          <Form onSubmit={supprimerCle} className="mt-2">
-                            <Form.Group className="mb-2" controlId={`mc-suppr-${c.id}`}><Form.Label>Mot de passe, pour confirmer</Form.Label>
-                              <Form.Control type="password" autoComplete="current-password" required value={mdpSuppr} onChange={e => setMdpSuppr(e.target.value)} /></Form.Group>
-                            <Button type="submit" variant="ligne" size="sm" disabled={occupe}>Supprimer cette clé</Button>
-                          </Form>
-                        )}
-                      </li>
-                    ))}
-                  </ul>
-                ) : <p><span className="statut st-refusee">Aucune clé</span></p>)}
-                {cleSupportee ? (
-                  <Form onSubmit={ajouterCle}>
-                    <Form.Group className="mb-3" controlId="mc-cle-nom"><Form.Label>Nom de la clé (par exemple « Téléphone »)</Form.Label>
-                      <Form.Control maxLength={40} autoComplete="off" name="nom-cle-acces" value={nomCle} onChange={e => setNomCle(e.target.value)} /></Form.Group>
-                    <Form.Group className="mb-3" controlId="mc-cle-mdp"><Form.Label>Mot de passe, pour confirmer</Form.Label>
-                      <Form.Control type="password" autoComplete="current-password" required value={mdpCle} onChange={e => setMdpCle(e.target.value)} /></Form.Group>
-                    <Button type="submit" size="sm" className="btn-facette" disabled={occupe}>Ajouter une clé d’accès</Button>
-                  </Form>
-                ) : <p className="text-brume mb-0">Ce navigateur ne gère pas les clés d’accès.</p>}
-                <small className="text-brume d-block mt-3">Une clé d’accès ne fonctionne que sur l’adresse actuelle du site : si le site change de nom de domaine, il faudra la recréer.</small>
-              </>
-            )}
         </div>
       </Col>
 
