@@ -22,6 +22,33 @@ export default function Candidature({ questions }: { questions: QuestionFaq[] })
   const [envoi, setEnvoi] = useState(false);
   const [envoye, setEnvoye] = useState(false);
   const [erreurEnvoi, setErreurEnvoi] = useState('');
+  // Reçu .txt : construit dans le navigateur à partir de ce que la personne vient d'écrire, jamais stocké ailleurs.
+  const [recu, setRecu] = useState('');
+
+  const construireRecu = (c: Valeurs): string => {
+    const maintenant = new Date();
+    const date = maintenant.toLocaleDateString('fr-FR') + ' à ' + maintenant.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+    const niveau = NIVEAUX.find(n => n.id === c.niveau)?.label ?? c.niveau;
+    const domaines = c.domaines.map(id => DOMAINES.find(d => d.id === id)?.court ?? id).join(', ');
+    const lignes = [
+      'CYGNOS – Reçu de candidature', '='.repeat(40), 'Envoyée le : ' + date, '',
+      'Nom : ' + c.nom, 'E-mail : ' + c.email, 'Téléphone : ' + c.telephone, 'Campus : ' + c.campus,
+      'Filière : ' + c.filiere + ' – ' + c.annee, 'Niveau : ' + niveau, 'Domaines : ' + domaines, '',
+      'Motivation :', c.motivation
+    ];
+    if (c.question.trim()) lignes.push('', 'Question pour le bureau :', c.question.trim());
+    const reponses = questionsClub.filter(q => (c.reponses[q.id] ?? '').trim());
+    if (reponses.length) { lignes.push('', 'Réponses aux questions du club :'); reponses.forEach(q => lignes.push('- ' + q.question, '  ' + c.reponses[q.id].trim())); }
+    lignes.push('', '-'.repeat(40), 'Le bureau du club examine votre dossier et vous répondra par e-mail.', 'Conservez ce reçu : il prouve l’envoi de votre candidature.');
+    return lignes.join('\r\n') + '\r\n';
+  };
+  const telechargerRecu = () => {
+    const url = URL.createObjectURL(new Blob(['\uFEFF' + recu], { type: 'text/plain;charset=utf-8' }));
+    const a = document.createElement('a');
+    a.href = url; a.download = 'recu-candidature-cygnos.txt';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
 
   const valider = (valeurs: Valeurs): Erreurs => { const r = candidatureSchema.safeParse(valeurs); return r.success ? {} : erreursParChamp(r.error); };
   // Revalide un seul champ (au départ du champ, ou à chaque frappe si une erreur est déjà affichée).
@@ -57,6 +84,7 @@ export default function Candidature({ questions }: { questions: QuestionFaq[] })
     });
     setEnvoi(false);
     if (r.ok) {
+      setRecu(construireRecu(v));
       setV(VIDE); setErr({}); setEnvoye(true);
       notifier('VOTRE CANDIDATURE A BIEN ÉTÉ ENREGISTRÉE.');
       return;
@@ -162,7 +190,7 @@ export default function Candidature({ questions }: { questions: QuestionFaq[] })
                       <small className="text-brume" style={{ maxWidth: '26em' }}>Votre candidature est enregistrée sur le site et transmise au bureau du club, qui vous répond par e-mail.</small>
                     </Col>
                   </Row>
-                  {envoye && <p className="alerte-succes mt-4 mb-0" role="status"><b>VOTRE CANDIDATURE A BIEN ÉTÉ ENREGISTRÉE.</b> Le bureau du club la consultera et reviendra vers vous par e-mail.</p>}
+                  {envoye && <p className="alerte-succes mt-4 mb-0" role="status"><b>VOTRE CANDIDATURE A BIEN ÉTÉ ENREGISTRÉE.</b> Le bureau du club la consultera et reviendra vers vous par e-mail.{recu && <>{' '}<Button type="button" variant="outline-primary" size="sm" className="btn-facette ms-2 mt-2" onClick={telechargerRecu}>TÉLÉCHARGER MON REÇU (.TXT)</Button></>}</p>}
                   {erreurEnvoi && <p className="erreur-champ mt-4 mb-0" role="alert">{erreurEnvoi}</p>}
                 </Form>
             </div>
