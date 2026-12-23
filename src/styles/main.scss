@@ -136,7 +136,7 @@ $utilities: map-remove($utilities, 'aspect-ratio', 'shadow', 'object-fit', 'user
   --cy-nuit: #070c18; --cy-ardoise: #0c1526; --cy-acier: #142038; --cy-os: #eaf1fb; --cy-brume: #9db0cd;
   --cy-champ: #0a1222; --cy-th: #0f1b30; --cy-admin-fond: #060a14;
   --cy-vert-t: #{$lime}; --cy-vert-vif-t: #{$lime-vif}; --cy-ambre-t: #{$ambre}; --cy-erreur: #ff8b98; --cy-bleu-t: #8fd0ff;
-  --cy-nav-bg: rgba(7, 12, 24, 0.78); --cy-domaines-bg: rgba(7, 12, 24, 0.5); --cy-actu-bg: rgba(12, 21, 38, 0.6);
+  --cy-nav-bg: rgba(7, 12, 24, 0.96); --cy-domaines-bg: rgba(7, 12, 24, 0.5); --cy-actu-bg: rgba(12, 21, 38, 0.6);
   --cy-survol: rgba(255, 255, 255, 0.03); --cy-survol-2: rgba(255, 255, 255, 0.06); --cy-bord-fort: rgba(255, 255, 255, 0.22); --cy-jauge: rgba(255, 255, 255, 0.14);
   --cy-trait: rgba(148, 224, 76, 0.2); --cy-trait-2: rgba(255, 255, 255, 0.09); --cy-champ-bord: rgba(255, 255, 255, 0.12);
   --cy-placeholder: #5f7192; --cy-table-survol: rgba(148, 224, 76, 0.05);
@@ -156,7 +156,7 @@ html[data-theme='light'] {
   --cy-nuit: #f3f6fb; --cy-ardoise: #e8eef7; --cy-acier: #ffffff; --cy-os: #0b1424; --cy-brume: #3e4f6e;
   --cy-champ: #ffffff; --cy-th: #dde6f3; --cy-admin-fond: #eef2f9;
   --cy-vert-t: #2c6b0b; --cy-vert-vif-t: #1f5a06; --cy-ambre-t: #8a5200; --cy-erreur: #b3182c; --cy-bleu-t: #0b5cad;
-  --cy-nav-bg: rgba(243, 246, 251, 0.88); --cy-domaines-bg: rgba(255, 255, 255, 0.7); --cy-actu-bg: rgba(255, 255, 255, 0.85);
+  --cy-nav-bg: rgba(243, 246, 251, 0.97); --cy-domaines-bg: rgba(255, 255, 255, 0.7); --cy-actu-bg: rgba(255, 255, 255, 0.85);
   --cy-survol: rgba(11, 20, 36, 0.04); --cy-survol-2: rgba(11, 20, 36, 0.1); --cy-bord-fort: rgba(11, 20, 36, 0.35); --cy-jauge: rgba(11, 20, 36, 0.18);
   --cy-trait: rgba(44, 107, 11, 0.35); --cy-trait-2: rgba(11, 20, 36, 0.14); --cy-champ-bord: rgba(11, 20, 36, 0.28);
   --cy-placeholder: #6b7a95; --cy-table-survol: rgba(44, 107, 11, 0.07);
@@ -234,6 +234,20 @@ h1, h2, h3, h4, h5 { text-transform: uppercase; }
   .nav-cta .nav-link { margin-left: 10px; background: $lime; color: #07130a; font-weight: 700; padding: 0.7rem 1rem; box-shadow: none;
     clip-path: polygon(0 0, calc(100% - 9px) 0, 100% 9px, 100% 100%, 9px 100%, 0 calc(100% - 9px)); &:hover { background: $lime-vif; color: #07130a; } }
   .navbar-toggler { border-color: var(--cy-trait-2); padding: 0.55rem 0.75rem; &:focus { box-shadow: 0 0 0 0.2rem rgba(148, 224, 76, 0.2); } }
+}
+// Menu sur une seule ligne : jamais de retour à la ligne dans les liens ; sur écran moyen on resserre les espaces et on élargit la barre.
+@media (min-width: 1200px) {
+  .barre-haut.navbar { .nav-link, .bouton-theme, .bouton-recherche, .btn { white-space: nowrap; } .navbar-nav { flex-wrap: nowrap; } > [class*='container'] { max-width: 1520px; } }
+}
+@media (min-width: 1200px) and (max-width: 1599.98px) {
+  .barre-haut.navbar {
+    .nav-link { font-size: 0.85rem; padding: 0.7rem 0.45rem; }
+    .nav-cta .nav-link { margin-left: 4px; padding: 0.7rem 0.8rem; }
+    .bouton-theme, .bouton-recherche { margin-left: 6px; }
+    .bouton-recherche kbd { display: none; }
+    .sep-v { margin: 0 8px; }
+    .marque span { font-size: 1.35rem; letter-spacing: 0.1em; }
+  }
 }
 @media (max-width: 1199.98px) {
   .barre-haut.navbar .navbar-collapse { position: fixed; inset: 68px 0 auto 0; background: var(--cy-ardoise); border-bottom: 1px solid var(--cy-trait); padding: 10px 20px 22px;
