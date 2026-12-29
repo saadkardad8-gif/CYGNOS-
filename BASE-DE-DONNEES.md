@@ -19,7 +19,7 @@ evenements          journal_audit              echecs_connexion         meta
 
 | Table | Rôle |
 |---|---|
-| `equipe` | Le **bureau du club** : nom, rôle, ordre d'affichage. Contient Mehdi Boutaibi (Président), Lahcen Aitibourek (Encadrant), Zakariyaa Raoudi (Chef d'équipe CTF), Saad Kardad (Designer) et El Karmani Ismail (Membre). Modifiable depuis l'administration (onglet Équipe) ou par import CSV. |
+| `equipe` | Le **bureau du club** : nom, rôle, ordre d'affichage. Contient Mehdi Boutaibi (Président), Lahcen Aitibourek (Encadrant), Zakariyaa Raoudi (Chef d'équipe CTF), Saad Kardad (Devloppeur officiel ) et El Karmani Ismail (Membre). Modifiable depuis l'administration (onglet Équipe) ou par import CSV. |
 | `comptes_admin` | Un accès personnel par membre du bureau. Le mot de passe est haché avec scrypt, jamais stocké en clair. Colonnes de sécurité : `role_acces` (president, encadrant, chef_ctf, membre), `version_session` (invalide les anciennes sessions), `totp_secret` (chiffré), `totp_actif`. |
 | `codes_secours` | Codes de secours de la double authentification (8 par compte, à usage unique, conservés sous forme d'empreintes). |
 | `actualites` | Actualités publiées sur le site (brouillon ou publiée). |
